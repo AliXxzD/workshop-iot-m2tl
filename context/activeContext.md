@@ -3,21 +3,22 @@
 **Updated:** 2026-12-09
 
 ## Status: IN_PROGRESS
-**Current task:** Idéation : "Vengeance/Return of the Goon", parodie de film de kung-fu à mini-jeux à double sens (disciple déchu et alcoolique qui se venge de son maître). Concept validé par le prof (le ton tendancieux est un plus). Temple de 6 étages : 5 mini-jeux + boss Maître Goon. En cours : recherche du pipeline d'assets animés (BD, sprites, LVGL) et choix des mini-jeux.
+**Current task:** "Vengeance of the Goon" : parodie de kung-fu à mini-jeux à double sens, validée par le prof. Temple de 6 étages (5 mini-jeux + boss Maître Goon), déplacement de plateforme. En cours : animations de Kevin.
 
 ## Completed last session
-- Analyse de la carte (specs, GPIO libres, adresses I2C occupées, performances) et choix de stack : Arduino + core 3.0.7 + LVGL 9.5
-- Décision : rester sur Arduino plutôt qu'ESP-IDF (délai de 3 jours, gain non garanti pour un jeu simple)
-- Création du memory bank
+- Stack alignée sur le TP 2 du cours ; style cartoon retenu (pixel art écarté)
+- Kevin : fiche face v2, profil, profil neutre, 3 portraits (neutre par défaut, énervé en épreuve, bourré après le saké)
+- Marche neutre et marche ivre, 8 frames x 2 sens (`assets/sprites/kevin/walk*/`), par vidéo Seedance 2.0 (Higgsfield MCP, `opencode.json`) ; chaîne outillée dans `tools/`
 
 ## Next action (do this first)
-Test de style : générer la fiche de Kevin avec Codex (`$imagegen`), vérifier transparence et rendu après conversion RGB565. Prompts dans la réponse du 2026-12-09 (charte de style + fiches Kevin et Maître Goon).
+Saut, puis corde, puis échelle : `tools/make_green_start.py` sur `kevin_side_neutral.png`, vidéo Seedance 2.0 fast 9:16 480p (4 crédits), `tools/extract_loop.py`. Échelle et corde vues de dos, accessoire en vert pur. Le saut n'est pas une boucle : choisir accroupi / envol / réception à la main.
 
 ## Open questions / blockers
-- Kit connu : 2e ESP32, micro, joystick, MPU6050 (+ entrées ajoutables) -> option A retenue. Reste à connaître le modèle exact du 2e ESP32 et du micro (analogique ou I2S)
-- Équipe : 2 personnes + Claude
-- Créneau d'impression 3D à réserver
-- FPS réels sous Arduino à mesurer le jour 1
+- Mini-jeux : 6 questions en suspens (pis de vache, protéine, clous, mouton, artificier, idées "Claude" encore en lice ?)
+- Modèle exact du 2e ESP32 et du micro (analogique ou I2S)
+- Créneau d'impression 3D à réserver ; FPS réels à mesurer sur la carte
+- Crédits Higgsfield : ~140 restants (plan lite)
 
 ## Key files for this task
-- `context/systemPatterns.md` - contraintes matérielles à respecter pendant l'idéation
+- `tools/README.md` - chaîne image -> vidéo -> sprites
+- `assets/source/characters/kevin_side_neutral.png` - image de départ des animations

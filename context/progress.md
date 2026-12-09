@@ -6,14 +6,18 @@
 - 2026-12-09 Analyse de la carte Waveshare ESP32-S3-Touch-LCD-7-U et recommandation de stack
 - 2026-12-09 Création du memory bank (`context/`)
 - 2026-12-09 Repo Git initialisé (README, .gitignore, AI_LOG.md) ; pipeline d'assets recherché
+- 2026-12-09 Fiche de référence de Kevin créée avec Codex (alpha réel)
+- 2026-12-09 Supports du cours analysés, stack alignée sur le TP 2 ; test de style RGB565 : cartoon retenu
+- 2026-12-09 Kevin : profils, 3 portraits, marche neutre et ivre (vidéo Seedance -> sprites, 2 sens) ; outils dans `tools/`
 
 ## In progress
-- Idéation jeu + contrôleur
+- Animations de Kevin : saut, corde, échelle
+- Choix des 5 mini-jeux (questions à l'équipe)
 
 ## Backlog
-- Inventaire du kit et choix architecture contrôleur (A : 2e carte / B : tout sur I2C + GPIO6)
-- Test de style (fiche Kevin via Codex), validation transparence et rendu RGB565
-- Flasher `10_lvgl_v9_demo`, mesurer les FPS avec fond fixe + 10 sprites
+- Fiches de Maître Goon et des 5 gardiens, document de conception (trame, règles des mini-jeux)
+- Flasher le TP 2, puis mesurer les FPS avec fond fixe + 10 sprites
+- Police LVGL avec accents pour les dialogues
 - Lecture des capteurs du contrôleur sur port série, format du paquet
 - Concept 2D puis modèle 3D du boîtier, réservation imprimante
 - Boucle de jeu complète (menu, partie, score, fin)

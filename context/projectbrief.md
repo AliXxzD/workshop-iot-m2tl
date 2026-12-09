@@ -8,18 +8,21 @@ Workshop de 3 jours (mer. 9 au ven. 11 déc. 2026) : concevoir un jeu vidéo 2D 
 
 ## Stack
 - **Carte écran :** Waveshare ESP32-S3-Touch-LCD-7-U (ESP32-S3N16R8, 16 MB flash, 8 MB PSRAM, IPS 800x480 RGB 16 bits, tactile GT911, expandeur IO CH422G, antenne externe à visser)
-- **Environnement :** Arduino IDE 2, core "esp32 by Espressif Systems" verrouillé en 3.0.7 (exigence Waveshare)
-- **Bibliothèques :** celles du dossier `examples/Arduino/libraries` du dépôt Waveshare, pas celles du Library Manager
-  - ESP32_Display_Panel - init écran, tactile, rétroéclairage
-  - ESP32_IO_Expander - pilotage du CH422G
-  - LVGL 9.5.0 (base : exemple `10_lvgl_v9_demo`), repli LVGL 8.4.0 (`09_lvgl_v8_demo`)
+- **Environnement (celui du cours, `ressources/cours/`) :** Arduino IDE 2, core "esp32 by Espressif Systems" 3.x, carte "ESP32S3 Dev Module" (réglages Outils dans `systemPatterns.md`)
+- **Bibliothèques :** LVGL 9.5.0 depuis le Library Manager + `lv_conf.h` du TP 2 (à copier dans `Documents/Arduino/libraries/`, à côté du dossier lvgl). Aucune bibliothèque Waveshare : écran via `esp_lcd_new_rgb_panel` (core), tactile GT911 et CH422G pilotés en I2C brut (`Wire`).
+- **Base de code :** `ressources/tp2/tp2_boutons_lvgl/tp2_boutons_lvgl.ino` (écran + tactile + LVGL fonctionnels)
 - **Contrôleur :** à décider (voir systemPatterns.md)
 - **Mode connecté (option) :** HTTPClient (core), ArduinoJson 7.x, Open-Meteo (gratuit, sans clé, attribution CC BY 4.0)
 
 ## Structure
 ```
-context/     memory bank du projet
-AI_LOG.md    traçabilité de l'usage de l'IA (exigée par le sujet)
+context/            memory bank du projet
+AI_LOG.md           traçabilité de l'usage de l'IA (exigée par le sujet)
+ressources/         supports fournis : cours PDF, TP 1 (écran + tactile bruts), TP 2 (LVGL 9)
+assets/source/      images et vidéos sources générées (fiches personnages, vidéos d'animation)
+assets/sprites/     frames prêtes pour le jeu (<perso>/<anim>/right_N.png, left_N.png)
+tools/              chaîne de production des sprites (Python), voir tools/README.md
+opencode.json       serveur MCP Higgsfield (génération vidéo), connexion OAuth
 ```
 (Structure du code à définir après l'idéation.)
 
