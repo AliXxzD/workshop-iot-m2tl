@@ -8,6 +8,7 @@ from ink import Ink, P
 import cheminee  # palette bois / enduit / tuiles
 from temple import chochin as _chochin
 from lighting import _arr, _img, _screen
+from wood import grain_seg, grain_rect, nail_heads, scratches
 
 W, H = 800, 480
 FLOOR = 392          # dessus du plancher (pieds de Kevin à 400, sur les lames)
@@ -44,8 +45,8 @@ def ceiling(v, r):
     v.shape([(-10, 60), (W + 10, 60), (W + 10, WALL_TOP), (-10, WALL_TOP)], "wood2", 4)
     v.stroke([(0, 66), (W, 66)], 3, "wood3")
     v.fill([(0, WALL_TOP - 6), (W, WALL_TOP - 6), (W, WALL_TOP - 1), (0, WALL_TOP - 1)], "wood1", 0)
-    for x in range(30, W, 90):
-        v.curve((x, 72), (x + 20, 76), (x + 44, 72), 2, "wood1")
+    grain_rect(v, r, -4, 62, W + 4, WALL_TOP - 7, "wood1", "wood3", n=6, knot_p=1.0, w=1.4)
+    grain_rect(v, r, 380, 62, W + 4, WALL_TOP - 7, "wood1", None, n=3, knot_p=1.0, w=1.2)
 
 def back_wall(v, r):
     v.fill([(0, WALL_TOP), (W, WALL_TOP), (W, FLOOR), (0, FLOOR)], "wall1", 0)
@@ -55,11 +56,15 @@ def back_wall(v, r):
     # soubassement en planches
     v.fill([(0, 318), (W, 318), (W, FLOOR), (0, FLOOR)], "wood1", 0)
     for x in range(0, W, 14):
+        grain_rect(v, r, x + 2, 322, x + 12, FLOOR - 2, (84, 50, 36), None, vertical=True, n=2, knot_p=0.25, w=1.1)
         v.stroke([(x, 320), (x, FLOOR)], 2, "wood0")
+        nail_heads(v, x + 7, 325, FLOOR - 6, (54, 34, 30))
     v.shape([(-10, 312), (W + 10, 312), (W + 10, 320), (-10, 320)], "wood2", 3)
     v.stroke([(0, 314), (W, 314)], 2, "wood3")
     # poutre intermédiaire (nageshi)
     v.shape([(-10, 110), (W + 10, 110), (W + 10, 118), (-10, 118)], "wood2", 3)
+    grain_rect(v, r, 0, 111, W, 117, "wood1", None, n=2, knot_p=1.0, w=1.1)
+    grain_rect(v, r, -4, 312, W + 4, 320, "wood1", "wood3", n=2, knot_p=1.0, w=1.1)
 
 def window(v, x0, x1, y0, y1):
     """Fenêtre ouverte : coulissants repoussés, vue sur le couchant et les montagnes"""
@@ -107,10 +112,22 @@ def floor(v, r):
         x += r.uniform(60, 120)
         yy = r.choice((FLOOR - 3, FLOOR + 3, FLOOR + 9))
         v.stroke([(x, yy), (x, yy + 6)], 1.6, "plank1")
+    rows = ((FLOOR - 3, FLOOR + 2), (FLOOR + 2, FLOOR + 8), (FLOOR + 8, 412))
+    for (ya, yb) in rows:
+        x = r.uniform(-40, 0)
+        while x < W:
+            L = r.uniform(90, 170)
+            grain_rect(v, r, x + 2, ya + 0.5, x + L - 2, yb - 0.5, "plank1", None, n=1, knot_p=0.3, w=1.1)
+            v.stroke([(x + L, ya), (x + L, yb)], 1.6, "plank0")
+            nail_heads(v, x + L - 4, ya + 1.5, yb - 1.5, (70, 44, 36))
+            x += L
+    scratches(v, r, 0, FLOOR - 2, W, 410, (190, 136, 86), 18)
     v.stroke([(0, FLOOR - 2), (W, FLOOR - 2)], 2, "plank3")
     # chant du plancher : grosse poutre avec bouts de solives et fleurons dorés
     v.shape([(-10, 412), (W + 10, 412), (W + 10, 438), (-10, 438)], "wood1", 4)
     v.stroke([(0, 416), (W, 416)], 2.5, "wood2")
+    grain_rect(v, r, -4, 418, W + 4, 436, (70, 40, 30), "wood2", n=4, knot_p=1.0, w=1.3)
+    grain_rect(v, r, 300, 418, W + 4, 436, (70, 40, 30), None, n=2, knot_p=1.0, w=1.2)
     for x in range(20, W, 64):
         v.shape([(x, 440), (x + 26, 440), (x + 26, 466), (x, 466)], "wood2", 3)
         v.fill([(x + 18, 442), (x + 24, 442), (x + 24, 464), (x + 18, 464)], "wood1", 0)
@@ -159,6 +176,7 @@ def stairs_up(v, r):
         x, y = pts(t0)
         v.shape([(x - 4, y - 4), (x + 34, y - 4), (x + 34, y + 3), (x - 4, y + 3)], "plank2", 3)
         v.stroke([(x - 2, y - 2.5), (x + 30, y - 2.5)], 2, "plank3")
+        grain_rect(v, r, x, y - 1.5, x + 32, y + 2.5, "plank1", None, n=1, knot_p=0.2, w=1)
         v.fill([(x + 2, y + 3), (x + 32, y + 3), (x + 32, y + 6), (x + 2, y + 6)], (60, 34, 30), 0)
     v.shape([(xb - 4, FLOOR), (xb + 12, FLOOR), (xt + 40, yt - 10), (xt + 24, yt - 10)], "wood2", 3)
     v.stroke([(xb + 2, FLOOR - 4), (xt + 30, yt - 8)], 2, "wood3")
@@ -176,8 +194,8 @@ def stairs_up(v, r):
         dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy); nx, ny = -dy / L * 8, dx / L * 8
         q = [(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)]
         v.shape(q, "plank3", 3)
-        v.stroke([(a[0] + nx * 0.4, a[1] + ny * 0.4), (b[0] + nx * 0.4, b[1] + ny * 0.4)], 1.6, "plank2")
         v.fill([q[2], q[3], (a[0] - nx * 0.4, a[1] - ny * 0.4), (b[0] - nx * 0.4, b[1] - ny * 0.4)], "plank2", 0)
+        grain_seg(v, r, a, b, 7, "plank1", (232, 186, 126), n=3, knot_p=0.8, w=1.2)
         for t in (0.08, 0.92):
             x, y = a[0] + dx * t, a[1] + dy * t
             v.ell(x - 3, y - 3, x + 3, y + 3, "iron1", 2)
@@ -191,6 +209,7 @@ def sawhorse(v, x, top, w=60):
             v.stroke([(x + s * w * 0.32, top + 6), (x + s * w * 0.45 + d * 7, FLOOR + 2)], 5, "plank2" if d < 0 else "plank1")
     v.shape([(x - w / 2, top), (x + w / 2, top), (x + w / 2, top + 10), (x - w / 2, top + 10)], "plank2", 3)
     v.stroke([(x - w / 2 + 3, top + 2.5), (x + w / 2 - 3, top + 2.5)], 2, "plank3")
+    grain_rect(v, random.Random(int(x)), x - w / 2 + 2, top + 4, x + w / 2 - 2, top + 9, "plank1", None, n=1, knot_p=0.8)
     v.stroke([(x - w * 0.36, FLOOR - 26), (x + w * 0.36, FLOOR - 26)], 4, "plank1")
 
 def nail_beam(v, r):
@@ -200,14 +219,19 @@ def nail_beam(v, r):
     v.shape([(x0, y), (x1, y), (x1, y + 24), (x0, y + 24)], "plank2", 4)
     v.fill([(x0 + 2, y + 16), (x1 - 2, y + 16), (x1 - 2, y + 22), (x0 + 2, y + 22)], "plank1", 0)
     v.stroke([(x0 + 4, y + 3), (x1 - 4, y + 3)], 2.5, "plank3")
-    for k in range(5):                  # veines et nœud
-        yy = y + 6 + k * 2.4
-        v.curve((x0 + 10 + k * 30, yy), (x0 + 60 + k * 30, yy + 3), (x0 + 120 + k * 22, yy), 1.4, "plank1")
-    v.ell(x0 + 140, y + 7, x0 + 156, y + 15, "plank1", 2)
-    v.ell(x0 + 145, y + 9, x0 + 151, y + 13, "plank0", 0)
+    grain_rect(v, r, x0 + 4, y + 4, x1 - 4, y + 16, "plank1", "plank3", n=5, knot_p=1.0, w=1.3)
+    grain_rect(v, r, x0 + 4, y + 16, x1 - 4, y + 23, "plank0", None, n=2, knot_p=0.0, w=1.1)
+    for k in range(6):                  # marques de coups de marteau ratés
+        hx = r.uniform(x0 + 30, x1 - 30)
+        v.ell(hx - 3, y + 1, hx + 3, y + 5, "plank1", 0)
     for e in (x0, x1):                  # bout du madrier : cernes
         v.ell(e - 6, y - 1, e + 6, y + 25, "plank3", 3)
         v.ell(e - 3, y + 6, e + 3, y + 18, "plank2", 0)
+        v.ell(e - 4.5, y + 3, e + 4.5, y + 21, "plank2", 0); v.ell(e - 4.5, y + 3, e + 4.5, y + 21, "plank3", 0)
+        for k, f in enumerate((0.8, 0.55, 0.3)):
+            pts = [(e + math.cos(q / 12 * 6.28) * 5.5 * f, y + 12 + math.sin(q / 12 * 6.28) * 11 * f) for q in range(13)]
+            v.stroke(pts, 1, "plank1")
+        v.stroke([(e, y + 12), (e + 3, y + 20)], 1, "plank0")      # fente de séchage
     # clous : enfoncé, à moitié, debout (3 états du mini-jeu)
     for (x, h) in ((370, 4), (410, 14), (450, 24)):
         v.shape([(x - 1.6, y + 1), (x - 1.6, y - h), (x + 1.6, y - h), (x + 1.6, y + 1)], "iron1", 2)
@@ -229,6 +253,9 @@ def workbench(v, r):
     v.shape([(x0 + 4, FLOOR - 24), (x1 - 4, FLOOR - 24), (x1 - 4, FLOOR - 16), (x0 + 4, FLOOR - 16)], "plank1", 3)
     v.shape([(x0, top), (x1, top), (x1, top + 12), (x0, top + 12)], "plank2", 4)
     v.stroke([(x0 + 3, top + 2.5), (x1 - 3, top + 2.5)], 2, "plank3")
+    grain_rect(v, r, x0 + 2, top + 4, x1 - 2, top + 11, "plank1", None, n=2, knot_p=1.0)
+    for x in (x0 + 10, x1 - 10):
+        grain_rect(v, r, x - 5, top + 13, x + 5, FLOOR - 1, "plank0", None, vertical=True, n=2, knot_p=0.5, w=1.1)
     # outils : rabot kanna, ciseaux, pot à encre sumitsubo, équerre
     v.shape([(x0 + 14, top), (x0 + 16, top - 10), (x0 + 50, top - 10), (x0 + 52, top)], "plank3", 3)
     v.fill([(x0 + 30, top - 9), (x0 + 34, top - 9), (x0 + 34, top - 1), (x0 + 30, top - 1)], "iron1", 0)
@@ -252,8 +279,10 @@ def tool_rack(v, r, x0=330, x1=486, y0=150, y1=262):
     """Panneau d'outils sur le mur : scies, maillets, équerre, ciseaux, cordeau"""
     v.shape([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "plank1", 4)
     v.fill([(x0 + 3, y0 + 3), (x1 - 3, y0 + 3), (x1 - 3, y1 - 3), (x0 + 3, y1 - 3)], "plank2", 0)
-    for x in range(int(x0) + 12, int(x1), 12):
-        v.stroke([(x, y0 + 3), (x, y1 - 3)], 1.4, "plank1")
+    for x in range(int(x0) + 12, int(x1) + 12, 12):
+        grain_rect(v, r, x - 10, y0 + 4, x - 2, y1 - 4, (150, 96, 60), None, vertical=True, n=2, knot_p=0.4, w=1)
+        if x < x1:
+            v.stroke([(x, y0 + 3), (x, y1 - 3)], 1.4, "plank1")
     for y in (y0 + 10, y0 + 60):
         v.stroke([(x0 + 4, y), (x1 - 4, y)], 4, "wood1")
     # scie japonaise (ryōba)
@@ -289,7 +318,7 @@ def lumber(v, r):
     # planches debout appuyées
     for k, (x, tilt, col) in enumerate(((548, 18, "plank3"), (566, 14, "plank2"), (584, 20, "plank3"), (598, 12, "plank1"))):
         v.shape([(x, FLOOR), (x + 14, FLOOR), (x + 14 + tilt, FLOOR - 176), (x + tilt, FLOOR - 176)], col, 3)
-        v.stroke([(x + 4, FLOOR - 6), (x + 4 + tilt, FLOOR - 170)], 1.4, "plank1")
+        grain_seg(v, r, (x + 7, FLOOR - 2), (x + 7 + tilt, FLOOR - 174), 6, "plank1" if col != "plank1" else "plank0", "plank3" if col != "plank3" else None, n=3, knot_p=0.7, w=1.2)
     # pile de rondins
     for row, n in enumerate((3, 2)):
         for i in range(n):
@@ -297,7 +326,10 @@ def lumber(v, r):
             v.ell(cx - 12, cy - 12, cx + 12, cy + 12, "plank3", 3)
             v.ell(cx - 8, cy - 8, cx + 8, cy + 8, (226, 176, 112), 0)
             v.ell(cx - 4, cy - 4, cx + 4, cy + 4, "plank3", 0)
-            v.ell(cx + 2, cy - 1, cx + 11, cy + 10, "plank1", 0)
+            for f in (0.75, 0.5, 0.25):
+                v.stroke([(cx + math.cos(q / 12 * 6.28) * 10 * f, cy + math.sin(q / 12 * 6.28) * 10 * f) for q in range(13)], 1, "plank1")
+            v.stroke([(cx, cy), (cx + 6, cy + 7)], 1.2, "plank0")
+            v.ell(cx + 4, cy - 2, cx + 11, cy + 8, (150, 96, 60), 0)
 
 def etage1(seed=12):
     v = Ink(W, H, seed)
