@@ -5,6 +5,7 @@ from mountains import massif, faceted
 from nature import cumulus, stratus, conifer, broadleaf, backlit_wisp
 from ground import ground
 from sun import render_sun
+from sakura import sakura
 
 P.update(
     sky0=(48, 26, 84), sky1=(72, 36, 112), sky2=(110, 50, 140), sky3=(160, 64, 150),

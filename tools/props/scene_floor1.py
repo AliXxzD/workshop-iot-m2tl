@@ -4,6 +4,8 @@ from PIL import Image
 from backdrop import backdrop
 from toro import toro
 from torii import torii
+from ink import Ink
+from sakura import sakura
 
 PATH_BACK = 380   # bord arrière du chemin : les props y posent leur base
 FEET = 400        # ligne des pieds de Kevin (devant les props)
@@ -20,6 +22,10 @@ def scene():
     bg = backdrop().hd()
     place(bg, torii().hd(), 130, PATH_BACK + 4, 205)
     place(bg, toro().hd(), 360, PATH_BACK + 2, 100)
+    # cerisier au premier plan (au-dessus des props, cadre le haut gauche)
+    layer = Ink(800, 480, 305)
+    sakura(layer, 305)
+    bg.alpha_composite(layer.hd())
     return bg
 
 if __name__ == "__main__":
