@@ -10,8 +10,9 @@
 - 2026-12-09 Supports du cours analysés, stack alignée sur le TP 2 ; test de style RGB565 : cartoon retenu
 - 2026-12-09 Kevin : profils, 3 portraits, marche neutre et ivre (vidéo Seedance -> sprites, 2 sens) ; outils dans `tools/`
 
+- 2026-12-09 Kevin : saut (4 poses), escalade corde et échelle (8 frames, accessoire effacé) ; motifs corde/échelle répétables
+
 ## In progress
-- Animations de Kevin : saut, corde, échelle
 - Choix des 5 mini-jeux (questions à l'équipe)
 
 ## Backlog
