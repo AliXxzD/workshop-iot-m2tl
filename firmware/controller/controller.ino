@@ -1,31 +1,28 @@
-// Contrôleur "gourde" de Vengeance of the Goon (2e ESP32).
+// Contrôleur "gourde" de Vengeance of the Goon (Seeed XIAO ESP32C6).
 // Lit le MPU6050, le joystick et le micro, envoie leur état brut 50 fois/s
 // en broadcast ESP-NOW (format : controller_packet.h) et affiche les valeurs
 // sur le port série 10 fois/s pour la calibration.
 //
-// Réglages de l'IDE (ESP32 classique, à confirmer par le modèle affiché au démarrage) :
-//   Core "esp32 by Espressif Systems" 3.x, carte "ESP32 Dev Module", autres réglages par défaut.
-//   Moniteur série à 115200 bauds. Au démarrage, la ligne "Puce :" donne le modèle
-//   exact (ESP.getChipModel()) : si ce n'est pas un ESP32 classique (S3, C3...),
-//   les broches ci-dessous n'existent pas toutes, les adapter.
+// Réglages de l'IDE :
+//   Core "esp32 by Espressif Systems" 3.x, carte "XIAO_ESP32C6", autres réglages par défaut.
+//   Moniteur série à 115200 bauds. Au démarrage, la ligne "Puce :" doit afficher ESP32-C6.
 //
-// Câblage :
-//   Capteur                    Broche ESP32
-//   MPU6050 VCC                3V3 (alimentation 3,3 V)
-//   MPU6050 GND                GND
-//   MPU6050 SDA                GPIO21
-//   MPU6050 SCL                GPIO22
-//   Joystick VRx               GPIO34 (ADC1)
-//   Joystick VRy               GPIO35 (ADC1)
-//   Joystick SW (bouton)       GPIO32 (pull-up interne, appuyé = GND)
+// Câblage (brochage Seeed : wiki.seeedstudio.com/xiao_esp32c6_getting_started) :
+//   Capteur                    Broche XIAO
+//   MPU6050 VCC / GND          3V3 / GND
+//   MPU6050 SDA                D4 (GPIO22)
+//   MPU6050 SCL                D5 (GPIO23)
+//   Joystick VRx               D0 / A0 (GPIO0)
+//   Joystick VRy               D1 / A1 (GPIO1)
+//   Joystick SW (bouton)       D3 (GPIO21, pull-up interne, appuyé = GND)
 //   Joystick +5V / GND         3V3 / GND (sortie 0-3,3 V)
-//   Micro Grove SIG            GPIO36 / VP (ADC1)
+//   Micro Grove SIG            D2 / A2 (GPIO2)
 //   Micro Grove VCC / GND      3V3 / GND
+// D0, D1 et D2 sont les seules entrées analogiques des broches latérales.
 //
-// Attention : le Grove Sound Sensor est donné pour 5 V. L'entrée ESP32 ne doit
-// jamais dépasser 3,3 V : l'alimenter en 3,3 V (tester qu'il réagit), ou en 5 V
+// Attention : le Grove Sound Sensor est donné pour 5 V. L'entrée ne doit jamais
+// dépasser 3,3 V : l'alimenter en 3,3 V (tester qu'il réagit), ou sur la broche 5V
 // avec un pont diviseur sur SIG (10 kΩ en série, 20 kΩ vers GND).
-// Joystick et micro restent sur l'ADC1 : l'ADC2 est inutilisable radio active.
 
 #include <WiFi.h>
 #include <esp_now.h>
@@ -33,12 +30,12 @@
 #include "controller_packet.h"
 
 // ---- Broches (à adapter au câblage réel) ------------------------------------
-#define PIN_SDA     21
-#define PIN_SCL     22
-#define PIN_JOY_X   34
-#define PIN_JOY_Y   35
-#define PIN_JOY_BTN 32
-#define PIN_MIC     36
+#define PIN_SDA     22  // D4
+#define PIN_SCL     23  // D5
+#define PIN_JOY_X   0   // D0 / A0
+#define PIN_JOY_Y   1   // D1 / A1
+#define PIN_JOY_BTN 21  // D3
+#define PIN_MIC     2   // D2 / A2
 
 // ---- MPU6050 ----------------------------------------------------------------
 #define MPU_ADDR         0x68
