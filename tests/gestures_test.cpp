@@ -3,7 +3,7 @@
 
 #include <cstdio>
 
-#include "../firmware/gestures/gestures.h"
+#include "../firmware/game/gestures.h"
 
 using namespace gestures;
 

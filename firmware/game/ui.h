@@ -1,0 +1,27 @@
+// Briques d'interface communes : polices, couleurs, rectangles et textes.
+#pragma once
+
+#include <lvgl.h>
+
+LV_FONT_DECLARE(font_game_20);
+LV_FONT_DECLARE(font_game_28);
+LV_FONT_DECLARE(font_game_48);
+
+#define FONT_TEXT  (&font_game_20)
+#define FONT_BOLD  (&font_game_28)
+#define FONT_TITLE (&font_game_48)
+
+#define COLOR_BLACK 0x000000
+#define COLOR_WHITE 0xFFFFFF
+#define COLOR_CREAM 0xFFF3D6
+#define COLOR_YELLOW 0xFFD24A
+#define COLOR_RED   0xD81E1E
+
+// Rectangle plein à bord noir, insensible au toucher.
+lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int border);
+
+// Texte centré dans son parent, à agrandir ou déplacer par l'appelant.
+lv_obj_t *createLabel(lv_obj_t *parent, const char *text, const lv_font_t *font, uint32_t color);
+
+// Rappel « Start » en bas à droite de l'écran.
+void createStartHint(lv_obj_t *parent);

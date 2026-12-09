@@ -22,3 +22,20 @@ Depuis la racine, avec l'environnement Python ci-dessus : `python -I tools/make_
 Le script appelle `LVGLImage.py` de LVGL v9.5.0 et génère dans `firmware/kevin_walk_test/`
 les `.c` à compiler avec le sketch : 16 sprites de marche en RGB565A8 (90 × 160) et le
 fond du temple en RGB565 (800 × 480). Rejouer la commande après une modification des PNG sources.
+
+## Images du jeu
+
+Les grandes images de `firmware/game/` sont flashées à part, une seule fois, puis après chaque
+modification des images :
+```
+.venv/bin/python -I tools/make_image_pack.py
+~/Library/Arduino15/packages/esp32/tools/esptool_py/5.3.1/esptool --chip esp32s3 \
+  --port /dev/cu.usbmodem5CF70424381 --baud 921600 write-flash 0x610000 build/images.bin
+```
+0x610000 est le début de la partition `ffat` du schéma « 16M Flash (3MB APP/9.9MB FATFS) ».
+Téléverser le sketch n'efface pas les images. Fermer le moniteur série et la manette avant de flasher.
+
+## Manette clavier
+
+Ouvrir `tools/keyboard_controller.html` dans Chrome, cliquer sur Connecter et choisir le port de
+la carte (elle peut redémarrer) : flèches = joystick, Entrée = Start, Espace = coup sec, C = cri.
