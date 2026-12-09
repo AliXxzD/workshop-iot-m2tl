@@ -10,6 +10,12 @@ Plus on monte, plus le gardien enchaîne d'épreuves : 1 épreuve aux étages 1 
 
 Toutes les épreuves suivent le même modèle : un gardien, une jauge à remplir, un chrono, un geste. Réussite : le gardien prend son visage vaincu et Kevin monte. Échec : Kevin perd de la vie et recommence l'épreuve. Une gorgée de saké lui rend de la vie, mais le fait tituber (marche ivre, écran qui tangue).
 
+Déroulé de chaque épreuve :
+1. **Préparation :** le gardien lance son défi, une petite image montre le geste attendu. Pendant ce temps, le jeu mesure le bruit de la salle (épreuves au micro) et prévient si elle est trop bruyante.
+2. **Start :** le joueur appuie sur le bouton du joystick (l'écran tactile est hors de portée quand on tient la gourde). Les détecteurs de gestes repartent de zéro.
+3. **Compte à rebours** « 3, 2, 1 », puis le chrono démarre.
+4. **Épreuve**, puis réussite ou échec.
+
 ## Le contrôleur
 
 Un deuxième ESP32 dans un boîtier imprimé en 3D en forme de gourde lit les capteurs et envoie leur état à l'écran environ 50 fois par seconde, sans fil (ESP-NOW).
