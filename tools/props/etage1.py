@@ -160,7 +160,7 @@ def stairs_in(v):
     v.shape([(x1 - 2, FLOOR - 70), (x1, FLOOR - 79), (x1 + 2, FLOOR - 70)], "gold1", 2)
     v.ell(x1 - 5, FLOOR - 68, x1 - 1, FLOOR - 63, "gold2", 0)
 
-def stairs_up(v, r):
+def stairs_up(v, r, barricade=True):
     """Escalier raide vers l'étage 2, condamné par des planches clouées en croix"""
     xb, xt, yt = 640, 790, WALL_TOP
     n = 11
@@ -190,7 +190,7 @@ def stairs_up(v, r):
         v.stroke([(a[0] + 10, a[1] - 4), (b[0], b[1])], 3, "red0")
     v.ell(xb - 8, FLOOR - 84, xb + 8, FLOOR - 68, "gold1", 3)
     # planches clouées en croix (condamné jusqu'à la victoire)
-    for (a, b) in (((616, 268), (744, 380)), ((614, 376), (742, 262)), ((612, 318), (750, 322))):
+    for (a, b) in () if not barricade else (((616, 268), (744, 380)), ((614, 376), (742, 262)), ((612, 318), (750, 322))):
         dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy); nx, ny = -dy / L * 8, dx / L * 8
         q = [(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)]
         v.shape(q, "plank3", 3)

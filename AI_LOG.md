@@ -69,3 +69,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-09 · Étage 1 : animations (fumée, lanternes, poussière, pétales)
 `tools/props/anim_interieur.py`, `hall.py`, `etage1.py`, `assets/maps/anim/{commun,etage1_hall,etage1_atelier}/*` · contenu généré à l'aide de l'IA (Claude). Boucles de 4 s à 12 i/s : volutes d'encens (24 images), lanternes qui se balancent (12 images, pivot), poussière dans les rayons de lumière, pétales devant le portail du hall. Fonds sans éléments animés + JSON (positions, trajectoires) pour le moteur.
+
+### 2026-12-09 · Étage 2 du temple : la cuisine du ramoneur
+`tools/props/etage2.py`, `etage1.py` (option barricade), `assets/source/props/etage2_ramoneur_hd.png` · contenu généré à l'aide de l'IA (Claude). Cuisine enfumée : grand foyer kamado à 3 feux (braises, bûches, chaudron, marmite, bouilloire), énorme conduit de briques noirci de suie avec hotte et trappe de ramonage ouverte d'où coule la suie, étagères (bols, pots, sacs de riz, poissons séchés, piments, ail), tonneau d'eau et louche, balais, pile de bûches, fenêtre à barreaux, empreintes de suie. Escalier vers l'étage 3 condamné par une grille cadenassée et des sacs de suie. Lumière du foyer, brume de fumée sous le plafond. Sans personnage.
