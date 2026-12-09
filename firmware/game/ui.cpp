@@ -24,7 +24,12 @@ lv_obj_t *createLabel(lv_obj_t *parent, const char *text, const lv_font_t *font,
   return label;
 }
 
-void createStartHint(lv_obj_t *parent) {
-  lv_obj_t *box = createBox(parent, 696, 436, 92, 34, COLOR_CREAM, 2);
+void createTitle(lv_obj_t *parent, const char *text) {
+  lv_obj_t *banner = createBox(parent, 40, 8, 720, 64, COLOR_CREAM, 4);
+  createLabel(banner, text, FONT_TITLE, COLOR_RED);
+}
+
+void createStartHint(lv_obj_t *parent, int y) {
+  lv_obj_t *box = createBox(parent, 696, y, 92, 34, COLOR_CREAM, 2);
   createLabel(box, "Start >", FONT_TEXT, COLOR_BLACK);
 }

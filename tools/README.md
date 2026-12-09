@@ -23,6 +23,11 @@ Le script appelle `LVGLImage.py` de LVGL v9.5.0 et génère dans `firmware/kevin
 les `.c` à compiler avec le sketch : 16 sprites de marche en RGB565A8 (90 × 160) et le
 fond du temple en RGB565 (800 × 480). Rejouer la commande après une modification des PNG sources.
 
+## Sprites du jeu
+
+`.venv/bin/python -I tools/make_game_sprites.py` génère les `sprite_*.c` de `firmware/game/` (Kevin,
+charpentier, clou, maillet, planche). Rejouer la commande après une modification des PNG sources.
+
 ## Images du jeu
 
 Les grandes images de `firmware/game/` sont flashées à part, une seule fois, puis après chaque

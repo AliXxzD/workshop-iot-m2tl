@@ -4,28 +4,40 @@
 // Outils : ESP32S3 Dev Module, OPI PSRAM, Flash 16MB, QIO 80MHz,
 // partition « 16M Flash (3MB APP/9.9MB FATFS) », USB CDC On Boot Disabled.
 // Les images sont à flasher à part : voir tools/README.md.
-// Sans contrôleur, jouer avec tools/keyboard_controller.html (Chrome) ou l'écran tactile.
+// Sans contrôleur, jouer avec tools/keyboard_controller.html (Chrome).
 
 #include <lvgl.h>
 #include "comic.h"
 #include "controller_input.h"
 #include "curtain.h"
+#include "dialogue.h"
 #include "display.h"
 #include "image_pack.h"
+#include "nails.h"
 #include "ui.h"
+#include "walk.h"
 
-enum class Screen { Home, Comic, ToBeContinued, Error };
+enum class Screen { Home, Comic, Walk, Versus, Nails, Victory, GameOver, ToBeContinued, Error };
 enum class Transition { None, Closing, Opening };
 
 static const uint32_t SKIP_HOLD_MS = 1500;   // Start maintenu : passe la BD
+static const int MAX_LIVES = 3;
+
+static const int VERSUS_LINE_COUNT = 2;
+static const Line VERSUS_LINES[VERSUS_LINE_COUNT] = {
+  dialogue(CARPENTER, "Alors, le disciple ? On vient se faire planter ?"),
+  dialogue(CARPENTER, "Montre-moi si tu sais taper là où il faut."),
+};
+static const Line VICTORY_LINE = dialogue(CARPENTER, "Trois coups et c'est rentré... Passe, maestro.");
 
 static Screen screen;
-static int comicPanel = 0;
-static int comicLine = 0;
+static int step = 0;        // case de la BD ou scène du parcours
+static int lineIndex = 0;   // réplique affichée
+static int lives = MAX_LIVES;
 
 static Transition transition;
 static Screen nextScreen;
-static int nextComicPanel;
+static int nextStep;
 
 static lv_obj_t *background;    // image de fond
 static lv_obj_t *content;       // éléments de l'écran en cours
@@ -61,14 +73,19 @@ static lv_obj_t *createStartButton() {
 }
 
 static void showHome() {
-  lv_obj_t *banner = createBox(content, 40, 8, 720, 64, COLOR_CREAM, 4);
-  createLabel(banner, "VENGEANCE OF THE GOON", FONT_TITLE, COLOR_RED);
+  lives = MAX_LIVES;
+  createTitle(content, "VENGEANCE OF THE GOON");
   touchTarget = createStartButton();
+}
+
+static void showGameOver() {
+  createTitle(content, "GAME OVER");
+  createStartHint(content, 436);
 }
 
 static void showToBeContinued() {
   createLabel(content, "À suivre", FONT_TITLE, COLOR_WHITE);
-  createStartHint(content);
+  createStartHint(content, 436);
 }
 
 static void showError() {
@@ -77,6 +94,19 @@ static void showError() {
               "Flasher build/images.bin : voir tools/README.md.\n"
               "Détail de l'erreur sur le port série.",
               FONT_TEXT, COLOR_WHITE);
+}
+
+// Affiche une réplique à la place de la précédente.
+static void showOnlyLine(const Line &line, BoxPlace place = BoxPlace::Top) {
+  lv_obj_clean(content);
+  showLine(content, line, place);
+}
+
+// Affiche la réplique en cours de l'écran, s'il en a.
+static void showCurrentLine() {
+  if (screen == Screen::Comic) showOnlyLine(comicLine(step, lineIndex), comicBoxPlace(step));
+  if (screen == Screen::Versus) showOnlyLine(VERSUS_LINES[lineIndex]);
+  if (screen == Screen::Victory) showOnlyLine(VICTORY_LINE);
 }
 
 // Affiche une image du pack en fond, ou un fond noir si name est nullptr.
@@ -90,8 +120,17 @@ static bool setBackground(const char *name) {
 }
 
 static const char *backgroundName(Screen s) {
-  if (s == Screen::Home) return "home";
-  if (s == Screen::Comic) return comicImage(comicPanel);
+  switch (s) {
+    case Screen::Home:          return "home";
+    case Screen::Comic:         return comicImage(step);
+    case Screen::Walk:          return walkImage(step);
+    case Screen::Versus:        return "vs_carpenter";
+    case Screen::Nails:         return "nails";
+    case Screen::Victory:       return "win_carpenter";
+    case Screen::GameOver:      return "game_over";
+    case Screen::ToBeContinued: return nullptr;
+    case Screen::Error:         return nullptr;
+  }
   return nullptr;
 }
 
@@ -104,8 +143,26 @@ static void showScreen(Screen s) {
       Serial.println("SCREEN home");
       showHome();
       break;
-    case Screen::Comic:   // la première réplique attend l'ouverture du rideau
-      Serial.printf("SCREEN comic %d\n", comicPanel + 1);
+    case Screen::Comic:
+      Serial.printf("SCREEN comic %d\n", step + 1);
+      break;
+    case Screen::Walk:
+      Serial.printf("SCREEN walk %s\n", walkImage(step));
+      showWalk(content, step);
+      break;
+    case Screen::Versus:
+      Serial.println("SCREEN versus");
+      break;
+    case Screen::Nails:
+      Serial.println("SCREEN nails");
+      showNails(content, lives);
+      break;
+    case Screen::Victory:
+      Serial.println("SCREEN victory");
+      break;
+    case Screen::GameOver:
+      Serial.println("SCREEN game_over");
+      showGameOver();
       break;
     case Screen::ToBeContinued:
       Serial.println("SCREEN to_be_continued");
@@ -121,9 +178,9 @@ static void showScreen(Screen s) {
 // ---- Passage d'un écran à l'autre -------------------------------------------
 
 // Ferme le rideau ; updateTransition() affichera l'écran demandé.
-static void goTo(Screen next, int panel = 0) {
+static void goTo(Screen next, int firstStep = 0) {
   nextScreen = next;
-  nextComicPanel = panel;
+  nextStep = firstStep;
   transition = Transition::Closing;
   closeCurtain();
 }
@@ -133,8 +190,8 @@ static void updateTransition() {
 
   if (transition == Transition::Closing) {
     lv_refr_now(NULL);   // rideau fermé à l'écran avant le chargement, qui bloque l'affichage
-    comicPanel = nextComicPanel;
-    comicLine = 0;
+    step = nextStep;
+    lineIndex = 0;
     showScreen(nextScreen);
     openCurtain();
     transition = Transition::Opening;
@@ -142,7 +199,7 @@ static void updateTransition() {
   }
 
   transition = Transition::None;
-  if (screen == Screen::Comic) showComicLine(content, comicPanel, comicLine);
+  showCurrentLine();
 }
 
 // ---- Start ------------------------------------------------------------------
@@ -155,15 +212,13 @@ static bool updateStart() {
   return startHeld && !wasHeld;
 }
 
+// ---- Enchaînements ----------------------------------------------------------
+
 static void nextComicLine() {
-  comicLine++;
-  if (comicLine < comicLineCount(comicPanel)) {
-    showComicLine(content, comicPanel, comicLine);
-  } else if (comicPanel + 1 < COMIC_PANEL_COUNT) {
-    goTo(Screen::Comic, comicPanel + 1);
-  } else {
-    goTo(Screen::ToBeContinued);
-  }
+  lineIndex++;
+  if (lineIndex < comicLineCount(step)) showCurrentLine();
+  else if (step + 1 < COMIC_PANEL_COUNT) goTo(Screen::Comic, step + 1);
+  else goTo(Screen::Walk);
 }
 
 static void updateComic(bool startPressed) {
@@ -173,7 +228,33 @@ static void updateComic(bool startPressed) {
     nextComicLine();
   } else if (skipArmed && millis() - skipHoldStart >= SKIP_HOLD_MS) {
     skipArmed = false;
-    goTo(Screen::ToBeContinued);
+    goTo(Screen::Walk);
+  }
+}
+
+static void updateWalkScreen() {
+  if (!updateWalk(controllerSample().joy_x, millis())) return;
+  if (step + 1 < WALK_SCENE_COUNT) goTo(Screen::Walk, step + 1);
+  else goTo(Screen::Versus);
+}
+
+static void nextVersusLine() {
+  lineIndex++;
+  if (lineIndex < VERSUS_LINE_COUNT) showCurrentLine();
+  else goTo(Screen::Nails);
+}
+
+static void loseLife() {
+  lives--;
+  if (lives > 0) showNails(content, lives);
+  else goTo(Screen::GameOver);
+}
+
+static void updateNailsScreen(bool startPressed) {
+  switch (updateNails(startPressed, millis())) {
+    case NailsEvent::Won:  goTo(Screen::Victory); break;
+    case NailsEvent::Lost: loseLife(); break;
+    case NailsEvent::None: break;
   }
 }
 
@@ -185,6 +266,19 @@ static void updateScreen(bool startPressed) {
     case Screen::Comic:
       updateComic(startPressed);
       break;
+    case Screen::Walk:
+      updateWalkScreen();
+      break;
+    case Screen::Versus:
+      if (startPressed) nextVersusLine();
+      break;
+    case Screen::Nails:
+      updateNailsScreen(startPressed);
+      break;
+    case Screen::Victory:
+      if (startPressed) goTo(Screen::ToBeContinued);
+      break;
+    case Screen::GameOver:
     case Screen::ToBeContinued:
       if (startPressed) goTo(Screen::Home);
       break;
@@ -223,7 +317,10 @@ void loop() {
   updateTransition();
 
   bool startPressed = updateStart();
-  while (readControllerSample()) startPressed |= updateStart();
+  while (readControllerSample()) {
+    startPressed |= updateStart();
+    if (screen == Screen::Nails) feedNails(controllerSample(), millis());
+  }
   if (transition == Transition::None) updateScreen(startPressed);
 
   delay(1);

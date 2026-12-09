@@ -16,6 +16,7 @@ LV_FONT_DECLARE(font_game_48);
 #define COLOR_CREAM 0xFFF3D6
 #define COLOR_YELLOW 0xFFD24A
 #define COLOR_RED   0xD81E1E
+#define COLOR_GREEN 0x2E9E3E
 
 // Rectangle plein à bord noir, insensible au toucher.
 lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int border);
@@ -23,5 +24,8 @@ lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color
 // Texte centré dans son parent, à agrandir ou déplacer par l'appelant.
 lv_obj_t *createLabel(lv_obj_t *parent, const char *text, const lv_font_t *font, uint32_t color);
 
-// Rappel « Start » en bas à droite de l'écran.
-void createStartHint(lv_obj_t *parent);
+// Bandeau de titre en haut de l'écran.
+void createTitle(lv_obj_t *parent, const char *text);
+
+// Rappel « Start » à droite de l'écran, à la hauteur y.
+void createStartHint(lv_obj_t *parent, int y);

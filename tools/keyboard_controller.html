@@ -69,6 +69,7 @@ addEventListener("keydown", (event) => {
 });
 
 addEventListener("keyup", (event) => {
+  if (event.key === "Meta") releaseAll();   // macOS n'envoie pas keyup pour les touches lâchées avec Cmd
   if (!pressed.has(event.code)) return;
   event.preventDefault();
   setPressed(event.code, false);
@@ -123,16 +124,21 @@ function appendLog(text) {
 // Affiche ce que la carte écrit, jusqu'à la déconnexion.
 async function readUntilDisconnected() {
   const decoder = new TextDecoder();
-  reader = port.readable.getReader();
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) return;
-      appendLog(decoder.decode(value, { stream: true }));
+  // Après une erreur passagère (redémarrage de la carte), readable est remplacé : on reprend.
+  while (port.readable) {
+    reader = port.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        appendLog(decoder.decode(value, { stream: true }));
+      }
+    } catch (error) {
+      appendLog(`\n[réception interrompue : ${error.message}]\n`);
+    } finally {
+      reader.releaseLock();
+      reader = null;
     }
-  } finally {
-    reader.releaseLock();
-    reader = null;
   }
 }
 

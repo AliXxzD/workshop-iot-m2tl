@@ -9,10 +9,12 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "assets/source"
+PORTRAITS = ASSETS / "characters/portraits"
 OUTPUT = ROOT / "build/images.bin"
 
 WIDTH, HEIGHT = 800, 480
@@ -29,33 +31,69 @@ SOURCES = {
     "courtyard": "props/floor1_scene_hd.png",
     "hall": "props/etage1_hall_hd.png",
     "workshop": "props/etage1_charpentier_hd.png",
+    "nails": "fights/nails.png",
+    "game_over": "screens/home_1.png",
 }
 
+# Gardiens : chacun donne les images vs_<nom> et win_<nom>, face à Kevin.
+GUARDIANS = [
+    "carpenter",
+]
+PORTRAIT_HEIGHT = 330
+PORTRAIT_MARGIN = 20
 
-def to_rgb565(path):
+
+def load_background(source):
     """Met l'image en 800x480, en coupant le haut si elle est trop haute."""
-    with Image.open(path) as image:
+    with Image.open(ASSETS / source) as image:
         top = image.height - image.width * HEIGHT / WIDTH
-        fitted = image.convert("RGB").resize(
+        return image.convert("RGB").resize(
             (WIDTH, HEIGHT), Image.Resampling.LANCZOS, box=(0, top, image.width, image.height)
         )
-    red, green, blue = np.moveaxis(np.asarray(fitted, dtype=np.uint16), 2, 0)
+
+
+def load_portrait(name):
+    with Image.open(PORTRAITS / f"{name}.png") as image:
+        portrait = image.convert("RGBA")
+    portrait = portrait.crop(portrait.getbbox())
+    width = round(portrait.width * PORTRAIT_HEIGHT / portrait.height)
+    return portrait.resize((width, PORTRAIT_HEIGHT), Image.Resampling.LANCZOS)
+
+
+def compose_versus(kevin_name, guardian_name):
+    """Kevin à gauche et le gardien à droite, tourné vers lui."""
+    image = load_background("fights/versus.png")
+    kevin = load_portrait(kevin_name)
+    guardian = ImageOps.mirror(load_portrait(guardian_name))
+    y = HEIGHT - PORTRAIT_HEIGHT
+    image.paste(kevin, (PORTRAIT_MARGIN, y), kevin)
+    image.paste(guardian, (WIDTH - PORTRAIT_MARGIN - guardian.width, y), guardian)
+    return image
+
+
+def make_images():
+    images = {name: load_background(source) for name, source in SOURCES.items()}
+    for guardian in GUARDIANS:
+        images[f"vs_{guardian}"] = compose_versus("kevin_angry", f"{guardian}_confident")
+        images[f"win_{guardian}"] = compose_versus("kevin_neutral", f"{guardian}_defeated")
+    return images
+
+
+def to_rgb565(image):
+    red, green, blue = np.moveaxis(np.asarray(image, dtype=np.uint16), 2, 0)
     pixels = (red >> 3) << 11 | (green >> 2) << 5 | blue >> 3
     return pixels.astype("<u2").tobytes()
 
 
 def main():
-    images = {
-        name: zlib.compress(to_rgb565(ROOT / "assets/source" / source), 9)
-        for name, source in SOURCES.items()
-    }
+    images = {name: zlib.compress(to_rgb565(image), 9) for name, image in make_images().items()}
 
     table = HEADER.pack(MAGIC, VERSION, len(images))
     offset = HEADER.size + ENTRY.size * len(images)
     for name, data in images.items():
         table += ENTRY.pack(name.encode(), offset, len(data))
         offset += len(data)
-        print(f"{name:<12} {len(data):>8} octets")
+        print(f"{name:<14} {len(data):>8} octets")
 
     pack = table + b"".join(images.values())
     if len(pack) > PARTITION_SIZE:

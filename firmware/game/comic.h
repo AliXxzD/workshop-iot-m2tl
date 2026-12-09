@@ -1,7 +1,7 @@
 // BD d'introduction : cases et répliques de docs/scenario.md. Numéros à partir de 0.
 #pragma once
 
-#include <lvgl.h>
+#include "dialogue.h"
 
 const int COMIC_PANEL_COUNT = 7;
 
@@ -9,6 +9,7 @@ const int COMIC_PANEL_COUNT = 7;
 const char *comicImage(int panel);
 
 int comicLineCount(int panel);
+const Line &comicLine(int panel, int index);
 
-// Affiche une réplique par-dessus l'image de la case.
-void showComicLine(lv_obj_t *parent, int panel, int line);
+// Place de la boîte de texte, pour ne pas cacher un personnage important.
+BoxPlace comicBoxPlace(int panel);
