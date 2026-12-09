@@ -2,6 +2,7 @@
 import math, random
 from ink import Ink, P
 from mountains import massif, faceted
+from nature import cumulus, stratus, conifer, broadleaf
 
 P.update(
     sky0=(48, 26, 84), sky1=(72, 36, 112), sky2=(110, 50, 140), sky3=(160, 64, 150),
@@ -129,10 +130,11 @@ def backdrop(seed=11, sun_xy=(176, 214), sun_r=62):
         hw = math.sqrt(max(0, sun_r ** 2 - (yy - sy) ** 2)) - 2
         v.fill([(sx - hw, yy), (sx + hw, yy), (sx + hw, yy + 3 + k * 1.4), (sx - hw, yy + 3 + k * 1.4)], "sky5", 0)
     # nuages
-    cloud(v, 300, 96, 170, 42, seed + 21)
-    cloud(v, 590, 120, 190, 46, seed + 22)
-    cloud(v, 30, 112, 100, 28, seed + 23)
-    cloud(v, sx - 30, sy + 22, 140, 30, seed + 24)
+    cumulus(v, 400, 132, 220, 86, seed + 21)
+    cumulus(v, 680, 170, 200, 78, seed + 22)
+    cumulus(v, 70, 130, 120, 46, seed + 23)
+    stratus(v, sx - 70, sx + 140, sy + 34, 8, seed + 24)
+    stratus(v, 520, 790, 236, 7, seed + 25)
     # plan 4 : crêtes lointaines, facettes teintées par la brume
     faceted(v, [(-10, 300), (80, 248), (170, 280), (260, 236), (340, 274), (440, 250), (540, 262), (620, 230), (720, 260), (810, 244)], 380,
             seed + 31, snowline=262, grassline=999, ow=3, levels=5, tint=(214, 150, 196, 0.55))
@@ -145,15 +147,20 @@ def backdrop(seed=11, sun_xy=(176, 214), sun_r=62):
     # plan 2 : contreforts latéraux, pentes vertes
     faceted(v, [(-20, 320), (40, 270), (96, 296), (150, 258), (210, 330), (270, 440)], 440, seed + 41, snowline=286, grassline=340, ow=5, levels=8, tint=(120, 90, 150, 0.12))
     faceted(v, [(540, 440), (610, 330), (676, 268), (716, 290), (768, 252), (820, 296)], 440, seed + 43, snowline=284, grassline=344, ow=5, levels=8, tint=(120, 90, 150, 0.12))
-    pines(v, [(30, 392), (58, 386), (90, 394), (150, 398), (190, 404), (600, 404), (640, 396), (668, 384), (700, 390), (740, 380), (770, 392)], (46, 92, 64), 4, seed)
-    # collines proches avec bosquets
-    hills = [(-10, 480), (-10, 420), (90, 396), (210, 414), (330, 404), (450, 420), (560, 400), (690, 410), (810, 392), (810, 480)]
+    # forêts de sapins à la base des montagnes (plus petits et brumeux au loin)
+    for i in range(26):
+        x = 10 + i * 31 + r.uniform(-8, 8)
+        if 250 < x < 560 and i % 2:
+            continue
+        conifer(v, x, 400 + r.uniform(-4, 6), r.uniform(34, 52), seed + 100 + i, 3, (150, 110, 170, 0.25))
+    # collines proches
+    hills = [(-10, 480), (-10, 420), (90, 400), (210, 414), (330, 404), (450, 420), (560, 400), (690, 410), (810, 396), (810, 480)]
     v.shape(hills, "near1", 5, 0.6)
     v.fill([(330, 408), (450, 424), (560, 404), (600, 480), (360, 480)], "near0", 0)
-    for x, y, rr in ((40, 410, 30), (120, 404, 24), (260, 418, 28), (520, 410, 26), (620, 406, 32), (760, 400, 26)):
-        v.blob(x, y, rr, rr * 0.7, "leaf1", 5, 7, 0.25)
-        v.blob(x - rr * 0.25, y - rr * 0.25, rr * 0.5, rr * 0.35, "leaf2", 0, 6, 0.2)
-        v.fill([(x + rr * 0.1, y + rr * 0.1), (x + rr, y), (x + rr * 0.8, y + rr * 0.6), (x, y + rr * 0.6)], "leaf0", 0)
+    # arbres proches : feuillus et grands sapins
+    for k, (x, kind, hh) in enumerate(((30, "b", 96), (120, "c", 110), (190, "b", 78), (590, "b", 88), (660, "c", 120), (740, "b", 100))):
+        y = 430 + r.uniform(-6, 6)
+        (broadleaf if kind == "b" else conifer)(v, x, y, hh, seed + 200 + k, 4)
     # oiseaux
     for x, y, s in ((500, 170, 1), (526, 160, 0.8), (546, 178, 0.7)):
         v.curve((x - 12 * s, y - 4 * s), (x - 5 * s, y - 8 * s), (x, y), 3)
