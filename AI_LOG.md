@@ -72,3 +72,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-09 · Étage 2 du temple : la cuisine du ramoneur
 `tools/props/etage2.py`, `etage1.py` (option barricade), `assets/source/props/etage2_ramoneur_hd.png` · contenu généré à l'aide de l'IA (Claude). Cuisine enfumée : grand foyer kamado à 3 feux (braises, bûches, chaudron, marmite, bouilloire), énorme conduit de briques noirci de suie avec hotte et trappe de ramonage ouverte d'où coule la suie, étagères (bols, pots, sacs de riz, poissons séchés, piments, ail), tonneau d'eau et louche, balais, pile de bûches, fenêtre à barreaux, empreintes de suie. Escalier vers l'étage 3 condamné par une grille cadenassée et des sacs de suie. Lumière du foyer, brume de fumée sous le plafond. Sans personnage.
+
+### 2026-12-09 · Étage 2 en deux maps : entrée (palier) + cuisine
+`tools/props/etage2.py`, `assets/source/props/etage2_entree_hd.png`, `etage2_ramoneur_hd.png` · contenu généré à l'aide de l'IA (Claude). Map d'entrée séparée : arrivée par la trémie depuis l'atelier, fusuma peints (pin, bambous) avec traces de doigts noirs, autel kamidana et offrandes, sacs de charbon, parapluie, geta, suie qui gagne depuis la porte de la cuisine (noren noircis, lueur du foyer au fond, empreintes). La cuisine s'ouvre maintenant par une porte à gauche.
