@@ -1,0 +1,47 @@
+{
+ "name": "floor2_bridge",
+ "kevin_height": 112,
+ "ground_y": 400,
+ "platforms": [
+  {
+   "x0": 160,
+   "x1": 640,
+   "y": 400,
+   "oneway": true
+  },
+  {
+   "x0": 52,
+   "x1": 156,
+   "y": 300,
+   "oneway": true
+  },
+  {
+   "x0": 652,
+   "x1": 798,
+   "y": 240,
+   "oneway": true
+  }
+ ],
+ "ladders": [],
+ "ropes": [
+  {
+   "x": 640,
+   "y_top": 240,
+   "y_bottom": 388
+  }
+ ],
+ "spawn": {
+  "x": 28,
+  "y": 400
+ },
+ "exit": {
+  "x0": 712,
+  "x1": 756,
+  "y": 240
+ },
+ "guardian": {
+  "x0": 300,
+  "x1": 520,
+  "y": 400
+ }
+}

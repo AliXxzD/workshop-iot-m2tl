@@ -1,0 +1,31 @@
+{
+ "name": "floor6_goon_roof",
+ "kevin_height": 112,
+ "ground_y": 400,
+ "platforms": [
+  {
+   "x0": 8,
+   "x1": 176,
+   "y": 292,
+   "oneway": true
+  },
+  {
+   "x0": 624,
+   "x1": 792,
+   "y": 292,
+   "oneway": true
+  }
+ ],
+ "ladders": [],
+ "ropes": [],
+ "spawn": {
+  "x": 120,
+  "y": 400
+ },
+ "exit": null,
+ "guardian": {
+  "x0": 300,
+  "x1": 660,
+  "y": 400
+ }
+}

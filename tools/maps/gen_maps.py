@@ -489,143 +489,261 @@ def floor1(cv):
     petals(cv, 50, 9)
     vignette_hud(cv)
 
+def _plat(x0, x1, y):
+    LEVEL["platforms"].append(dict(zip(("x0", "x1", "y"), _sc(x0, x1, y)), oneway=True))
+
+def _ladder(cv, x, top, bottom, w=12):
+    dp.ladder_bamboo(cv, x, top, bottom, w)
+    LEVEL["ladders"].append(dict(zip(("x0", "x1", "y_top", "y_bottom"), _sc(x, x + w, top, bottom))))
+
+def _sunset_far(cv, sun_xy, seed):
+    sky(cv, top=0, bottom=160)
+    stars(cv, 24, 56)
+    sun(cv, *sun_xy)
+    dp.cloud_big(cv, 40, 36, 48, 9, seed); dp.cloud_big(cv, 250, 38, 56, 10, seed + 1); dp.cloud_big(cv, 150, 56, 30, 7, seed + 2)
+
 def floor2(cv):
-    """Étage 2 : Pont des bambous (pont rouge au-dessus du gouffre)"""
-    sky(cv, ("sky1", "sky2", "sky3", "sky4", "sky5", "sky6")); cloud(cv, 120, 60, 60)
-    sun(cv, 200, 110, 22)
-    mountain(cv, 90, 150, 50, 80)
-    hills(cv, 150, 10, "hill1", 11)
-    waterfall(cv, 60, 120, H - 1, 14); waterfall(cv, 330, 110, H - 1, 18)
-    # falaises gauche/droite
-    cv.poly([(0, 150), (50, 150), (60, 170), (56, H), (0, H)], "stone1", "out")
-    cv.poly([(W, 150), (350, 150), (340, 170), (344, H), (W, H)], "stone1", "out")
-    cv.rect(0, H - 22, W - 1, H - 1, "water0")
-    for x in range(0, W, 6): cv.rect(x, H - 22 + (x % 4), x + 2, H - 22 + (x % 4), "water2")
-    # pont arqué (zone de jeu : équilibre)
-    for x in range(30, 371):
-        t = (x - 200) / 170
-        y = int(GROUND - 4 + 18 * t * t) - 0
-        cv.rect(x, y, x, y + 6, "red1"); cv.p(x, y, "out"); cv.p(x, y + 6, "out"); cv.p(x, y + 2, "red2")
-        if x % 22 == 0:
-            cv.rect(x - 1, y - 16, x + 1, y, "red1", "out")
-            cv.rect(x - 2, y - 18, x + 2, y - 16, "red2", "out")
-        cv.p(x, y - 12, "red1"); cv.p(x, y - 11, "out")
-    for x in range(0, 30, 6): bamboo(cv, x, 30, H, "leaf0", "leaf1")
-    for x in range(372, W, 7): bamboo(cv, x, 40, H, "leaf0", "leaf1")
-    bamboo(cv, 18, 20, H); bamboo(cv, 385, 26, H)
-    lantern(cv, 52, 120, True); lantern(cv, 348, 120, True)
-    petals(cv, 25, 12)
+    """Étage 2 : Pont des bambous. Traverser le pont suspendu au-dessus du gouffre (équilibre), grimper à la corde jusqu'au sanctuaire."""
+    level_reset("floor2_bridge")
+    LEVEL["kevin_height"] = KEVIN_H
+    _sunset_far(cv, (200, 82, 26), 61)
+    dp.mountain_range(cv, 150, [(40, 118), (90, 100), (130, 120), (170, 108), (240, 116), (290, 98), (350, 114), (390, 104)], "haze1", "haze0")
+    dp.fuji(cv, 196, 150, 60, 80)
+    # parois du gouffre au loin (plus sombres)
+    dp.chasm_cliff(cv, [(80, 240), (86, 120), (110, 110), (134, 122), (150, 240)], 62)
+    dp.chasm_cliff(cv, [(250, 240), (262, 126), (290, 112), (316, 118), (322, 240)], 63)
+    dp.waterfall2(cv, 120, 124, 226, 8, 4)
+    dp.waterfall2(cv, 280, 118, 226, 10, 5)
+    # rivière au fond du gouffre + brume
+    dp.water_strip(cv, 80, 322, 224, H, 64)
+    dp.mist(cv, 84, 318, 222, 12, "haze1")
+    dp.mist(cv, 100, 300, 212, 8, "haze0")
+    # falaises de premier plan (sol de jeu à gauche et à droite)
+    dp.cliff(cv, -6, 100, 186, H + 4, 65)
+    dp.cliff(cv, 300, 406, 186, H + 4, 66)
+    # haute corniche à droite (sortie)
+    dp.cliff(cv, 326, 406, 120, 188, 67)
+    # forêt de bambous sur les deux rives
+    for bx, s_ in ((6, 71), (22, 72), (44, 73), (380, 74), (394, 75)):
+        dp.bamboo_tall(cv, bx, 30 + (s_ % 3) * 8, 192, s_)
+    # guirlandes de prières et lanternes au-dessus du gouffre
+    dp.prayer_flags(cv, 60, 70, 340, 64, 18)
+    dp.hanging_lantern_string(cv, 58, 96, 330, 92, 6, 14)
+    # sanctuaire de sortie sur la corniche
+    dp.shrine_gate(cv, 344, 120, 46, 54)
+    exit_door(cv, 356, 120, 22, 40)
+    lantern(cv, 334, 108)
+    # pont suspendu (zone d'équilibre) : tablier plat, mains courantes en corde qui pendent
+    posts = (92, 310)
+    for px in posts:
+        cv.rect(px - 2, 166, px + 2, 202, "wood1", "out")
+        cv.ell(px - 3, 162, px + 3, 168, "wood2", "out")
+    for yy, sag in ((170, 14), (180, 10)):
+        pts = [(92 + 218 * t / 30, yy + sag * math.sin(math.pi * t / 30)) for t in range(31)]
+        cv.line(pts, "wood0", 1)
+        if yy == 180:
+            for i in range(2, 30, 3):
+                cv.line([pts[i], (pts[i][0], 200)], "wood0", 1)
+    cv.rect(92, 200, 310, 204, "wood2", "out")
+    for x in range(94, 308, 7):
+        cv.rect(x, 200.5, x + 5, 203.5, "wood3" if (x // 7) % 3 else "wood1", "out")
+    _plat(80, 320, 200)
+    # corniche rocheuse à gauche (plateforme de saut) avec drapeau
+    cv.poly([(26, 152), (78, 152), (72, 160), (32, 160)], "rock1", "out")
+    cv.rect(28, 149, 76, 153, "moss1", "out")
+    _plat(26, 78, 150)
+    dp.banner_pole(cv, 66, 150, 34, "red1")
+    dp.sake_jar_big(cv, 36, 150, 0.6)
+    # corde vers la corniche de sortie
+    rope(cv, 320, 120, 194)
+    cv.rect(316, 116, 332, 121, "wood1", "out")
+    _plat(326, 399, 120)
+    # premier plan
+    dp.banana_hand(cv, 52, 176, 0.8)
+    lantern(cv, 86, 160, True); lantern(cv, 316, 160, True)
+    dp.fern(cv, 6, 240, 1.1); dp.fern(cv, 360, 240, 1.0, -1)
+    LEVEL["spawn"] = dict(zip(("x", "y"), _sc(14, 200)))
+    LEVEL["guardian"] = dict(zip(("x0", "x1", "y"), _sc(150, 260, 200)))
+    petals(cv, 40, 12)
     vignette_hud(cv)
 
 def floor3(cv):
-    """Étage 3 : Réserve à bananes (intérieur bois, fenêtres shoji au soleil couchant)"""
+    """Étage 3 : Réserve à bananes. Intérieur bois au soleil couchant : étagères et caisses en plateformes, échelle vers la mezzanine."""
+    level_reset("floor3_banana_storage")
+    LEVEL["kevin_height"] = KEVIN_H
     wood_wall(cv, 0, GROUND)
-    # fenêtres sur le coucher de soleil
-    for wx in (60, 250):
-        cv.rect(wx, 50, wx + 90, 130, "sky4", "out")
-        cv.rect(wx + 1, 51, wx + 89, 80, "sky3")
-        cv.dither_band(80, 83, "sky3", "sky4", wx + 1, wx + 89)
-        cv.ell(wx + 30, 88, wx + 60, 118, "sun1")
-        cv.rect(wx + 1, 108, wx + 89, 129, "mt0")
-        for k in range(0, 90, 30): cv.rect(wx + k, 50, wx + k + 1, 130, "wood0")
-        cv.rect(wx, 89, wx + 90, 90, "wood0")
-        cv.rect(wx - 4, 130, wx + 94, 134, "wood3", "out")
-    # étagères chargées de bananes
-    for sx, sy in ((8, 60), (8, 110), (350, 60), (350, 110), (175, 150)):
-        cv.rect(sx, sy, sx + 44, sy + 3, "wood3", "out")
-        for i in range(3):
-            bananas(cv, sx + 8 + i * 14, sy - 14)
-    pillar(cv, 0, 0, GROUND, "wood1"); pillar(cv, W - 10, 0, GROUND, "wood1")
-    cv.rect(0, 0, W - 1, 14, "wood0"); cv.rect(0, 14, W - 1, 16, "out")
-    for x in range(20, W, 60): lantern(cv, x + 20, 22)
+    for x in range(0, W, 16):
+        cv.rect(x, 24, x + 1, GROUND, "wood0")
+    cv.rect(0, 120, W - 1, 122, "wood0")
+    dp.big_window(cv, 150, 44, 250, 112)
+    dp.big_window(cv, 34, 50, 90, 100)
+    # rayons de lumière sur le mur et le plancher
+    dp.light_beam(cv, 152, 248, 116, 30, 200, "wood2")
+    dp.light_beam(cv, 36, 88, 104, 18, 160, "wood2")
+    dp.ceiling_beams(cv, 18, 6)
+    # bananes suspendues aux poutres
+    for bx, by in ((60, 34), (128, 40), (272, 36), (300, 46)):
+        cv.line([(bx, 25), (bx, by)], "wood0", 1)
+        dp.banana_hand(cv, bx, by, 1.0)
+    for x in (110, 290):
+        lantern(cv, x, 30, True)
+    # étagère haute à gauche (plateforme) : régimes et sacs
+    dp.shelf(cv, 10, 100, 150, 200)
+    dp.shelf(cv, 10, 100, 176)
+    for x in (24, 50, 76):
+        dp.banana_hand(cv, x, 156, 0.8)
+    _plat(10, 100, 150)
+    dp.sack(cv, 30, 150, 1.0); dp.sack(cv, 50, 150, 0.85)
+    # pile de caisses au centre (plateforme)
+    dp.crate2(cv, 186, 200, 22, 18); dp.crate2(cv, 208, 200, 22, 18); dp.crate2(cv, 196, 182, 22, 18)
+    _plat(194, 220, 164)
+    dp.banana_hand(cv, 236, 184, 0.9)
+    # mezzanine à droite + sortie
+    veranda(cv, 288, 399, 110)
+    exit_door(cv, 344, 110, 30, 58)
+    for x in (300, 316):
+        dp.crate2(cv, x, 110, 14, 12)
+    dp.banana_hand(cv, 388, 92, 0.8)
+    _ladder(cv, 274, 110, 200)
+    # rez-de-chaussée : tonneaux, sacs, jarres
+    dp.barrel_side(cv, 300, 200, 22, 28)
+    dp.barrel_side(cv, 326, 200, 22, 28)
+    dp.sack(cv, 360, 200, 1.1); dp.sack(cv, 378, 200, 0.9)
+    dp.sake_jar_big(cv, 128, 200, 0.7)
+    dp.sack(cv, 112, 200, 0.8)
     plank_floor(cv, GROUND, H - 1)
-    crate(cv, 20, GROUND, 18); crate(cv, 40, GROUND, 14); crate(cv, 24, GROUND - 18, 12)
-    crate(cv, 350, GROUND, 18); crate(cv, 370, GROUND, 16)
-    sake_jar(cv, 330, GROUND)
+    cv.shade(0, GROUND, W - 1, H - 1, "wood0", 0.15)
+    LEVEL["spawn"] = dict(zip(("x", "y"), _sc(14, 200)))
+    LEVEL["guardian"] = dict(zip(("x0", "x1", "y"), _sc(120, 260, 200)))
     vignette_hud(cv)
 
 def floor4(cv):
-    """Étage 4 : Salle des mille bougies (sombre, autel au Maître Goon)"""
+    """Étage 4 : Salle des mille bougies. Hall sombre, autel du Maître ; gradins de bougies en escalier vers la galerie de sortie."""
+    level_reset("floor4_candle_hall")
+    LEVEL["kevin_height"] = KEVIN_H
     cv.rect(0, 0, W - 1, GROUND, "dark0")
-    cv.rect(0, 110, W - 1, GROUND, "dark1")
-    for x in range(0, W, 40):
-        cv.rect(x + 18, 0, x + 21, GROUND, "dark2")
+    # panneaux muraux et frise
+    for x in range(0, W, 50):
+        cv.rect(x + 4, 40, x + 46, 196, "dark1", "out")
+        cv.rect(x + 10, 50, x + 40, 90, "dark2")
+    cv.rect(0, 24, W - 1, 34, "red0", "out")
+    for x in range(4, W, 12):
+        cv.rect(x, 27, x + 6, 31, "gold0")
     # autel central
-    cv.rect(140, 150, 260, GROUND, "red0", "out")
-    cv.rect(132, 144, 268, 150, "wood1", "out")
-    banner_goon(cv, 175, 50, 50, 70)
-    gong_x = 200
-    cv.ell(gong_x - 10, 126, gong_x + 10, 142, "gold0", "out")  # brûle-parfum
-    cv.rect(gong_x - 6, 138, gong_x + 6, 144, "gold1", "out")
-    # gradins de bougies (décor) : les bougies à souffler seront des sprites
-    for row, (y, n, x0, x1) in enumerate(((150, 7, 20, 120), (170, 8, 10, 125), (150, 7, 280, 380), (170, 8, 275, 390))):
-        cv.rect(x0 - 4, y, x1 + 4, y + 3, "stone1", "out")
-        for i in range(n):
-            x = x0 + i * (x1 - x0) // (n - 1)
-            candle_glow(cv, x, y - 12, 9)
-            candle(cv, x, y, 6 + (i * 7 + row) % 6)
-    for x, y in ((150, 140), (250, 140)):
-        candle_glow(cv, x, y - 14, 16); candle(cv, x, y + 4, 14)
-    pillar(cv, 0, 0, GROUND); pillar(cv, W - 10, 0, GROUND)
-    pillar(cv, 100, 0, 140); pillar(cv, 290, 0, 140)
-    cv.rect(0, 0, W - 1, 12, "red0", "out")
+    candle_glow(cv, 200, 110, 46)
+    banner_goon(cv, 176, 40, 48, 62)
+    cv.rect(146, 150, 254, GROUND, "red0", "out")
+    cv.rect(138, 144, 262, 150, "wood1", "out")
+    cv.rect(150, 160, 250, 166, "gold0", "out")
+    dp.statue_goon(cv, 200, 144, 1.0)
+    dp.incense(cv, 160, 144); dp.incense(cv, 240, 144)
+    # piliers rouges
+    for x in (106, 284):
+        dp.red_pillar(cv, x, 34, 200, 12)
+    dp.red_pillar(cv, 0, 34, 200, 8)
+    # lanternes suspendues
+    dp.hanging_lantern_string(cv, 0, 40, 110, 44, 3, 10)
+    dp.hanging_lantern_string(cv, 290, 44, 400, 40, 3, 10)
+    # gradins de bougies (plateformes) : gauche décor jouable, droite escalier vers la galerie
+    dp.candle_tier(cv, 12, 100, 172, 200, 8, 81)
+    _plat(12, 100, 172)
+    dp.candle_tier(cv, 296, 392, 172, 200, 8, 82)
+    dp.candle_tier(cv, 320, 392, 146, 172, 6, 83)
+    _plat(296, 392, 172); _plat(320, 392, 146)
+    # galerie haute à droite (sortie)
+    cv.rect(300, 104, W - 1, 110, "wood1", "out")
+    cv.rect(300, 92, W - 1, 94, "red1", "out")
+    for px in range(302, W, 9):
+        cv.rect(px, 94, px + 1.5, 104, "red1")
+    _plat(300, 399, 104)
+    exit_door(cv, 350, 104, 28, 50)
+    # sol : parquet sombre + tapis rouge vers l'autel
     plank_floor(cv, GROUND, H - 1, 5)
-    for x in range(0, W, 2):
-        cv.p(x, GROUND + 2 + (x // 2) % 2, "wood1")
+    cv.shade(0, GROUND, W - 1, H - 1, "dark0", 0.4)
+    cv.poly([(170, GROUND), (230, GROUND), (250, H), (150, H)], "red1", "out")
+    cv.poly([(176, GROUND + 2), (224, GROUND + 2), (240, H), (160, H)], "red0")
+    for x in (130, 270):
+        candle(cv, x, 200, 10); candle_glow(cv, x, 182, 6); candle(cv, x, 200, 10)
+    LEVEL["spawn"] = dict(zip(("x", "y"), _sc(14, 200)))
+    LEVEL["guardian"] = dict(zip(("x0", "x1", "y"), _sc(120, 280, 200)))
     vignette_hud(cv)
 
 def floor5(cv):
-    """Étage 5 : Cave à saké (voûte de pierre, tonneaux, jarres)"""
-    stone_wall(cv, 0, GROUND, moss=False, seed=21)
-    # voûtes
-    for vx in (0, 133, 266):
-        cv.ell(vx + 10, 30, vx + 123, 170, "dark1", "out")
-        cv.rect(vx + 10, 100, vx + 123, GROUND, "dark1")
-        cv.rect(vx + 10, 100, vx + 10, GROUND, "out"); cv.rect(vx + 123, 100, vx + 123, GROUND, "out")
-    # tonneaux empilés au fond
-    for vx in (0, 266):
+    """Étage 5 : Cave à saké. Voûtes de pierre, étagères à tonneaux en plateforme, échelle vers la passerelle de sortie."""
+    level_reset("floor5_sake_cellar")
+    LEVEL["kevin_height"] = KEVIN_H
+    dp.stone_arch_wall(cv, 40, GROUND, [(16, 112), (150, 250), (288, 384)], 91)
+    cv.shade(0, 0, W - 1, GROUND, "dark1", 0.25)
+    # tonneaux empilés au fond des voûtes
+    for vx in (16, 288):
         for i in range(4):
-            barrel_end(cv, vx + 30 + i * 22, 180, 10)
+            dp.barrel_front(cv, vx + 18 + i * 20, 186, 10)
         for i in range(3):
-            barrel_end(cv, vx + 41 + i * 22, 160, 10)
-        for i in range(2):
-            barrel_end(cv, vx + 52 + i * 22, 140, 10)
-    # arche centrale : alambic / cuve
-    cv.ell(165, 120, 235, 196, "clay1", "out")
-    cv.ell(172, 128, 190, 170, "clay2")
-    cv.rect(190, 104, 210, 122, "clay1", "out")
-    cv.line([(210, 110), (250, 90), (250, 70)], "gold1", 2)
-    cv.rect(178, 150, 222, 166, "paper1", "out")
-    for x in range(184, 218, 6): cv.rect(x, 154, x + 3, 162, "red1")
-    lantern(cv, 66, 40, True); lantern(cv, 200, 40, True); lantern(cv, 333, 40, True)
-    cv.rect(0, GROUND, W - 1, H - 1, "stone0")
-    stone_wall(cv, GROUND, H - 1, moss=False, seed=22)
+            dp.barrel_front(cv, vx + 28 + i * 20, 166, 10)
+    # cuve centrale
+    dp.vat(cv, 200, 200, 70, 64)
+    cv.line([(226, 136), (246, 110), (246, 80)], "gold1", 2)
+    # étagère à tonneaux à gauche (plateforme)
+    dp.rack(cv, 20, 108, 148, 200)
+    for i in range(4):
+        dp.barrel_side(cv, 24 + i * 21, 148, 18, 22, i % 2 == 0)
+    _plat(18, 110, 148)
+    # passerelle haute à droite + sortie
+    veranda(cv, 262, 399, 110)
+    exit_door(cv, 340, 110, 30, 58)
+    _ladder(cv, 248, 110, 200)
+    for i in range(3):
+        dp.barrel_side(cv, 300 + i * 30, 200, 24, 30, True)
+    # lanternes, toiles d'araignée, flaques
+    lantern(cv, 64, 52, True); lantern(cv, 200, 48, True); lantern(cv, 336, 52, True)
+    dp.cobweb(cv, 2, 26, 18); dp.cobweb(cv, 398, 26, 18, -1); dp.cobweb(cv, 150, 40, 10)
+    # sol de pierre
+    dp.stone_blocks(cv, GROUND, H, 0, W, 92)
     cv.rect(0, GROUND, W - 1, GROUND + 1, "out")
-    barrel(cv, 8, GROUND); barrel(cv, 32, GROUND, 18, 22)
-    sake_jar(cv, 360, GROUND, 1.4); sake_jar(cv, 385, GROUND, 1.0); sake_jar(cv, 340, GROUND, 0.9)
+    dp.puddle(cv, 120, 214, 18); dp.puddle(cv, 280, 226, 24)
+    dp.sake_jar_big(cv, 134, 200, 0.7); dp.sake_jar_big(cv, 4, 200, 0.6)
+    LEVEL["spawn"] = dict(zip(("x", "y"), _sc(14, 200)))
+    LEVEL["guardian"] = dict(zip(("x0", "x1", "y"), _sc(120, 240, 200)))
     vignette_hud(cv)
 
 def floor6(cv):
-    """Étage 6 : Toit du Maître Goon (boss, au-dessus des nuages)"""
-    sky(cv, ("sky0", "sky1", "sky2", "sky3", "sky4", "sky5"), 0, 170); stars(cv, 40, 70)
-    sun(cv, 200, 120, 46)
-    mountain(cv, 70, 175, 40, 70); mountain(cv, 340, 175, 30, 60)
+    """Étage 6 : Toit du Maître Goon (boss). Arène sur le faîte au-dessus d'une mer de nuages, deux toits latéraux en hauteur."""
+    level_reset("floor6_goon_roof")
+    LEVEL["kevin_height"] = KEVIN_H
+    sky(cv, ("sky0", "sky1", "sky2", "sky3", "sky4", "sky5", "sky6"), 0, 180)
+    stars(cv, 50, 70)
+    sun(cv, 200, 118, 50)
+    dp.cloud_big(cv, 20, 40, 60, 11, 101); dp.cloud_big(cv, 300, 34, 70, 12, 102); dp.cloud_big(cv, 120, 70, 36, 8, 103)
+    dp.mountain_range(cv, 172, [(20, 140), (60, 120), (100, 150), (300, 150), (340, 116), (380, 136)], "haze1", "haze0")
     # mer de nuages
-    for i, y in enumerate((160, 170, 178)):
-        for x in range(-10, W + 10, 22):
-            cv.ell(x, y - 6 + (x * 7 + i * 5) % 5, x + 30, y + 10, ("cloud0", "cloud1", "cloud2")[i])
-    # toit (sol du combat)
-    cv.poly([(-10, GROUND + 6), (20, GROUND - 6), (W - 20, GROUND - 6), (W + 10, GROUND + 6), (W, H), (0, H)], "roof1", "out")
-    for x in range(0, W, 6):
-        cv.rect(x, GROUND - 4, x + 1, H - 1, "roof0")
-        cv.rect(x + 3, GROUND - 4, x + 3, H - 1, "roof2")
-    cv.rect(10, GROUND - 8, W - 10, GROUND - 5, "red1", "out")
-    # ornements de faîtage
-    for x in (16, W - 20):
-        cv.poly([(x, GROUND - 8), (x + 2, GROUND - 22), (x + 6, GROUND - 26), (x + 4, GROUND - 8)], "gold1", "out")
-    gong(cv, 345, 150, 16)
-    lantern(cv, 40, 110, True); lantern(cv, 80, 120, True)
-    cv.line([(30, 104), (90, 114)], "out")
+    for i, y in enumerate((160, 170, 180)):
+        dp.mist(cv, -20 + i * 9, W + 20, y, 18, ("cloud0", "cloud1", "cloud2")[i])
+    # pagodes lointaines dans les nuages
+    dp.castle(cv, 60, 162, 0.7); dp.castle(cv, 344, 164, 0.6)
+    # toit-arène (sol du combat)
+    dp.roof_arena(cv, 200, 30, 370)
+    dp.shachihoko(cv, 34, 197, 1); dp.shachihoko(cv, 366, 197, -1)
+    # pavillons latéraux : leur toit est une plateforme haute
+    for x0, x1, fl in ((6, 86, 1), (314, 394, -1)):
+        cv.rect(x0 + 8, 156, x1 - 8, 200, "wood1", "out")
+        cv.rect(x0 + 14, 164, x1 - 14, 192, "paper2", "out")
+        cv.rect((x0 + x1) / 2 - 1, 164, (x0 + x1) / 2 + 1, 192, "wood1")
+        cv.rect(x0 + 14, 177, x1 - 14, 178, "wood1")
+        cv.poly([(x0 - 8, 158), (x0 - 4, 162), (x1 + 4, 162), (x1 + 8, 158), (x1 + 2, 150), (x0 - 2, 150)], "tile1", "out")
+        for tx in range(int(x0), int(x1), 6):
+            cv.line([(tx, 151), (tx - 1, 160)], "tile0", 1)
+        cv.rect(x0 - 2, 146, x1 + 2, 151, "tile0", "out")
+        cv.rect(x0, 147, x1, 147.6, "tile2")
+        dp.shachihoko(cv, x0 + 2, 146, 1); dp.shachihoko(cv, x1 - 2, 146, -1)
+        lantern(cv, x0 + 4, 166); lantern(cv, x1 - 4, 166)
+        _plat(x0 - 2, x1 + 2, 146)
+    gong(cv, 200, 156, 16)
+    for x in (100, 290):
+        dp.banner_pole(cv, x, 200, 62, "red1")
+    dp.hanging_lantern_string(cv, 102, 140, 176, 136, 2, 8)
+    dp.hanging_lantern_string(cv, 224, 136, 292, 140, 2, 8)
+    LEVEL["spawn"] = dict(zip(("x", "y"), _sc(60, 200)))
+    LEVEL["guardian"] = dict(zip(("x0", "x1", "y"), _sc(150, 330, 200)))
     petals(cv, 30, 31, HUD, 150)
     vignette_hud(cv)
 

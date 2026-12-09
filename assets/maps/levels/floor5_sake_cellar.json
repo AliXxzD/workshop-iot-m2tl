@@ -1,0 +1,42 @@
+{
+ "name": "floor5_sake_cellar",
+ "kevin_height": 112,
+ "ground_y": 400,
+ "platforms": [
+  {
+   "x0": 36,
+   "x1": 220,
+   "y": 296,
+   "oneway": true
+  },
+  {
+   "x0": 524,
+   "x1": 798,
+   "y": 220,
+   "oneway": true
+  }
+ ],
+ "ladders": [
+  {
+   "x0": 496,
+   "x1": 520,
+   "y_top": 220,
+   "y_bottom": 400
+  }
+ ],
+ "ropes": [],
+ "spawn": {
+  "x": 28,
+  "y": 400
+ },
+ "exit": {
+  "x0": 680,
+  "x1": 740,
+  "y": 220
+ },
+ "guardian": {
+  "x0": 240,
+  "x1": 480,
+  "y": 400
+ }
+}

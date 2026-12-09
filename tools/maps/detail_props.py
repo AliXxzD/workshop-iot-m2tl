@@ -335,3 +335,208 @@ def blossom_canopy(cv, x0, y0, x1, y1, seed):
     for _ in range(30):
         bx, by = r.uniform(x0, x1), r.uniform(y0, y1)
         cv.ell(bx, by, bx + 1.5, by + 1.5, "white")
+
+
+# ---------- décors des étages 2 à 6 ----------
+
+def mist(cv, x0, x1, y, h, col="haze1"):
+    for i in range(int((x1 - x0) / 18) + 1):
+        cx = x0 + i * 18
+        cv.ell(cx - 14, y - h / 2, cx + 14, y + h / 2, col)
+
+def prayer_flags(cv, x0, y0, x1, y1, sag=6):
+    pts = [(x0 + (x1 - x0) * t / 20, y0 + (y1 - y0) * t / 20 + sag * math.sin(math.pi * t / 20)) for t in range(21)]
+    cv.line(pts, "out", 1)
+    cols = ("red2", "gold1", "moss2", "water2", "pink1")
+    for i in range(1, 20, 2):
+        px, py = pts[i]
+        cv.poly([(px - 2.5, py), (px + 2.5, py), (px, py + 6)], cols[i % 5], "out")
+
+def chasm_cliff(cv, pts, seed):
+    r = random.Random(seed)
+    cv.poly(pts, "rock1", "out")
+    xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+    for _ in range(int((max(xs) - min(xs)) / 6)):
+        x = r.uniform(min(xs) + 4, max(xs) - 4); y = r.uniform(min(ys) + 8, max(ys) - 6)
+        cv.line([(x, y), (x + r.uniform(-2, 2), y + r.uniform(5, 12))], "rock0", 1)
+    for _ in range(int((max(xs) - min(xs)) / 9)):
+        x = r.uniform(min(xs) + 4, max(xs) - 6); y = r.uniform(min(ys) + 8, max(ys) - 6)
+        cv.ell(x, y, x + 5, y + 3, "rock2")
+
+def hanging_lantern_string(cv, x0, y0, x1, y1, n, sag=8):
+    pts = [(x0 + (x1 - x0) * t / 20, y0 + (y1 - y0) * t / 20 + sag * math.sin(math.pi * t / 20)) for t in range(21)]
+    cv.line(pts, "out", 1)
+    for k in range(1, n + 1):
+        px, py = pts[int(20 * k / (n + 1))]
+        cv.ell(px - 3.5, py, px + 3.5, py + 8, "glow0", "out")
+        cv.rect(px - 1.5, py + 2, px + 1, py + 6, "glow1")
+
+def shrine_gate(cv, x, base, w, h):
+    for px in (x + 2, x + w - 6):
+        cv.rect(px, base - h, px + 4, base, "red1", "out")
+    cv.rect(x - 2, base - h + 6, x + w + 2, base - h + 9, "red1", "out")
+    cv.poly([(x - 6, base - h - 3), (x - 2, base - h + 1), (x + w + 2, base - h + 1), (x + w + 6, base - h - 3), (x + w + 3, base - h - 1), (x - 3, base - h - 1)], "roof0", "out")
+
+def shelf(cv, x0, x1, top, legs_to=None):
+    if legs_to:
+        for px in (x0 + 2, x1 - 5):
+            cv.rect(px, top + 3, px + 3, legs_to, "wood1", "out")
+    cv.rect(x0, top, x1, top + 4, "wood2", "out")
+    cv.rect(x0 + 1, top + 1, x1 - 1, top + 1.5, "wood3")
+
+def sack(cv, x, base, s=1.0):
+    cv.poly([(x - 7 * s, base), (x - 8 * s, base - 8 * s), (x - 5 * s, base - 14 * s), (x - 2 * s, base - 16 * s), (x + 2 * s, base - 16 * s), (x + 5 * s, base - 14 * s), (x + 8 * s, base - 8 * s), (x + 7 * s, base)], "paper0", "out")
+    cv.line([(x - 3 * s, base - 15 * s), (x + 3 * s, base - 15 * s)], "wood1", 1)
+    cv.poly([(x - 2 * s, base - 9 * s), (x + 3 * s, base - 6 * s), (x + 1 * s, base - 4 * s), (x - 3 * s, base - 7 * s)], "ban1", "out")
+
+def big_window(cv, x0, y0, x1, y1):
+    cv.rect(x0 - 3, y0 - 3, x1 + 3, y1 + 3, "wood0", "out")
+    cv.rect(x0, y0, x1, y1, "sky4")
+    cv.rect(x0, y0, x1, y0 + (y1 - y0) * 0.35, "sky3")
+    cv.rect(x0, y0 + (y1 - y0) * 0.35, x1, y0 + (y1 - y0) * 0.6, "sky5")
+    cx = (x0 + x1) / 2
+    cv.ell(cx - 9, y0 + (y1 - y0) * 0.45, cx + 9, y0 + (y1 - y0) * 0.45 + 18, "sun1")
+    cv.poly([(x0, y1 - 10), (x0 + 14, y1 - 22), (cx - 4, y1 - 14), (cx + 10, y1 - 26), (x1, y1 - 12), (x1, y1), (x0, y1)], "mt0")
+    cv.poly([(x0 + 10, y1 - 19), (x0 + 14, y1 - 22), (x0 + 18, y1 - 19)], "snow1")
+    for k in (1, 2):
+        xx = x0 + (x1 - x0) * k / 3
+        cv.rect(xx - 1, y0, xx + 1, y1, "wood0")
+    cv.rect(x0, (y0 + y1) / 2 - 1, x1, (y0 + y1) / 2 + 1, "wood0")
+    cv.rect(x0 - 6, y1 + 3, x1 + 6, y1 + 6, "wood2", "out")
+
+def light_beam(cv, x0, x1, y0, dx, y1, col="paper2"):
+    cv.poly([(x0, y0), (x1, y0), (x1 + dx, y1), (x0 + dx, y1)], col)
+
+def ceiling_beams(cv, y, n, col="wood0"):
+    cv.rect(0, y, 400, y + 7, col, "out")
+    for i in range(n):
+        x = 8 + i * (384 / (n - 1)) - 4
+        cv.rect(x, 0, x + 8, y, col, "out")
+        cv.rect(x + 1.5, 1, x + 2.5, y - 1, "wood1")
+
+def barrel_side(cv, x, base, w=24, h=30, label=True):
+    cv.rrect(x, base - h, x + w, base, 6, "wood2", "out")
+    for k in range(1, 4):
+        cv.line([(x + k * w / 4, base - h + 2), (x + k * w / 4, base - 2)], "wood1", 1)
+    for yy in (base - h + 5, base - 7):
+        cv.rect(x - 0.5, yy, x + w + 0.5, yy + 2, "stone1", "out")
+    cv.rect(x + 3, base - h + 2, x + 4.5, base - 3, "wood3")
+    if label:
+        cv.rect(x + w / 2 - 5, base - h / 2 - 5, x + w / 2 + 5, base - h / 2 + 4, "paper1", "out")
+        cv.rect(x + w / 2 - 1, base - h / 2 - 3, x + w / 2 + 1, base - h / 2 + 2, "red1")
+
+def barrel_front(cv, cx, cy, r):
+    cv.ell(cx - r, cy - r, cx + r, cy + r, "wood2", "out")
+    cv.ell(cx - r + 2.5, cy - r + 2.5, cx + r - 2.5, cy + r - 2.5, "wood1")
+    for k in (-0.4, 0, 0.4):
+        cv.line([(cx - r * 0.8, cy + k * r), (cx + r * 0.8, cy + k * r)], "wood0", 1)
+    cv.ell(cx - 2.5, cy - 2.5, cx + 2.5, cy + 2.5, "red1", "out")
+
+def rack(cv, x0, x1, top, base):
+    """Étagère à tonneaux en bois : le plateau du haut est une plateforme"""
+    for px in (x0, x1 - 4):
+        cv.rect(px, top, px + 4, base, "wood1", "out")
+    cv.rect(x0 - 2, top, x1 + 2, top + 4, "wood2", "out")
+    cv.rect(x0, (top + base) / 2, x1, (top + base) / 2 + 3, "wood1", "out")
+
+def vat(cv, cx, base, w, h):
+    cv.rrect(cx - w / 2, base - h, cx + w / 2, base, 8, "wood2", "out")
+    for k in range(1, 7):
+        x = cx - w / 2 + k * w / 7
+        cv.line([(x, base - h + 3), (x, base - 3)], "wood1", 1)
+    for yy in (base - h + 8, base - h / 2, base - 10):
+        cv.rect(cx - w / 2 - 1, yy, cx + w / 2 + 1, yy + 3, "stone1", "out")
+    cv.ell(cx - w / 2, base - h - 5, cx + w / 2, base - h + 5, "wood1", "out")
+    cv.ell(cx - w / 2 + 4, base - h - 2.5, cx + w / 2 - 4, base - h + 2.5, "paper2")
+    cv.rect(cx - 12, base - h / 2 - 12, cx + 12, base - h / 2 + 8, "paper1", "out")
+    for k in range(3):
+        cv.rect(cx - 7 + k * 6, base - h / 2 - 8, cx - 4 + k * 6, base - h / 2 + 4, "red1")
+
+def stone_arch_wall(cv, y_top, y_floor, arches, seed):
+    stone_blocks(cv, 0, y_floor, 0, 400, seed)
+    for (ax0, ax1) in arches:
+        cx = (ax0 + ax1) / 2; rw = (ax1 - ax0) / 2
+        cv.ell(ax0, y_top, ax1, y_top + rw * 2.2, "dark1", "out")
+        cv.rect(ax0, y_top + rw * 1.1, ax1, y_floor, "dark1")
+        cv.rect(ax0 - 1, y_top + rw * 1.1, ax0 + 1.5, y_floor, "out"); cv.rect(ax1 - 1.5, y_top + rw * 1.1, ax1 + 1, y_floor, "out")
+
+def cobweb(cv, x, y, s, flip=1):
+    for k in range(5):
+        a = k * math.pi / 8
+        cv.line([(x, y), (x + flip * math.cos(a) * s, y + math.sin(a) * s)], "stone3", 1)
+    for rr in (0.4, 0.75):
+        pts = [(x + flip * math.cos(k * math.pi / 8) * s * rr, y + math.sin(k * math.pi / 8) * s * rr) for k in range(5)]
+        cv.line(pts, "stone3", 1)
+
+def puddle(cv, x, y, w):
+    cv.ell(x, y - 1.5, x + w, y + 1.5, "paper2", "out")
+    cv.ell(x + 2, y - 0.8, x + w * 0.4, y, "white")
+
+def red_pillar(cv, x, y0, y1, w=10):
+    cv.rect(x, y0, x + w, y1, "red1", "out")
+    cv.rect(x + 2, y0 + 2, x + 3.5, y1 - 2, "red2")
+    cv.rect(x + w - 3, y0 + 2, x + w - 1.5, y1 - 2, "red0")
+    cv.rect(x - 2, y1 - 6, x + w + 2, y1, "gold0", "out")
+    cv.rect(x - 2, y0, x + w + 2, y0 + 5, "gold0", "out")
+
+def candle_tier(cv, x0, x1, top, base, n, seed):
+    """Gradin à bougies (plateforme) : marche en bois laqué rouge + rangée de bougies au fond"""
+    r = random.Random(seed)
+    cv.rect(x0, top, x1, base, "red0", "out")
+    cv.rect(x0, top, x1, top + 4, "red1", "out")
+    cv.rect(x0 + 1, top + 1, x1 - 1, top + 1.6, "red2")
+    for i in range(n):
+        x = x0 + 4 + i * (x1 - x0 - 8) / max(1, n - 1)
+        h = r.uniform(5, 10)
+        cv.ell(x - 5, top - h - 9, x + 5, top - h + 1, "dark2")
+        cv.rect(x - 1.6, top - h, x + 1.6, top, "white", "out")
+        cv.ell(x - 1.6, top - h - 6, x + 1.6, top - h - 0.5, "glow1", "out")
+        cv.ell(x - 0.7, top - h - 4, x + 0.7, top - h - 1.5, "glow2")
+
+def statue_goon(cv, cx, base, s=1.0):
+    """Statue dorée (silhouette du Maître) sur l'autel"""
+    cv.rect(cx - 16 * s, base - 8 * s, cx + 16 * s, base, "stone2", "out")
+    cv.ell(cx - 14 * s, base - 38 * s, cx + 14 * s, base - 8 * s, "gold0", "out")
+    cv.ell(cx - 9 * s, base - 32 * s, cx + 7 * s, base - 14 * s, "gold1")
+    cv.ell(cx - 7 * s, base - 50 * s, cx + 7 * s, base - 36 * s, "gold0", "out")
+    cv.ell(cx - 2.5 * s, base - 55 * s, cx + 2.5 * s, base - 49 * s, "gold0", "out")
+    cv.poly([(cx + 11 * s, base - 30 * s), (cx + 20 * s, base - 46 * s), (cx + 24 * s, base - 44 * s), (cx + 15 * s, base - 27 * s)], "gold0", "out")
+    cv.ell(cx + 19 * s, base - 52 * s, cx + 26 * s, base - 45 * s, "gold0", "out")
+    cv.poly([(cx - 11 * s, base - 28 * s), (cx - 20 * s, base - 18 * s), (cx - 17 * s, base - 15 * s), (cx - 9 * s, base - 22 * s)], "gold0", "out")
+
+def incense(cv, x, base):
+    cv.rect(x - 6, base - 6, x + 6, base, "gold0", "out")
+    cv.ell(x - 7, base - 9, x + 7, base - 4, "gold1", "out")
+    for k in (-3, 0, 3):
+        cv.line([(x + k, base - 8), (x + k, base - 16)], "wood0", 1)
+        cv.ell(x + k - 0.8, base - 17.5, x + k + 0.8, base - 15.5, "red2")
+    cv.line([(x, base - 18), (x - 3, base - 26), (x + 2, base - 34), (x - 2, base - 44)], "steam", 2)
+
+def roof_arena(cv, y, x0, x1):
+    cv.poly([(x0 - 10, 240), (x0, y), (x1, y), (x1 + 10, 240)], "tile1", "out")
+    for tx in range(int(x0) - 8, int(x1) + 10, 6):
+        cv.line([(tx + (tx - 200) * 0.0, y + 1), (tx + (tx - 200) * 0.08, 240)], "tile0", 1)
+    for k, yy in enumerate(range(int(y) + 8, 240, 9)):
+        cv.line([(x0 - 2 - k, yy), (x1 + 2 + k, yy)], "tile2", 1)
+    cv.rect(x0 - 4, y - 3, x1 + 4, y + 3, "tile0", "out")
+
+def shachihoko(cv, x, base, flip=1):
+    cv.poly([(x, base), (x + flip * 6, base - 10), (x + flip * 4, base - 20), (x + flip * 10, base - 28), (x + flip * 2, base - 24), (x - flip * 2, base - 14), (x - flip * 4, base)], "gold1", "out")
+    cv.ell(x + flip * 3 - 1.5, base - 16, x + flip * 3 + 1.5, base - 13, "out")
+
+def banner_pole(cv, x, base, h, col="red1"):
+    cv.rect(x, base - h, x + 2.5, base, "wood1", "out")
+    cv.poly([(x + 2.5, base - h + 2), (x + 20, base - h + 6), (x + 16, base - h + 14), (x + 20, base - h + 22), (x + 2.5, base - h + 22)], col, "out")
+    cv.ell(x + 7, base - h + 8, x + 13, base - h + 14, "gold1", "out")
+
+def banana_hand(cv, x, y, s=1.0):
+    """Régime de bananes épais (lisible même petit) : 5 doigts larges en croissant, tige verte"""
+    for k in range(5):
+        a = -1.0 + k * 0.5
+        bx = x + math.sin(a) * 9 * s
+        pts = [(x - 1.5 * s, y), (bx - 4 * s, y + 7 * s), (bx - 2.5 * s, y + 15 * s), (bx + 1 * s, y + 18 * s),
+               (bx + 3.5 * s, y + 15 * s), (bx + 2.5 * s, y + 7 * s), (x + 1.5 * s, y)]
+        cv.poly(pts, "ban1", "out")
+        cv.line([(bx - 1.5 * s, y + 8 * s), (bx - 0.5 * s, y + 14 * s)], "ban2", 1)
+        cv.ell(bx - 0.6 * s, y + 16.5 * s, bx + 1.6 * s, y + 18.5 * s, "wood0")
+    cv.rect(x - 2 * s, y - 6 * s, x + 2 * s, y + 2 * s, "moss1", "out")

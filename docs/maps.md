@@ -10,12 +10,12 @@ Maquette animée (écran de lancement, carte, 6 étages) : https://claude.ai/art
 |---|---|---|---|
 | `title_screen` | Accueil + chargement : rivière, pont, torii dans l'eau, cerisiers, tōrō | - | barre de chargement x 220-580, y 392-444 |
 | `map_temple` | Carte de progression (tour à 6 étages) | - | étage i : y = 384 - 58·i, h = 44 |
-| `floor1_courtyard` | Étage 1 · Cour d'entraînement (**finalisé**, niveau tutoriel) | à confirmer | voir `assets/maps/levels/floor1_courtyard.json` |
-| `floor2_bridge` | Étage 2 · Pont des bambous | Équilibre sur le pont (inclinaison) | x 120-680, y 170-400 |
-| `floor3_banana_storage` | Étage 3 · Réserve à bananes | Attraper les bananes (joystick) | x 120-680, y 110-400 |
-| `floor4_candle_hall` | Étage 4 · Salle des mille bougies | Souffler les bougies (micro) | x 150-650, y 110-400 |
-| `floor5_sake_cellar` | Étage 5 · Cave à saké | Remplir sans renverser (inclinaison) | x 170-630, y 110-400 |
-| `floor6_goon_roof` | Étage 6 · Toit du Maître Goon | Boss | x 40-760, y 110-400 |
+| `floor1_courtyard` | Étage 1 · Cour d'entraînement (niveau tutoriel) | à confirmer | `assets/maps/levels/floor1_courtyard.json` |
+| `floor2_bridge` | Étage 2 · Pont des bambous | Équilibre sur le pont (inclinaison) | `assets/maps/levels/floor2_bridge.json` |
+| `floor3_banana_storage` | Étage 3 · Réserve à bananes | Attraper les bananes (joystick) | `assets/maps/levels/floor3_banana_storage.json` |
+| `floor4_candle_hall` | Étage 4 · Salle des mille bougies | Souffler les bougies (micro) | `assets/maps/levels/floor4_candle_hall.json` |
+| `floor5_sake_cellar` | Étage 5 · Cave à saké | Remplir sans renverser (inclinaison) | `assets/maps/levels/floor5_sake_cellar.json` |
+| `floor6_goon_roof` | Étage 6 · Toit du Maître Goon | Boss | `assets/maps/levels/floor6_goon_roof.json` |
 
 Style : cartoon comme les persos de l'équipe (aplats, gros contours noirs 4 px, pas de dégradé ni de texte). Règles communes : bande HUD en haut (0-48 px, tramée sombre pour les labels LVGL), ligne des pieds des personnages à **y = 400**, aucun texte dans les images.
 
@@ -24,6 +24,14 @@ Style : cartoon comme les persos de l'équipe (aplats, gros contours noirs 4 px,
 Chaque étage finalisé a un fichier `assets/maps/levels/<étage>.json` (coordonnées écran 800x480) généré avec le fond : `platforms` (x0, x1, y du dessus, traversables par dessous), `ladders` (x0, x1, y_top, y_bottom), `ropes` (x, y_top, y_bottom), `spawn`, `exit` (porte vers l'étage suivant), `guardian` (zone du gardien / mini-jeu), `ground_y` = 400. Kevin fait **112 px** de haut à l'écran (taille fixée pour tout le jeu, `KEVIN_H` dans `gen_maps.py`) : sol y=400, plateforme intermédiaire à portée de saut (~100 px), niveau haut vers y=220 (échelle ou corde).
 
 **Étage 1 (tutoriel, version détaillée)** : décor en couches (ciel et nuages, chaîne de montagnes, mont enneigé, falaises moussues avec château et 3 cascades, pont arqué, bambous, cerisier), sol en chemin + mur de grosses pierres moussues, eau et ponton à droite. Parcours : départ sous le grand torii à bannière, mannequin de bois, poutre du portique du sac de frappe (y=300, à sauter), cible, tabouret, bain fumant, gardien au sol (x 400-540), échelle de bambou vers la véranda (y=220), sortie par la porte rouge (x 704-768). Décor dans `tools/maps/detail_props.py`.
+
+Les étages 2 à 6 sont au même niveau de détail (zones en px écran, toutes dans les JSON) :
+
+- **Étage 2, pont des bambous** : gouffre avec rivière, brume et 2 cascades, forêt de bambous, guirlandes de prières et de lanternes, mont enneigé au fond. Corniche à sauter à gauche (y=300), pont suspendu plat (y=400, x 160-640) où se tient le gardien (x 300-520), corde (x=640) vers la corniche du sanctuaire et la sortie (y=240).
+- **Étage 3, réserve à bananes** : intérieur bois, 2 fenêtres sur le coucher de soleil et rayons de lumière, régimes suspendus aux poutres. Étagère (y=300), pile de caisses (y=328), échelle (x 548-572) vers la mezzanine et la sortie (y=220). Gardien x 240-520.
+- **Étage 4, salle des mille bougies** : hall sombre, piliers rouges, autel avec statue dorée du Maître, bannière, encens, lanternes. Gradins de bougies : gauche (y=344), droite en escalier (y=344 puis 292), galerie de sortie (y=208). Gardien x 240-560.
+- **Étage 5, cave à saké** : voûtes de pierre, tonneaux empilés, grande cuve, toiles d'araignée, flaques. Étagère à tonneaux (y=296), échelle (x 496-520) vers la passerelle et la sortie (y=220). Gardien x 240-480.
+- **Étage 6, toit du Maître (boss)** : arène sur le faîte au-dessus d'une mer de nuages, grand soleil, gong, bannières. Deux toits de pavillons en hauteur (y=292) pour esquiver, pas de sortie. Boss x 300-660.
 
 ## Calques
 
@@ -59,7 +67,7 @@ Kevin = les sprites cartoon de l'équipe (`assets/sprites/kevin/` et portraits),
 ## Mémoire
 
 - Dessin vectoriel en 1600x960 réduit à 800x480 (bords lissés), aplats sans dégradé : pas de banding en RGB565.
-- RGB565 brut : 768 000 o par fond. En LZ4 : **17 à 42 Ko** par fond, **256 Ko pour les 8**.
+- RGB565 brut : 768 000 o par fond. En LZ4 : **29 à 86 Ko** par fond (les étages détaillés sont plus lourds), **~395 Ko pour les 8**.
 - En jeu : 1 seul fond décodé à la fois en PSRAM (768 Ko), libéré au changement d'étage (`lv_image_cache_drop`).
 - Vu la taille, les `.bin` peuvent aller sur la partition FATFS ou directement en tableaux C dans le firmware.
 
