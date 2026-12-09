@@ -331,7 +331,7 @@ def lumber(v, r):
             v.stroke([(cx, cy), (cx + 6, cy + 7)], 1.2, "plank0")
             v.ell(cx + 4, cy - 2, cx + 11, cy + 8, (150, 96, 60), 0)
 
-def etage1(seed=12):
+def etage1(seed=12, anim=False):
     v = Ink(W, H, seed)
     r = random.Random(seed)
     ceiling(v, r)
@@ -347,8 +347,9 @@ def etage1(seed=12):
     stairs_up(v, r)
     workbench(v, r)
     nail_beam(v, r)
-    for x in (100, 410, 600):
-        ch(v, x, 112, 11)
+    if not anim:
+        for x in (100, 410, 600):
+            ch(v, x, 112, 11)
     return v
 
 def light(im, seed=4):

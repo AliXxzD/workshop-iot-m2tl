@@ -99,7 +99,7 @@ def taiko(v, r, x=388, base=FLOOR):
     # baguettes posées
     v.stroke([(x - 30, base - 2), (x + 4, base - 12)], 4, "ink"); v.stroke([(x - 30, base - 2), (x + 4, base - 12)], 2.4, "wood3")
 
-def incense(v, x=300, base=FLOOR):
+def incense(v, x=300, base=FLOOR, smoke=True):
     """Brûle-parfum en bronze sur socle, fumée"""
     v.shape([(x - 18, base), (x - 14, base - 22), (x + 14, base - 22), (x + 18, base)], "st2", 3)
     v.shape([(x - 22, base - 22), (x - 16, base - 44), (x + 16, base - 44), (x + 22, base - 22)], (110, 90, 60), 3)
@@ -111,7 +111,7 @@ def incense(v, x=300, base=FLOOR):
         sx = x - 4 + k * 4
         v.stroke([(sx, base - 44), (sx, base - 58)], 1.6, "red1")
         v.ell(sx - 1.2, base - 60, sx + 1.2, base - 57, (255, 160, 80), 0)
-    for j, (col, w) in enumerate((((214, 200, 216), 3.2), ((240, 232, 240), 1.6))):
+    for j, (col, w) in enumerate(() if not smoke else(((214, 200, 216), 3.2), ((240, 232, 240), 1.6))):
         sm = [(x + 5 * math.sin(t / 9) * (t / 70) + t * 0.08, base - 60 - t) for t in range(0, 80, 3)]
         v.stroke(sm, w, col)
 
@@ -188,7 +188,7 @@ def banner(v, x, y0=124, y1=290):
         v.stroke([(x - 10, y0 + 60 + k * 14), (x + 10, y0 + 60 + k * 14)], 2, "gold1")
     v.ell(x - 3, y1 + 8, x + 3, y1 + 16, "gold1", 1.5)
 
-def hall(seed=21):
+def hall(seed=21, anim=False):
     v = Ink(W, H, seed)
     r = random.Random(seed)
     E.ceiling(v, r)
@@ -202,11 +202,12 @@ def hall(seed=21):
     E.floor(v, r)
     carpet(v)
     entrance(v, r)
-    incense(v, 300)
+    incense(v, 300, smoke=not anim)
     taiko(v, r, 386)
     grand_stairs(v, r)
-    for x in (230, 360, 600):
-        ch(v, x, 112, 11)
+    if not anim:
+        for x in (230, 360, 600):
+            ch(v, x, 112, 11)
     return v
 
 def light(im, seed=5):
