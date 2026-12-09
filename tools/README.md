@@ -16,4 +16,9 @@ python3 -m venv .venv
 4. `extract_loop.py frames/ assets/sprites/kevin/<anim>/ 8 24` : détourage, boucle, 8 frames `right_N.png` + miroir `left_N.png`.
 5. `anim_preview.py apercu.gif 90 160 assets/sprites/kevin/<anim>/right_*.png` : aperçu RGB565 à la taille du jeu.
 
-Conversion LVGL : `LVGLImage.py` du dépôt lvgl (branche `release/v9.5`, `scripts/LVGLImage.py`), format `RGB565A8`.
+## Banc de test LVGL
+
+Depuis la racine, avec l'environnement Python ci-dessus : `python -I tools/make_lvgl_assets.py`.
+Le script appelle `LVGLImage.py` de LVGL v9.5.0 et génère dans `firmware/kevin_walk_test/`
+les `.c` à compiler avec le sketch : 16 sprites de marche en RGB565A8 (90 × 160) et le
+fond du temple en RGB565 (800 × 480). Rejouer la commande après une modification des PNG sources.
