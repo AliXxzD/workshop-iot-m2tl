@@ -7,6 +7,13 @@ secrets.h
 .vscode/
 .idea/
 
+# Archives d'origine des supports (déjà décompressés dans ressources/)
+ressources/**/*.zip
+
+# Environnement Python des outils
+.venv/
+__pycache__/
+
 # Sorties de build
 build/
 *.bin.tmp
