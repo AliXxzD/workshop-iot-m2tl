@@ -313,25 +313,7 @@ def shoji(v, x0, x1, y0, y1):
 def grand_doors(v, hw, y0, y1):
     """Portail : intérieur en perspective (tapis rouge, piliers, lanternes), vantaux ouverts cloutés d'or, pentures, anneaux"""
     v.shape(TT([(-hw, y0), (-hw, y1), (hw, y1), (hw, y0)]), (36, 22, 36), 8)
-    # perspective de la salle
-    vx, vy = 0, y1 + (y0 - y1) * 0.46
-    v.fill(TT([(-hw + 3, y0 - 1), (hw - 3, y0 - 1), (hw * 0.32, vy + 18), (-hw * 0.32, vy + 18)]), (96, 46, 40), 0)   # sol
-    v.fill(TT([(-hw + 3, y1 + 2), (hw - 3, y1 + 2), (hw * 0.32, vy - 26), (-hw * 0.32, vy - 26)]), (52, 28, 40), 0)    # plafond
-    v.fill(TT([(-hw * 0.32, vy - 26), (hw * 0.32, vy - 26), (hw * 0.32, vy + 18), (-hw * 0.32, vy + 18)]), (180, 92, 50), 0)  # fond
-    v.fill(TT([(-hw * 0.2, vy - 14), (hw * 0.2, vy - 14), (hw * 0.2, vy + 18), (-hw * 0.2, vy + 18)]), (250, 180, 90), 0)    # porte du fond lumineuse
-    v.fill(TT([(-hw * 0.08, vy - 10), (hw * 0.08, vy - 10), (hw * 0.08, vy + 18), (-hw * 0.08, vy + 18)]), (255, 232, 170), 0)
-    v.fill(TT([(-hw * 0.42, y0 - 1), (hw * 0.42, y0 - 1), (hw * 0.12, vy + 18), (-hw * 0.12, vy + 18)]), "red1", 0)   # tapis
-    v.fill(TT([(hw * 0.2, y0 - 1), (hw * 0.42, y0 - 1), (hw * 0.12, vy + 18), (hw * 0.06, vy + 18)]), "red0", 0)
-    v.stroke(TT([(-hw * 0.36, y0 - 1), (-hw * 0.11, vy + 18)]), 2.5, "gold1")
-    v.stroke(TT([(hw * 0.36, y0 - 1), (hw * 0.11, vy + 18)]), 2.5, "gold0")
-    for s in (-1, 1):            # piliers intérieurs qui fuient
-        for k, (px, pw) in enumerate(((0.78, 5), (0.56, 3.5), (0.42, 2.4))):
-            x = s * hw * px
-            yt = y1 + 2 + (vy - 26 - y1) * (1 - px) * 1.2
-            yb = y0 - 1 - (y0 - vy - 18) * (1 - px) * 1.2
-            v.fill(TT([(x - pw, yb), (x - pw, yt), (x + pw, yt), (x + pw, yb)]), (120, 34, 36) if s < 0 else (90, 26, 32), 0)
-            if k < 2:
-                chochin(v, x - s * pw * 2.5, yt + 16 + k * 6, 4.2 - k)
+    interior(v, hw, y0, y1)
     # chambranle
     for s in (-1, 1):
         v.shape(TT([(s * hw, y0), (s * hw, y1), (s * (hw + 7), y1), (s * (hw + 7), y0)]), "wood2", 7)
@@ -363,8 +345,91 @@ def grand_doors(v, hw, y0, y1):
             v.shape(TT([(a, yy), (a + (b - a) * 0.55, yy + 4), (a + (b - a) * 0.55, yy + 8), (a, yy + 4)]), "gold1", 4)
         rx, ry = a + (b - a) * 0.28, y1 + (y0 - y1) * 0.52
         v.ell(*T(rx - 3, ry - 3), *T(rx + 3, ry + 3), "gold0", 4)
-        v.ell(*T(rx - 4.5, ry + 1), *T(rx + 4.5, ry + 11), (0, 0, 0, 0), 4)
-        v.ell(*T(rx - 3, ry + 2.5), *T(rx + 3, ry + 9.5), (0, 0, 0, 0), 0)
+        ring = [T(rx + math.cos(a_ / 12 * 2 * math.pi) * 3.6, ry + 6 + math.sin(a_ / 12 * 2 * math.pi) * 4.2) for a_ in range(13)]
+        v.stroke(ring, 6, "ink"); v.stroke(ring, 3, "gold1")
+
+def interior(v, hw, y0, y1):
+    """Salle vue par le portail, en perspective centrale : parquet, murs lambrissés, plafond à caissons,
+    piliers, lanternes, et grand escalier de bois qui monte vers la lumière de l'étage 1"""
+    X0, X1 = -hw + 2, hw - 2
+    fb, cb, wb = y0 - 22, y1 + 34, 17          # fond : sol, plafond, demi-largeur
+    vy = y0 - 62                                # ligne d'horizon (hauteur des yeux)
+    lerp = lambda p, q, t: (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+    # plafond à caissons
+    v.fill(TT([(X0, y1 + 1), (X1, y1 + 1), (wb, cb), (-wb, cb)]), (58, 30, 38), 0)
+    for t in (0.3, 0.55, 0.75, 0.9):
+        p = lerp((X0, y1 + 1), (-wb, cb), t); q = lerp((X1, y1 + 1), (wb, cb), t)
+        v.stroke(TT([p, q]), 3, (96, 52, 46))
+    for k in range(-2, 3):
+        v.stroke(TT([(k * hw * 0.42, y1 + 1), (k * wb * 0.42, cb)]), 3, (96, 52, 46))
+    # murs latéraux lambrissés
+    v.fill(TT([(X0, y0), (-wb, fb), (-wb, cb), (X0, y1 + 1)]), (128, 56, 44), 0)
+    v.fill(TT([(X1, y0), (wb, fb), (wb, cb), (X1, y1 + 1)]), (92, 38, 36), 0)
+    for s_, col in ((-1, (104, 44, 38)), (1, (74, 30, 32))):
+        for t in (0.2, 0.45, 0.65, 0.82):
+            p = lerp((s_ * (hw - 2), y0), (s_ * wb, fb), t); q = lerp((s_ * (hw - 2), y1 + 1), (s_ * wb, cb), t)
+            v.stroke(TT([p, q]), 2.5, col)
+        p = lerp((s_ * (hw - 2), y0 - 30), (s_ * wb, fb - 14), 0); q = (s_ * wb, fb - 14)
+        v.stroke(TT([p, q]), 3, "gold0")                     # cimaise dorée
+    # mur du fond + ouverture lumineuse de l'étage supérieur
+    v.fill(TT([(-wb, fb), (wb, fb), (wb, cb), (-wb, cb)]), (150, 70, 46), 0)
+    top_y = cb + 8
+    v.fill(TT([(-9, top_y + 22), (9, top_y + 22), (9, top_y - 2), (-9, top_y - 2)]), (255, 214, 140), 0)
+    v.fill(TT([(-5, top_y + 22), (5, top_y + 22), (5, top_y + 2), (-5, top_y + 2)]), (255, 244, 210), 0)
+    # parquet qui fuit vers le fond
+    v.fill(TT([(X0, y0), (X1, y0), (wb, fb), (-wb, fb)]), (118, 66, 44), 0)
+    for k in range(-6, 7):
+        v.stroke(TT([(k * hw / 6.2, y0 - 0.5), (k * wb / 6.2, fb)]), 2.2, (90, 48, 36))
+    for t in (0.25, 0.5, 0.7):
+        p = lerp((X0, y0), (-wb, fb), t); q = lerp((X1, y0), (wb, fb), t)
+        v.stroke(TT([p, q]), 1.8, (96, 52, 38))
+    # reflet chaud sur le sol
+    v.overlay(TT([(-hw * 0.5, y0), (hw * 0.5, y0), (wb * 0.6, fb), (-wb * 0.6, fb)]), (255, 170, 90, 60))
+    # grand escalier : marches en perspective (contremarche sombre, giron clair), tapis rouge au centre
+    n = 9
+    sb, st = fb + 6, top_y + 22            # bas et haut de l'escalier
+    wbot, wtop = 24, 9.5
+    prev = None
+    steps = []
+    for i in range(n):
+        t0, t1 = i / n, (i + 1) / n
+        ya = sb + (st - sb) * t0; yb = sb + (st - sb) * t1
+        wa = wbot + (wtop - wbot) * t0; wb_ = wbot + (wtop - wbot) * t1
+        ym = ya + (yb - ya) * 0.55
+        steps.append((ya, ym, yb, wa, wb_))
+    for ya, ym, yb, wa, wb_ in steps:
+        v.fill(TT([(-wa, ya), (wa, ya), (wa, ym), (-wa, ym)]), (96, 52, 38), 0)          # contremarche
+        v.fill(TT([(-wa, ym), (wa, ym), (wb_, yb), (-wb_, yb)]), (184, 118, 70), 0)       # giron
+        v.stroke(TT([(-wb_, yb), (wb_, yb)]), 2.4, (226, 162, 96))                          # nez de marche éclairé
+        v.stroke(TT([(-wa, ya), (wa, ya)]), 2, (60, 30, 30))
+        cw0, cw1 = wa * 0.42, wb_ * 0.42
+        v.fill(TT([(-cw0, ya), (cw0, ya), (cw0, ym), (-cw0, ym)]), "red0", 0)
+        v.fill(TT([(-cw0, ym), (cw0, ym), (cw1, yb), (-cw1, yb)]), "red1", 0)
+        v.stroke(TT([(-cw1, yb), (cw1, yb)]), 2, "gold1")                                  # barre de tapis dorée
+    # limons + rampes rouges avec balustres et boules dorées
+    for s_ in (-1, 1):
+        base = (s_ * (wbot + 2), sb); top = (s_ * (wtop + 1.5), st)
+        v.fill(TT([(s_ * (wbot + 4), sb), (s_ * wbot, sb), (s_ * wtop, st), (s_ * (wtop + 2.5), st)]), (70, 34, 32), 0)
+        rail_b = (base[0], sb - 16); rail_t = (top[0], st - 7)
+        for k in range(0, n + 1, 2):
+            t = k / n
+            p = lerp(base, top, t); q = lerp(rail_b, rail_t, t)
+            v.stroke(TT([p, q]), 2.2 if k else 3.5, "red1" if s_ < 0 else "red0")
+        v.stroke(TT([rail_b, rail_t]), 4.5, "ink")
+        v.stroke(TT([rail_b, rail_t]), 2.8, "red2" if s_ < 0 else "red1")
+        v.ell(*T(rail_b[0] - 2.2, rail_b[1] - 2.6), *T(rail_b[0] + 2.2, rail_b[1] + 1.4), "gold1", 3)
+    # lumière qui descend l'escalier
+    v.overlay(TT([(-9, top_y + 22), (9, top_y + 22), (wbot * 0.7, sb), (-wbot * 0.7, sb)]), (255, 220, 150, 55))
+    # piliers de la salle en perspective (deux rangées), lanternes
+    for s_ in (-1, 1):
+        for t, pw in ((0.58, 2.6), (0.22, 4.4)):
+            pb = lerp((s_ * (hw - 2), y0), (s_ * wb, fb), t); pt = lerp((s_ * (hw - 2), y1 + 1), (s_ * wb, cb), t)
+            x = pb[0] - s_ * pw * 1.2
+            v.fill(TT([(x - pw, pb[1]), (x - pw, pt[1]), (x + pw, pt[1]), (x + pw, pb[1])]), "red1" if s_ < 0 else (150, 32, 34), 0)
+            v.fill(TT([(x + pw * 0.2, pb[1]), (x + pw * 0.2, pt[1]), (x + pw, pt[1]), (x + pw, pb[1])]), "red0" if s_ < 0 else (110, 22, 28), 0)
+            v.fill(TT([(x - pw - 0.5, pb[1]), (x - pw - 0.5, pb[1] - pw * 1.6), (x + pw + 0.5, pb[1] - pw * 1.6), (x + pw + 0.5, pb[1])]), "blk1", 0)
+            v.fill(TT([(x - pw - 0.5, pb[1] - pw * 1.6), (x + pw + 0.5, pb[1] - pw * 1.6), (x + pw + 0.5, pb[1] - pw * 2), (x - pw - 0.5, pb[1] - pw * 2)]), "gold1", 0)
+            chochin(v, x - s_ * pw * 2.6, pt[1] + 18 + (1 - t) * 6, 2.2 + pw * 0.55)
 
 def rafters(v, x0, x1, y, n):
     """Bouts de chevrons (taruki) sous l'avant-toit, coiffés d'or"""

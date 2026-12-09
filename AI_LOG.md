@@ -54,3 +54,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-09 · Entrée du temple : version détaillée
 `tools/props/temple.py` · contenu généré à l'aide de l'IA (Claude). Socle en blocs de pierre (fissures, éclats, mousse, herbes), escalier monumental à 6 marches avec joues et bornes à giboshi dorés, piliers laqués (grain, manchons, bagues et chapiteaux dorés), poutres et cache-clous dorés, impostes sculptées en nuages, fenêtres shoji à croisillons, portail ouvert sur une salle en perspective (tapis rouge, piliers, lanternes), vantaux cloutés avec pentures et anneaux, grande plaque dorée à emblème, grosse shimenawa à glands, bannières nobori, chevrons dorés, clochettes à vent.
+
+### 2026-12-09 · Entrée du temple : escalier intérieur réaliste
+`tools/props/temple.py` (interior) · contenu généré à l'aide de l'IA (Claude). Salle vue par le portail en perspective centrale : parquet, murs lambrissés, plafond à caissons, piliers sur deux rangées, lanternes, grand escalier de bois (9 marches, contremarches/girons, nez éclairés, tapis rouge à barres dorées, rampes à balustres) qui monte vers la lumière de l'étage 1. Anneaux de portes corrigés.
