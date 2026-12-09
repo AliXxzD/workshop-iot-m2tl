@@ -178,32 +178,323 @@ def finial(v, y):
     v.ell(*T(-3.5, y - 60), *T(-0.5, y - 56), "gold2", 0)
     v.stroke(TT([(-2, y - 8), (-2, y - 46)]), 1.5, "gold2")
 
+# ---------- rez-de-chaussée détaillé ----------
+def plinth(v, r, hw, y0, y1):
+    """Socle en gros blocs de pierre appareillés : arêtes claires, fissures, éclats, mousse et herbes"""
+    v.shape(TT([(-hw, y0), (-hw + 3, y1), (hw - 3, y1), (hw, y0)]), "st2", 9)
+    v.shape(TT([(-hw - 2, y1 + 4), (-hw - 2, y1 - 2), (hw + 2, y1 - 2), (hw + 2, y1 + 4)]), "st3", 7)   # margelle
+    v.stroke(TT([(-hw, y1 - 0.5), (hw * 0.3, y1 - 0.5)]), 3, "st4")
+    rows = 3
+    for k in range(rows):
+        ya = y1 + 4 + (y0 - y1 - 4) * k / rows; yb = y1 + 4 + (y0 - y1 - 4) * (k + 1) / rows
+        x = -hw + 2 + (k % 2) * 12
+        while x < hw - 3:
+            w = r.uniform(20, 32); xb = min(x + w, hw - 2)
+            col = r.choice(("st2", "st2", "st3", "st1"))
+            v.fill(TT([(x + 0.8, ya + 0.8), (xb - 0.8, ya + 0.8), (xb - 0.8, yb - 0.8), (x + 0.8, yb - 0.8)]), col, 0)
+            v.stroke(TT([(x + 1.5, ya + 1.2), (xb - 2, ya + 1.2)]), 2.5, "st4" if col != "st1" else "st2")
+            v.stroke(TT([(xb - 1.2, ya + 1.5), (xb - 1.2, yb - 1)]), 2.5, "st0")
+            if r.random() < 0.35:     # fissure
+                cx = r.uniform(x + 4, xb - 4)
+                v.stroke(TT([(cx, ya + 1), (cx + r.uniform(-2, 2), ya + (yb - ya) * 0.5), (cx + r.uniform(-3, 3), yb - 1)]), 2.5, "st0")
+            if r.random() < 0.3:      # éclat
+                ex = r.uniform(x + 3, xb - 6)
+                v.fill(TT([(ex, ya + 1), (ex + 4, ya + 1), (ex + 2, ya + 3.5)]), "st0", 0)
+            x = xb
+        v.stroke(TT([(-hw + 1, yb), (hw - 1, yb)]), 3, "st0")
+    v.overlay(TT([(hw - 34, y1 + 4), (hw - 2, y1 + 4), (hw, y0), (hw - 34, y0)]), (40, 24, 60, 70))
+    for k in range(9):            # mousse qui coule de la margelle
+        x = r.uniform(-hw + 8, hw - 20)
+        v.blob(*T(x, y1 + 3), r.uniform(4, 9) * U, 2 * U, r.choice(("moss1", "moss2")), 6, n=5)
+        if r.random() < 0.6:
+            v.stroke(TT([(x, y1 + 4), (x + r.uniform(-1, 1), y1 + 4 + r.uniform(3, 8))]), 4, "moss1")
+    for k in range(7):            # touffes d'herbe au pied
+        x = r.uniform(-hw, hw)
+        for j in range(4):
+            v.stroke(TT([(x + j * 1.4, y0), (x + j * 1.4 + r.uniform(-2, 2), y0 - r.uniform(3, 6))]), 3, "moss2")
+
+def grand_stairs(v, r, hb, ht, y0, y1, n=6):
+    """Escalier monumental : marches de pierre usées au centre, joues de pierre et bornes coiffées d'or"""
+    h = (y0 - y1) / n
+    for k in range(n):
+        ya = y0 - k * h; yb = ya - h
+        hw = hb + (ht - hb) * k / (n - 1)
+        v.shape(TT([(-hw, ya), (-hw, yb), (hw, yb), (hw, ya)]), "st3", 7)
+        v.fill(TT([(-hw + 2, yb + 0.8), (hw - 2, yb + 0.8), (hw - 2, yb + 1.8), (-hw + 2, yb + 1.8)]), "st4", 0)
+        v.fill(TT([(-hw * 0.35, yb + 0.9), (hw * 0.35, yb + 0.9), (hw * 0.3, yb + 1.6), (-hw * 0.3, yb + 1.6)]), (240, 234, 236), 0)  # usure
+        v.fill(TT([(hw - 18, yb + 2), (hw - 2, yb + 2), (hw - 2, ya - 1), (hw - 18, ya - 1)]), "st1", 0)
+        jx = r.uniform(-hw * 0.6, hw * 0.4)
+        for j in (jx, jx + hw * 0.7):
+            v.stroke(TT([(j, yb + 2), (j, ya - 1)]), 2.5, "st1")
+        if r.random() < 0.5:
+            ex = r.uniform(-hw + 4, hw - 8)
+            v.fill(TT([(ex, yb + 1), (ex + 5, yb + 1), (ex + 2.5, yb + 3)]), "st1", 0)
+    # joues (sode-ishi) de chaque côté
+    for s in (-1, 1):
+        pts = [(s * hb, y0), (s * (hb + 14), y0), (s * (ht + 14), y1 - 6), (s * ht, y1 - 6)]
+        v.shape(TT(pts), "st2" if s < 0 else "st1", 8)
+        v.stroke(TT([(s * (hb + 2), y0 - 1.5), (s * (ht + 2), y1 - 4)]), 3, "st4" if s < 0 else "st2")
+        v.stroke(TT([(s * (hb + 8), y0 - 8), (s * (hb + 10), y0 - 14)]), 2.5, "st0")
+        # borne coiffée d'un giboshi doré
+        bx = s * (hb + 7)
+        v.shape(TT([(bx - 6, y0), (bx - 6, y0 - 20), (bx + 6, y0 - 20), (bx + 6, y0)]), "st3", 7)
+        v.fill(TT([(bx + 2, y0 - 18), (bx + 5, y0 - 18), (bx + 5, y0 - 2), (bx + 2, y0 - 2)]), "st1", 0)
+        v.shape(TT([(bx - 7.5, y0 - 20), (bx - 7.5, y0 - 23), (bx + 7.5, y0 - 23), (bx + 7.5, y0 - 20)]), "st2", 5)
+        v.ell(*T(bx - 5, y0 - 31), *T(bx + 5, y0 - 22), "gold1", 6)
+        v.shape(TT([(bx - 2, y0 - 30), (bx, y0 - 37), (bx + 2, y0 - 30)]), "gold1", 4)
+        v.ell(*T(bx - 3.5, y0 - 29), *T(bx - 0.5, y0 - 25.5), "gold2", 0)
+        v.stroke(TT([(bx - 5.5, y0 - 23.5), (bx + 5.5, y0 - 23.5)]), 3, "gold0")
+
+def big_pillar(v, x, y0, y1, w=8):
+    """Pilier laqué : grain du bois, manchon noir et bague dorée au pied, chapiteau doré"""
+    v.shape(TT([(x - w, y0), (x - w, y1), (x + w, y1), (x + w, y0)]), "red1", 8)
+    v.fill(TT([(x + w * 0.25, y1 + 1), (x + w - 1, y1 + 1), (x + w - 1, y0 - 1), (x + w * 0.25, y0 - 1)]), "red0", 0)
+    v.stroke(TT([(x - w * 0.55, y1 + 8), (x - w * 0.55, y0 - 16)]), 4, "red2")
+    v.stroke(TT([(x - w * 0.55, y1 + 14), (x - w * 0.55, y1 + 46)]), 2.5, "red3")
+    for yy in (y1 + 40, y1 + 90):
+        v.curve(T(x - w * 0.1, yy), T(x + w * 0.2, yy + 10), T(x - w * 0.05, yy + 22), 2.5, "red0")
+    # manchon + bague
+    v.shape(TT([(x - w - 1, y0), (x - w - 1, y0 - 14), (x + w + 1, y0 - 14), (x + w + 1, y0)]), "blk1", 7)
+    v.fill(TT([(x + w * 0.3, y0 - 12), (x + w, y0 - 12), (x + w, y0 - 1), (x + w * 0.3, y0 - 1)]), "blk0", 0)
+    v.shape(TT([(x - w - 2, y0 - 13), (x - w - 2, y0 - 17), (x + w + 2, y0 - 17), (x + w + 2, y0 - 13)]), "gold1", 5)
+    v.stroke(TT([(x - w, y0 - 15.5), (x, y0 - 15.5)]), 2.5, "gold2")
+    # chapiteau doré
+    v.shape(TT([(x - w - 2, y1 + 10), (x - w - 2, y1 + 2), (x + w + 2, y1 + 2), (x + w + 2, y1 + 10)]), "gold1", 5)
+    for k in range(3):
+        v.ell(*T(x - w + 2 + k * w * 0.8 - 1.4, y1 + 4.5), *T(x - w + 2 + k * w * 0.8 + 1.4, y1 + 7.5), "gold0", 0)
+
+def nageshi(v, x0, x1, y, h=6):
+    """Poutre horizontale apparente"""
+    v.shape(TT([(x0, y), (x1, y), (x1, y - h), (x0, y - h)]), "wood2", 7)
+    v.stroke(TT([(x0 + 2, y - h + 1.5), (x1 - 2, y - h + 1.5)]), 2.5, "wood3")
+    v.fill(TT([(x0 + 1, y - 1.5), (x1 - 1, y - 1.5), (x1 - 1, y - 0.5), (x0 + 1, y - 0.5)]), "wood1", 0)
+
+def kugi(v, x, y):
+    """Cache-clou doré en fleur (kugikakushi) sur les poutres"""
+    v.ell(*T(x - 4, y - 4), *T(x + 4, y + 4), "gold1", 5)
+    for k in range(6):
+        a = k * math.pi / 3
+        v.ell(*T(x + math.cos(a) * 2.4 - 0.9, y + math.sin(a) * 2.4 - 0.9), *T(x + math.cos(a) * 2.4 + 0.9, y + math.sin(a) * 2.4 + 0.9), "gold0", 0)
+    v.ell(*T(x - 1.2, y - 1.2), *T(x + 1.2, y + 1.2), "gold2", 0)
+
+def ranma(v, r, x0, x1, y0, y1):
+    """Imposte sculptée : nuages en volutes ajourés"""
+    v.shape(TT([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), "wood1", 6)
+    v.fill(TT([(x0 + 2, y0 - 2), (x1 - 2, y0 - 2), (x1 - 2, y1 + 2), (x0 + 2, y1 + 2)]), (60, 30, 40), 0)
+    cy = (y0 + y1) / 2; hh = (y0 - y1) / 2 - 2.5
+    n = max(2, int((x1 - x0) / 16))
+    for k in range(n):
+        cx = x0 + (x1 - x0) * (k + 0.5) / n
+        rr = min(hh, (x1 - x0) / n / 2 - 1.5)
+        v.ell(*T(cx - rr, cy - rr * 0.8), *T(cx + rr, cy + rr * 0.8), "wood3", 4)
+        v.ell(*T(cx - rr * 0.55, cy - rr * 0.45), *T(cx + rr * 0.55, cy + rr * 0.45), (60, 30, 40), 0)
+        v.ell(*T(cx - rr * 0.25, cy - rr * 0.2), *T(cx + rr * 0.25, cy + rr * 0.2), "wood2", 0)
+        v.stroke(TT([(cx + rr, cy), (cx + rr * 1.5, cy - rr * 0.5)]), 3, "wood3")
+
+def shoji(v, x0, x1, y0, y1):
+    """Fenêtre : chambranle épais, papier éclairé de l'intérieur, croisillons kumiko, appui"""
+    v.shape(TT([(x0 - 3, y0 + 3), (x0 - 3, y1 - 3), (x1 + 3, y1 - 3), (x1 + 3, y0 + 3)]), "wood2", 7)
+    v.fill(TT([(x1 - 1, y1 - 1), (x1 + 2, y1 - 1), (x1 + 2, y0 + 2), (x1 - 1, y0 + 2)]), "wood1", 0)
+    v.fill(TT([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), (255, 196, 112), 0)
+    v.fill(TT([(x0, y1), (x1, y1), (x1, y1 + (y0 - y1) * 0.3), (x0, y1 + (y0 - y1) * 0.5)]), (255, 228, 168), 0)
+    v.fill(TT([(x0, y1), (x0 + 4, y1), (x0 + 4, y0), (x0, y0)]), (222, 150, 84), 0)   # ombre intérieure
+    v.fill(TT([(x0, y1), (x1, y1), (x1, y1 + 3), (x0, y1 + 3)]), (222, 150, 84), 0)
+    nx, ny = 4, 5
+    for k in range(1, nx):
+        x = x0 + (x1 - x0) * k / nx
+        v.stroke(TT([(x, y0), (x, y1)]), 3, "wood1")
+    for k in range(1, ny):
+        y = y1 + (y0 - y1) * k / ny
+        v.stroke(TT([(x0, y), (x1, y)]), 3, "wood1")
+    # appui
+    v.shape(TT([(x0 - 6, y0 + 3), (x1 + 6, y0 + 3), (x1 + 6, y0 + 8), (x0 - 6, y0 + 8)]), "wood2", 6)
+    v.stroke(TT([(x0 - 4, y0 + 4.5), (x0 + (x1 - x0) * 0.5, y0 + 4.5)]), 2.5, "wood3")
+
+def grand_doors(v, hw, y0, y1):
+    """Portail : intérieur en perspective (tapis rouge, piliers, lanternes), vantaux ouverts cloutés d'or, pentures, anneaux"""
+    v.shape(TT([(-hw, y0), (-hw, y1), (hw, y1), (hw, y0)]), (36, 22, 36), 8)
+    # perspective de la salle
+    vx, vy = 0, y1 + (y0 - y1) * 0.46
+    v.fill(TT([(-hw + 3, y0 - 1), (hw - 3, y0 - 1), (hw * 0.32, vy + 18), (-hw * 0.32, vy + 18)]), (96, 46, 40), 0)   # sol
+    v.fill(TT([(-hw + 3, y1 + 2), (hw - 3, y1 + 2), (hw * 0.32, vy - 26), (-hw * 0.32, vy - 26)]), (52, 28, 40), 0)    # plafond
+    v.fill(TT([(-hw * 0.32, vy - 26), (hw * 0.32, vy - 26), (hw * 0.32, vy + 18), (-hw * 0.32, vy + 18)]), (180, 92, 50), 0)  # fond
+    v.fill(TT([(-hw * 0.2, vy - 14), (hw * 0.2, vy - 14), (hw * 0.2, vy + 18), (-hw * 0.2, vy + 18)]), (250, 180, 90), 0)    # porte du fond lumineuse
+    v.fill(TT([(-hw * 0.08, vy - 10), (hw * 0.08, vy - 10), (hw * 0.08, vy + 18), (-hw * 0.08, vy + 18)]), (255, 232, 170), 0)
+    v.fill(TT([(-hw * 0.42, y0 - 1), (hw * 0.42, y0 - 1), (hw * 0.12, vy + 18), (-hw * 0.12, vy + 18)]), "red1", 0)   # tapis
+    v.fill(TT([(hw * 0.2, y0 - 1), (hw * 0.42, y0 - 1), (hw * 0.12, vy + 18), (hw * 0.06, vy + 18)]), "red0", 0)
+    v.stroke(TT([(-hw * 0.36, y0 - 1), (-hw * 0.11, vy + 18)]), 2.5, "gold1")
+    v.stroke(TT([(hw * 0.36, y0 - 1), (hw * 0.11, vy + 18)]), 2.5, "gold0")
+    for s in (-1, 1):            # piliers intérieurs qui fuient
+        for k, (px, pw) in enumerate(((0.78, 5), (0.56, 3.5), (0.42, 2.4))):
+            x = s * hw * px
+            yt = y1 + 2 + (vy - 26 - y1) * (1 - px) * 1.2
+            yb = y0 - 1 - (y0 - vy - 18) * (1 - px) * 1.2
+            v.fill(TT([(x - pw, yb), (x - pw, yt), (x + pw, yt), (x + pw, yb)]), (120, 34, 36) if s < 0 else (90, 26, 32), 0)
+            if k < 2:
+                chochin(v, x - s * pw * 2.5, yt + 16 + k * 6, 4.2 - k)
+    # chambranle
+    for s in (-1, 1):
+        v.shape(TT([(s * hw, y0), (s * hw, y1), (s * (hw + 7), y1), (s * (hw + 7), y0)]), "wood2", 7)
+    v.shape(TT([(-hw - 10, y1 + 1), (-hw - 10, y1 - 9), (hw + 10, y1 - 9), (hw + 10, y1 + 1)]), "wood2", 7)
+    v.stroke(TT([(-hw - 8, y1 - 7), (hw * 0.4, y1 - 7)]), 2.5, "wood3")
+    for x in (-hw - 4, hw + 4):
+        kugi(v, x, y1 - 4)
+    # vantaux ouverts (rabattus vers l'extérieur, en perspective)
+    for s in (-1, 1):
+        a, b = s * (hw + 7), s * (hw + 30)
+        col = "red1" if s < 0 else "red0"
+        v.shape(TT([(a, y0), (a, y1 + 2), (b, y1 + 10), (b, y0 - 6)]), col, 8)
+        # panneaux en creux
+        for (ya, yb_) in ((y1 + 14, y1 + 58), (y1 + 66, y1 + 110), (y1 + 118, y0 - 14)):
+            f0, f1 = 0.18, 0.82
+            pts = [(a + (b - a) * f0, yb_ - (yb_ - ya) * 0 - 2 * f0), (a + (b - a) * f0, ya + 8 * f0),
+                   (a + (b - a) * f1, ya + 8 * f1), (a + (b - a) * f1, yb_ - 6 * f1)]
+            v.fill(TT(pts), "red0" if s < 0 else (100, 20, 28), 0)
+            v.stroke(TT([pts[1], pts[2]]), 2.5, "red2" if s < 0 else "red1")
+        # clous dorés
+        for yy in range(int(y1 + 8), int(y0 - 4), 12):
+            for k in range(3):
+                f = (k + 1) / 4
+                xx = a + (b - a) * f
+                ys = yy + 8 * f - (yy - y1) * 0.06 * f
+                v.ell(*T(xx - 1.5, ys - 1.5), *T(xx + 1.5, ys + 1.5), "gold1", 3)
+        # pentures dorées + anneau
+        for yy in (y1 + 22, y0 - 26):
+            v.shape(TT([(a, yy), (a + (b - a) * 0.55, yy + 4), (a + (b - a) * 0.55, yy + 8), (a, yy + 4)]), "gold1", 4)
+        rx, ry = a + (b - a) * 0.28, y1 + (y0 - y1) * 0.52
+        v.ell(*T(rx - 3, ry - 3), *T(rx + 3, ry + 3), "gold0", 4)
+        v.ell(*T(rx - 4.5, ry + 1), *T(rx + 4.5, ry + 11), (0, 0, 0, 0), 4)
+        v.ell(*T(rx - 3, ry + 2.5), *T(rx + 3, ry + 9.5), (0, 0, 0, 0), 0)
+
+def rafters(v, x0, x1, y, n):
+    """Bouts de chevrons (taruki) sous l'avant-toit, coiffés d'or"""
+    v.shape(TT([(x0, y), (x1, y), (x1, y - 7), (x0, y - 7)]), "wood1", 6)
+    for k in range(n + 1):
+        x = x0 + (x1 - x0) * k / n
+        v.shape(TT([(x - 2.6, y - 1), (x + 2.6, y - 1), (x + 2.6, y - 6), (x - 2.6, y - 6)]), "wood3", 4)
+        v.fill(TT([(x - 2.2, y - 5.5), (x + 2.2, y - 5.5), (x + 2.2, y - 4), (x - 2.2, y - 4)]), "gold1", 0)
+
+def furin(v, x, y):
+    """Clochette à vent en bronze suspendue au coin du toit"""
+    v.stroke(TT([(x, y), (x, y + 8)]), 2.5, "ink")
+    v.shape(TT([(x - 4, y + 16), (x - 3, y + 9), (x, y + 7.5), (x + 3, y + 9), (x + 4, y + 16)]), "gold0", 5)
+    v.stroke(TT([(x - 2.4, y + 10), (x - 2.6, y + 14)]), 2.5, "gold2")
+    v.stroke(TT([(x, y + 16), (x, y + 21)]), 2, "ink")
+    v.shape(TT([(x - 2, y + 21), (x + 2, y + 21), (x + 2, y + 27), (x - 2, y + 27)]), "paper", 3)
+
+def nobori(v, x, y0, y1, flip=False):
+    """Bannière verticale sur hampe (emblème, sans texte)"""
+    v.shape(TT([(x - 2, y0), (x - 2, y1 - 6), (x + 2, y1 - 6), (x + 2, y0)]), "blk1", 5)
+    v.ell(*T(x - 3.5, y1 - 12), *T(x + 3.5, y1 - 5), "gold1", 4)
+    bx0, bx1 = (x - 22, x - 2) if flip else (x + 2, x + 22)
+    v.shape(TT([(bx0, y1), (bx1, y1), (bx1, y1 + 92), (bx0, y1 + 96)]), "red1", 7)
+    v.fill(TT([(bx1 - 6, y1 + 2), (bx1 - 1, y1 + 2), (bx1 - 1, y1 + 91), (bx1 - 6, y1 + 93)]), "red0", 0)
+    v.stroke(TT([(bx0, y1 + 1), (bx1 + 2, y1 + 1)]), 4, "blk1")
+    for k in range(4):
+        v.ell(*T(bx0 - 1.5, y1 + 8 + k * 24), *T(bx0 + 1.5, y1 + 11 + k * 24), "paper", 2)
+    cx, cy = (bx0 + bx1) / 2, y1 + 30
+    v.ell(*T(cx - 7, cy - 7), *T(cx + 7, cy + 7), "gold1", 4)
+    v.ell(*T(cx - 2.2, cy - 4.5), *T(cx + 2.2, cy - 0.5), "red1", 0)
+    v.ell(*T(cx - 3.2, cy - 1), *T(cx + 3.2, cy + 5), "red1", 0)
+    for k in range(3):
+        v.stroke(TT([(bx0 + 3, y1 + 52 + k * 12), (bx1 - 3, y1 + 52 + k * 12)]), 3, "gold1")
+
+def great_plaque(v, y_bot, y_top, hw):
+    """Grande plaque d'entrée : cadre doré sculpté, fond noir laqué, emblème soleil + gourde"""
+    v.shape(TT([(-hw, y_bot), (-hw, y_top), (hw, y_top), (hw, y_bot)]), "gold1", 8)
+    v.fill(TT([(-hw + 3, y_bot - 3), (-hw + 3, y_top + 3), (hw - 3, y_top + 3), (hw - 3, y_bot - 3)]), "blk1", 0)
+    v.fill(TT([(hw - 10, y_bot - 3), (hw - 3, y_bot - 3), (hw - 3, y_top + 3), (hw - 10, y_top + 3)]), "blk0", 0)
+    for k in range(int(hw * 2 / 6)):
+        x = -hw + 3 + k * 6
+        v.ell(*T(x - 1, y_top + 0.5), *T(x + 1, y_top + 2.5), "gold0", 0)
+        v.ell(*T(x - 1, y_bot - 2.5), *T(x + 1, y_bot - 0.5), "gold0", 0)
+    cy = (y_bot + y_top) / 2
+    for k in range(16):
+        a = k * math.pi / 8
+        v.stroke([T(math.cos(a) * 6, cy + math.sin(a) * 6), T(math.cos(a) * (9.5 if k % 2 else 8), cy + math.sin(a) * (9.5 if k % 2 else 8))], 3, "gold0")
+    v.ell(*T(-3, cy - 7), *T(3, cy - 1.5), "gold1", 4)
+    v.ell(*T(-4.6, cy - 2.5), *T(4.6, cy + 6.5), "gold1", 4)
+    v.ell(*T(-2.8, cy - 1), *T(-0.6, cy + 2.8), "gold2", 0)
+    v.stroke(TT([(-1.5, cy - 7.5), (1.5, cy - 9)]), 2.5, "rope1")
+    for s in (-1, 1):            # volutes dorées aux coins
+        v.curve(T(s * (hw - 4), y_top + 4), T(s * (hw - 12), y_top + 4), T(s * (hw - 10), cy), 3, "gold0")
+
+def big_shimenawa(v, hw, y):
+    """Grosse corde tressée avec glands et shide"""
+    pts = [(x, y + 7 * math.cos(x / hw * math.pi / 2)) for x in range(-int(hw), int(hw) + 1, 3)]
+    v.stroke(TT(pts), 9 * U * 0.5 + 8, "ink")
+    v.stroke(TT(pts), 9 * U * 0.5, "rope1")
+    v.stroke(TT([(x, yy + 2) for x, yy in pts]), 3 * U * 0.5, "rope0")
+    for k in range(0, len(pts) - 1, 2):
+        x, yy = pts[k]
+        v.stroke(TT([(x - 2, yy - 3.5), (x + 2, yy + 3.5)]), 2.5, "rope0")
+        v.stroke(TT([(x - 1.5, yy - 3.2), (x - 0.5, yy - 1)]), 2, "rope2")
+    for x in (-hw * 0.5, 0, hw * 0.5):       # glands
+        yy = y + 7 * math.cos(x / hw * math.pi / 2) + 3
+        v.shape(TT([(x - 3, yy), (x + 3, yy), (x + 5, yy + 16), (x - 5, yy + 16)]), "rope1", 5)
+        for j in range(-2, 3):
+            v.stroke(TT([(x + j * 1.8, yy + 4), (x + j * 2.2, yy + 15)]), 1.8, "rope0")
+        v.stroke(TT([(x - 4, yy + 3), (x + 4, yy + 3)]), 3, "red1")
+    for x in (-hw * 0.75, -hw * 0.25, hw * 0.25, hw * 0.75):
+        yy = y + 7 * math.cos(x / hw * math.pi / 2) + 4
+        z = [(x - 3.5, yy), (x + 3.5, yy), (x + 3.5, yy + 6), (x - 1, yy + 6), (x - 1, yy + 12), (x + 3.5, yy + 12), (x + 3.5, yy + 18), (x - 3.5, yy + 18)]
+        v.shape(TT(z), "paper", 4)
+        v.stroke(TT([(x + 1, yy + 1), (x + 1, yy + 5)]), 2, "paper1")
+
+def ground_floor(v, r, y0, y1, hw=184):
+    v.shape(TT([(-hw, y0), (-hw, y1), (hw, y1), (hw, y0)]), "wall1", 9)
+    # enduit : patine, taches, fissures fines
+    v.fill(TT([(hw - 58, y0 - 2), (hw - 2, y0 - 2), (hw - 2, y1 + 2), (hw - 58, y1 + 2)]), "wall0", 0)
+    for _ in range(26):
+        x = r.uniform(-hw + 6, hw - 6); y = r.uniform(y1 + 30, y0 - 30)
+        v.ell(*T(x - 1.2, y - 0.8), *T(x + 1.2, y + 0.8), "wall0", 0)
+    for _ in range(5):
+        x = r.uniform(-hw + 20, hw - 20); y = r.uniform(y1 + 40, y0 - 40)
+        v.stroke(TT([(x, y), (x + 3, y + 5), (x + 1, y + 10), (x + 4, y + 14)]), 2.5, "wall0")
+    # soubassement en planches
+    hb = 28
+    v.shape(TT([(-hw, y0), (-hw, y0 - hb), (hw, y0 - hb), (hw, y0)]), "wood1", 8)
+    for x in range(-hw + 4, hw, 9):
+        v.stroke(TT([(x, y0 - hb + 2), (x + 0.4, y0 - 2)]), 2.5, "wood0")
+        if (x // 9) % 3 == 0:
+            v.curve(T(x + 3, y0 - hb + 6), T(x + 5.5, y0 - hb / 2), T(x + 3, y0 - 6), 2, "wood2")
+    v.fill(TT([(hw - 58, y0 - hb + 2), (hw - 2, y0 - hb + 2), (hw - 2, y0 - 2), (hw - 58, y0 - 2)]), "wood0", 0)
+    nageshi(v, -hw, hw, y0 - hb, 7)
+    nageshi(v, -hw, hw, y1 + 34, 7)
+    # baies
+    bays = [(-hw, -124), (-124, -64), (64, 124), (124, hw)]
+    for a, b in bays:
+        shoji(v, a + 12, b - 12, y0 - hb - 16, y1 + 48)
+        ranma(v, r, a + 8, b - 8, y1 + 26, y1 + 6)
+    ranma(v, r, -56, -44, y1 + 26, y1 + 6)
+    ranma(v, r, 44, 56, y1 + 26, y1 + 6)
+    grand_doors(v, 40, y0, y0 - 134)
+    for x in (-hw, -124, -64, 64, 124, hw):
+        big_pillar(v, x, y0, y1)
+        kugi(v, x, y0 - hb - 3.5)
+        kugi(v, x, y1 + 30.5)
+    great_plaque(v, y1 + 28, y1 + 2, 30)
+    rafters(v, -hw - 34, hw + 34, y1, 44)
+    brackets(v, -hw - 6, hw + 6, y1 - 7, 18)
+
 def pagoda(seed=4):
     v = Ink(CW, CH, seed)
     r = random.Random(seed)
-    # socle et escalier
-    stones(v, r, -214, 214, 0, -26)
-    # rez-de-chaussée
-    y0, y1 = -26, -168
-    v.shape(TT([(-184, y0), (-184, y1), (184, y1), (184, y0)]), "wall1", 9)
-    v.fill(TT([(120, y0 - 2), (182, y0 - 2), (182, y1 + 2), (120, y1 + 2)]), "wall0", 0)
-    v.shape(TT([(-184, y0), (-184, y0 - 26), (184, y0 - 26), (184, y0)]), "wood1", 8)
-    for x in range(-180, 182, 10):
-        v.stroke(TT([(x, y0 - 24), (x, y0 - 2)]), 1.5, "wood0")
-    for x0 in (-170, -110, 66, 126):
-        lattice_window(v, x0, x0 + 44, y0 - 40, y0 - 104)
-    doors(v, 34, y0, y0 - 128)
-    plaque(v, y1 + 36)
-    for x in (-184, -124, -60, 60, 124, 184):
-        pillar(v, x, y0, y1)
-    brackets(v, -190, 190, y1, 16)
-    shimenawa(v, 70, y1 + 2)
-    stairs(v, 64, 46, 0, -26, 3)
-    curved_roof(v, y1 - 4, y1 - 36, 236, 160, lift=24)
-    for x in (-226, 226):
-        chochin(v, x, y1 + 10, 7)
+    y0, y1 = -30, -194
+    plinth(v, r, 216, 0, y0)
+    ground_floor(v, r, y0, y1)
+    grand_stairs(v, r, 92, 60, 0, y0, 6)
+    big_shimenawa(v, 62, y1 + 30)
+    for x in (-150, 150):
+        chochin(v, x, y1 + 44, 8)
+    for s in (-1, 1):
+        nobori(v, s * 205, y0, y1 + 38, flip=s > 0)
+    curved_roof(v, y1 - 18, y1 - 50, 246, 170, lift=26)
+    for x in (-250, 250):
+        furin(v, x, y1 - 44)
+        chochin(v, x * 0.9, y1 - 6, 7)
     # étages 2 à 6, de plus en plus étroits
-    y = y1 - 36
+    y = y1 - 50
     hw = 150
     for k in range(5):
         h = 15 - k * 0.6

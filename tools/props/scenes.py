@@ -43,9 +43,9 @@ def build():
     place(strip, TORII, 130, PATH_BACK + 4, 205)
     place(strip, TORO, 360, PATH_BACK + 2, 100, glow=True)
     # entrée du temple (après la cour) : façade monumentale cadrée serrée (le haut de la pagode sort de l'écran),
-    # dessinée à l'échelle 1,6 (U=4.8) pour garder la même épaisseur de trait ; porte ~1,8x Kevin
+    # dessinée à l'échelle 1,47 (U=4.4) pour garder la même épaisseur de trait ; porte ~1,8x Kevin
     import temple
-    temple.U, temple.CW, temple.CH, temple.OX, temple.OY = 4.8, 2500, 1240, 1250, 1220
+    temple.U, temple.CW, temple.CH, temple.OX, temple.OY = 4.4, 2400, 1240, 1200, 1220
     place(strip, temple.pagoda().hd(), SW + 478, PATH_BACK + 6, round(temple.CH / 3))
     # cerisier de l'étage 1 au premier plan
     layer = Ink(SW, SH, 305); sakura(layer, 305)

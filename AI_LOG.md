@@ -51,3 +51,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-09 · Entrée du temple HD (pagode à 6 étages)
 `tools/props/temple.py`, `scenes.py`, `world.py`, `assets/source/props/pagode_hd.png`, `temple_entree_hd.png` · contenu généré à l'aide de l'IA (Claude). Écran qui suit la cour : grande pagode (rez-de-chaussée + 5 étages, un par gardien), socle de pierre, escalier, portes ouvertes sur un intérieur éclairé, plaque à emblème sans texte, shimenawa, lanternes rouges, flèche dorée. Les défis commencent à l'intérieur. La cuisine à cheminée (`cheminee.py`) est gardée pour la salle du ramoneur.
+
+### 2026-12-09 · Entrée du temple : version détaillée
+`tools/props/temple.py` · contenu généré à l'aide de l'IA (Claude). Socle en blocs de pierre (fissures, éclats, mousse, herbes), escalier monumental à 6 marches avec joues et bornes à giboshi dorés, piliers laqués (grain, manchons, bagues et chapiteaux dorés), poutres et cache-clous dorés, impostes sculptées en nuages, fenêtres shoji à croisillons, portail ouvert sur une salle en perspective (tapis rouge, piliers, lanternes), vantaux cloutés avec pentures et anneaux, grande plaque dorée à emblème, grosse shimenawa à glands, bannières nobori, chevrons dorés, clochettes à vent.
