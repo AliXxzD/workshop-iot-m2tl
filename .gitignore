@@ -1,0 +1,12 @@
+# Identifiants Wi-Fi et clés API
+secrets.h
+.env
+
+# Système et éditeurs
+.DS_Store
+.vscode/
+.idea/
+
+# Sorties de build
+build/
+*.bin.tmp
