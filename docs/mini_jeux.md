@@ -19,7 +19,6 @@ Un deuxième ESP32 dans un boîtier imprimé en 3D en forme de gourde lit les ca
 | Joystick | direction, rythme, rotation, vitesse d'agitation |
 | Accéléromètre MPU6050 | coups secs, secousses, inclinaison |
 | Micro (Grove Sound Sensor) | intensité du son : cri, souffle |
-| LED RGB | retour au joueur (chauffe, réussite, tirs) |
 
 ## Les épreuves
 
@@ -56,7 +55,7 @@ Un deuxième ESP32 dans un boîtier imprimé en 3D en forme de gourde lit les ca
 
 ### Étage 5 : le génie, la lampe puis la fleur
 - **Gardien :** génie lavande, blasé et bedonnant, coincé dans sa lampe depuis trop longtemps.
-- **Épreuve 1, frotter la lampe :** le joueur secoue la gourde de gauche à droite à un rythme régulier. Trop fort, la lampe chauffe (LED rouge) ; trop mou, le génie se rendort. Jauge pleine : le génie sort.
+- **Épreuve 1, frotter la lampe :** le joueur secoue la gourde de gauche à droite à un rythme régulier. Trop fort, la lampe chauffe et rougit à l'écran ; trop mou, le génie se rendort. Jauge pleine : le génie sort.
 - **Épreuve 2, la fleur :** « Mon jardin est mort depuis 3 000 ans. » Kevin arrose une fleur de saké en agitant le joystick le plus vite possible, dans n'importe quelle direction. La fleur passe de bouton à éclose avant la fin du chrono.
 - **Détection :** accélération latérale (amplitude et fréquence) ; nombre d'allers-retours du joystick par seconde.
 
@@ -65,7 +64,7 @@ Un deuxième ESP32 dans un boîtier imprimé en 3D en forme de gourde lit les ca
 - **Phase « artifices » :** le joueur lance des fusées sur Maître Goon par un geste de lancer vers l'avant. Chaque fusée qui touche lui retire de la vie.
 - **Phase « interruption » :** Maître Goon arrête le combat et impose une épreuve éclair tirée des étages précédents (« attends, mon bâton est terni : polis-le ! »). Échec : Kevin perd de la vie.
 - **Alternance :** les deux phases alternent, de plus en plus vite.
-- **Bouquet final :** suite de lancers de plus en plus rapides ; la LED clignote à chaque tir, le dernier déclenche le bouquet.
+- **Bouquet final :** suite de lancers de plus en plus rapides ; l'écran flashe à chaque tir, le dernier déclenche le bouquet.
 - **Détection :** pic d'accélération dans l'axe avant ; détections des étages précédents réutilisées.
 
 ### Victoire : le champagne du Goon King

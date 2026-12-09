@@ -4,7 +4,7 @@
 
 ## Architecture
 - Carte écran : le jeu tourne en Arduino + LVGL ; chaque sprite est un objet image LVGL déplacé, LVGL ne redessine que les zones modifiées.
-- Contrôleur (option A retenue, le kit contient un 2e ESP32) : le 2e ESP32 lit les capteurs (MPU6050, joystick, micro, entrées ajoutées), pilote la LED RGB et envoie un paquet d'état ~50 fois/s en ESP-NOW à la carte écran. Le format du paquet est le contrat entre la partie jeu et la partie contrôleur.
+- Contrôleur (option A retenue, le kit contient un 2e ESP32) : le 2e ESP32 lit les capteurs (MPU6050, joystick, micro, entrées ajoutées) et envoie un paquet d'état ~50 fois/s en ESP-NOW à la carte écran. Le format du paquet est le contrat entre la partie jeu et la partie contrôleur.
 
 ## Assets (pipeline proposé, à valider)
 - Test du 2026-12-09 sur la fiche de Kevin (160 px de haut, rendu RGB565) : cartoon lisible ; pixel art par filtre illisible (facteur 4) ou baveux (facteur 2), les contours noirs disparaissent. Le filtre de pixelisation est écarté.
@@ -44,7 +44,7 @@
 - Versions - on suit le cours (core 3.x, LVGL 9.5.0, sans bibliothèque Waveshare) ; core 4.0.0 non testé avec la carte.
 - GPIO - presque tous pris par l'écran ; libres : GPIO6 (header Sensor, analogique), I2C GPIO8/9 (header, 3,3 ou 5 V, partagé avec tactile et CH422G), UART2 GPIO43/44 (non vérifié, voir schéma).
 - Adresses I2C occupées - 0x20-0x27, 0x30-0x3F, 0x5D : exclut MCP23017, PCF8574/A, encodeurs seesaw (0x36-0x3D), OLED SSD1306 (0x3C). Compatibles : MPU6050 (0x68), ADS1115 (0x48), à vérifier par module.
-- LED RGB - aucun GPIO libre pour une WS2812 sur la carte écran : la placer côté contrôleur.
+- LED RGB - abandonnée (2026-12-09, priorité à l'essentiel) : tout le retour au joueur passe par l'écran.
 - Dérive d'image - écrire en flash (Wi-Fi, OTA, BLE) coupe la PSRAM et fait glisser l'image : pas de Wi-Fi classique pendant la partie.
 - ADC2 et radio - sur ESP32, l'ADC2 n'est pas utilisable quand le Wi-Fi/ESP-NOW est actif : brancher joystick et micro analogique sur des broches ADC1 du contrôleur.
 - MPU6050 - pas de magnétomètre, le lacet (yaw) dérive : utiliser tangage/roulis (inclinaison) et pics d'accélération (gestes brusques).
