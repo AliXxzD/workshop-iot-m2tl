@@ -3,7 +3,7 @@
 **Updated:** 2026-12-09
 
 ## Status: IN_PROGRESS
-**Current task:** "Vengeance of the Goon" : parodie de kung-fu à mini-jeux à double sens, validée par le prof. Temple de 6 étages (5 mini-jeux + boss Maître Goon), déplacement de plateforme. En cours : animations de Kevin.
+**Current task:** "Vengeance of the Goon" : parodie de kung-fu à mini-jeux à double sens, validée par le prof. Temple de 6 étages (5 gardiens + boss Maître Goon, puis champagne du Goon King), 6 mini-jeux répartis entre les gardiens, déplacement de plateforme. Animations de déplacement de Kevin terminées ; en cours : choix des mini-jeux.
 
 ## Completed last session
 - Stack alignée sur le TP 2 du cours ; style cartoon retenu (pixel art écarté)
@@ -15,13 +15,21 @@
 
 - Escalade de corde gardée telle quelle (jambes quasi immobiles, défaut connu accepté pour économiser les crédits ; piste si besoin : effacer la corde de la 1re vidéo, job Higgsfield `1c562c55-142f-4541-b09b-2443b49464a9`, jambes plus vivantes, 15 crédits)
 
+## Mini-jeux (état)
+- Validés (6 épreuves) : vacher (traire au joystick haut-bas en rythme), enfoncer des clous (coup sec au bon moment), mouton au micro (crier seulement ; abandonné si trop peu fiable), ramoneur (rotation joystick), lampe magique (frotter gauche-droite), ballon (souffle long au micro)
+- Écarté : protéine. Champagne : pas un étage, geste de victoire après Maître Goon (Kevin devient le Goon King)
+- Boss Maître Goon : combat en plusieurs phases alternées (lancer d'artifices sur lui, interruptions avec d'autres gestes, ex. "polir"), climax = bouquet final, gestes de lancer de plus en plus rapides
+- 5 gardiens + Maître Goon (6 personnages) ; plus on monte, plus un gardien enchaîne de mini-jeux. Proposition à valider : 1 charpentier (clous), 2 ramoneur, 3 clown dépressif (gonfler le ballon en soufflant ; réussite = il tord le ballon, secousse LVGL + "couic", puis une image de sculpture finie apparaît avec rebond ; forme : sabre en ballon, lame + 2 boules à la garde, double sens assumé), 4 fermier (part "faire du goon" et confie sa ferme : crier pour tenir les moutons à distance, puis traire les vaches), 5 génie (lampe, puis fleur = agiter le joystick le plus vite possible pour l'arroser de saké et la faire éclore avant la fin du chrono ; plus de 3 voeux), 6 Maître Goon ; détail complet pour les profs : `docs/mini_jeux.md`
+
+- Scénario BD d'intro (6 cases) et fin écrits : `docs/scenario.md` (prophétie, mèche coupée par Goon, bannissement, assassin qui avoue, comète = échéance)
+- Coupure passagère vers chatgpt.com vers 14h (`codex exec` échoue avec "workspace routing discovery failed") : revenue seule, relancer simplement
+
 ## Next action (do this first)
-Choix des 5 mini-jeux (questions en suspens) et document de conception, puis fiches de Maître Goon et des gardiens. En parallèle côté équipe : flasher le TP 2 et mesurer les FPS, lire les capteurs du contrôleur.
+Fiches + portraits des 5 gardiens et de Maître Goon, et fiches BD (Kevin jeune, assassin, moine) générés (`assets/source/characters/`), validés (nez rouge copié de Kevin gardé volontairement) ; gendarme remplacé par le clown. Fiche PDF pour le groupe : `docs/gardiens.pdf` (générée depuis un HTML du scratchpad par Chrome headless). Puis 6 cases de BD (Codex, fiches en référence). Document de conception des épreuves. Détail fiches (fiche + visages confiant/déçu, repos par `lv_anim`). Sketch de test Kevin sur l'écran + FPS. Trame de la BD d'intro après les mini-jeux.
 
 ## Open questions / blockers
-- Mini-jeux : 6 questions en suspens (pis de vache, protéine, clous, mouton, artificier, idées "Claude" encore en lice ?)
-- Modèle exact du 2e ESP32 et du micro (analogique ou I2S)
-- Créneau d'impression 3D à réserver ; FPS réels à mesurer sur la carte
+- Modèle exact du 2e ESP32 (journal "Chip is ESP32-..." ou `ESP.getChipModel()`) ; micro = Grove Sound Sensor v1.7 analogique (5 V : pont diviseur ou test en 3,3 V, broche ADC1)
+- FPS réels à mesurer sur la carte (TP 2 flashé, écran OK) ; boîtier en impression
 
 ## Key files for this task
 - `tools/README.md` - chaîne image -> vidéo -> sprites
