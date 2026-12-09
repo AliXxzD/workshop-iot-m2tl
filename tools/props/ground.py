@@ -83,74 +83,86 @@ def lily(v, x, y, w, flower=False):
             v.ell(x + math.cos(ang) * 5 - 4, y - 8 + math.sin(ang) * 3 - 4, x + math.cos(ang) * 5 + 4, y - 8 + math.sin(ang) * 3 + 4, "pink", 2)
         v.ell(x - 3, y - 11, x + 3, y - 5, "pink2", 2)
 
-def ground(v, water_x=560, seed=7, path_top=372, feet=400):
-    r = random.Random(seed)
-    W, H = v.w, v.h
-    # eau à droite (sous le ponton)
-    v.fill([(water_x - 20, 404), (W, 404), (W, H), (water_x - 20, H)], "wa1", 0)
-    v.fill([(water_x - 20, 404), (W, 404), (W, 416), (water_x - 20, 418)], "wa0", 0)
-    for i in range(16):
-        y = r.uniform(424, 474); x = r.uniform(water_x, W - 30)
+def _water(v, x0, x1, r, seed, path_top, feet, H, pier=True):
+    v.fill([(x0 - 20, 404), (x1 + 20, 404), (x1 + 20, H), (x0 - 20, H)], "wa1", 0)
+    v.fill([(x0 - 20, 404), (x1 + 20, 404), (x1 + 20, 416), (x0 - 20, 418)], "wa0", 0)
+    for i in range(int((x1 - x0) / 15)):
+        y = r.uniform(424, 474); x = r.uniform(x0, x1 - 30)
         v.stroke([(x, y), (x + r.uniform(16, 40), y)], 3, "wa2")
         if r.random() < 0.4:
             v.stroke([(x + 4, y + 4), (x + 14, y + 4)], 2, "wa3")
-    # ponton : poteaux dans l'eau, croisillons, tablier (continue le chemin)
-    for px in (water_x + 40, water_x + 150, W - 20):
+    posts = list(range(int(x0) + 40, int(x1), 110))
+    for px in posts:
         v.shape([(px - 7, path_top + 12), (px + 7, path_top + 12), (px + 7, 466), (px - 7, 466)], "wd1", 4, 0)
         v.fill([(px + 2, path_top + 14), (px + 6, path_top + 14), (px + 6, 464), (px + 2, 464)], "wd0", 0)
         v.ell(px - 16, 460, px + 16, 472, "wa3", 3)
         v.ell(px - 10, 462, px + 10, 469, "wa1", 0)
-    v.stroke([(water_x + 46, path_top + 24), (water_x + 144, path_top + 60)], 9, "ink"); v.stroke([(water_x + 46, path_top + 24), (water_x + 144, path_top + 60)], 4, "wd2")
-    v.stroke([(water_x + 144, path_top + 24), (water_x + 46, path_top + 60)], 9, "ink"); v.stroke([(water_x + 144, path_top + 24), (water_x + 46, path_top + 60)], 4, "wd2")
-    # rochers dans l'eau + nénuphars
-    for i, (bx, by, bw) in enumerate(((water_x + 70, 430, 60), (water_x + 190, 440, 46), (W - 80, 432, 56))):
+    for pa, pb in zip(posts, posts[1:]):
+        for (ax, ay, bx, by) in ((pa + 6, path_top + 24, pb - 6, path_top + 60), (pb - 6, path_top + 24, pa + 6, path_top + 60)):
+            v.stroke([(ax, ay), (bx, by)], 9, "ink"); v.stroke([(ax, ay), (bx, by)], 4, "wd2")
+    for i in range(int((x1 - x0) / 90)):
+        bx = x0 + 60 + i * 90 + r.uniform(-20, 20); by = r.uniform(428, 442); bw = r.uniform(44, 62)
         v.ell(bx - bw * 0.65, by + bw * 0.42, bx + bw * 0.65, by + bw * 0.62, "wa3", 3)
         boulder(v, bx - bw / 2, by, bx + bw / 2, by + bw * 0.52, seed + 40 + i)
-    lily(v, water_x + 20, 462, 18, True); lily(v, water_x + 128, 470, 14); lily(v, W - 140, 466, 20, True); lily(v, W - 30, 474, 12)
-    # chemin (dalles poussiéreuses)
-    v.shape([(-10, feet + 6), (-10, path_top), (water_x + 6, path_top), (water_x + 6, feet + 6)], "pa1", 4, 0)
-    v.fill([(-6, path_top + 3), (water_x, path_top + 3), (water_x, path_top + 9), (-6, path_top + 9)], "pa2", 0)
-    x = 0
-    while x < water_x:
-        w = r.uniform(44, 80)
-        y0 = path_top + r.uniform(8, 14)
+    for i in range(int((x1 - x0) / 60)):
+        lily(v, r.uniform(x0 + 10, x1 - 10), r.uniform(458, 476), r.uniform(11, 20), r.random() < 0.4)
+    # tablier
+    v.shape([(x0 - 4, path_top + 2), (x1 + 4, path_top + 2), (x1 + 4, path_top + 16), (x0 - 4, path_top + 16)], "wd2", 4, 0)
+    for px in range(int(x0) + 4, int(x1), 24):
+        v.stroke([(px, path_top + 4), (px, path_top + 14)], 2.5, "wd0")
+    v.fill([(x0, path_top + 4), (x1, path_top + 4), (x1, path_top + 6), (x0, path_top + 6)], "wd3", 0)
+
+def _land(v, x0, x1, r, seed, path_top, feet, H):
+    v.shape([(x0 - 6, feet + 6), (x0 - 6, path_top), (x1 + 6, path_top), (x1 + 6, feet + 6)], "pa1", 4, 0)
+    v.fill([(x0 - 2, path_top + 3), (x1 + 2, path_top + 3), (x1 + 2, path_top + 9), (x0 - 2, path_top + 9)], "pa2", 0)
+    x = x0
+    while x < x1:
+        w = r.uniform(44, 80); y0 = path_top + r.uniform(8, 14)
         v.stroke([(x, path_top + 4), (x + r.uniform(-4, 4), feet + 4)], 2.5, "pa0")
-        v.stroke([(x + 4, y0 + 10), (x + w - 6, y0 + 10 + r.uniform(-3, 3))], 2.5, "pa0")
+        v.stroke([(x + 4, y0 + 10), (min(x + w, x1) - 6, y0 + 10 + r.uniform(-3, 3))], 2.5, "pa0")
         v.ell(x + w * 0.3, y0 + 2, x + w * 0.3 + 5, y0 + 5, "pa3", 0)
         x += w
-    # cailloux et touffes d'herbe au bord arrière du chemin
-    for i in range(18):
-        px = r.uniform(4, water_x - 8); py = r.uniform(path_top + 12, feet - 6)
+    for i in range(int((x1 - x0) / 30)):
+        px = r.uniform(x0 + 4, x1 - 8); py = r.uniform(path_top + 12, feet - 6)
         v.ell(px, py, px + r.uniform(4, 7), py + r.uniform(3, 4), "pa3" if r.random() < 0.5 else "pa0", 2)
-    for i in range(9):
-        gx = r.uniform(10, water_x - 20)
+    for i in range(int((x1 - x0) / 60)):
+        gx = r.uniform(x0 + 10, x1 - 20)
         for k, (dx, h) in enumerate(((-6, 9), (-1, 14), (4, 11), (8, 7))):
             v.shape([(gx + dx - 2.5, path_top + 3), (gx + dx + 2.5, path_top + 3), (gx + dx + (k - 1.5) * 2.5, path_top + 3 - h)], "moss1" if k % 2 else "moss2", 2.5, 0)
-    # tablier du ponton
-    v.shape([(water_x - 4, path_top + 2), (W + 10, path_top + 2), (W + 10, path_top + 16), (water_x - 4, path_top + 16)], "wd2", 4, 0)
-    for k, px in enumerate(range(water_x + 4, W, 24)):
-        v.stroke([(px, path_top + 4), (px, path_top + 14)], 2.5, "wd0")
-    v.fill([(water_x, path_top + 4), (W, path_top + 4), (W, path_top + 6), (water_x, path_top + 6)], "wd3", 0)
-    # mur de grosses pierres (une rangée haute), puis grosses pierres avancées au premier plan
-    x = -14; k = 0
-    while x < water_x - 10:
+    x = x0 - 14; k = 0
+    while x < x1 - 10:
         w = r.uniform(78, 112)
-        boulder(v, x, feet + 6, min(x + w, water_x + 12), feet + 62 + r.uniform(-4, 6), seed + k, moss=False)
+        boulder(v, x, feet + 6, min(x + w, x1 + 12), feet + 62 + r.uniform(-4, 6), seed + k, moss=False)
         x += w - 6; k += 1
-    # lèvre de mousse par segments, au bord du chemin
-    x = -10
-    while x < water_x:
+    x = x0 - 10
+    while x < x1:
         seg = r.uniform(50, 120)
         if r.random() < 0.7:
-            moss_cap(v, x, min(x + seg, water_x + 4), feet + 1, r, 18)
+            moss_cap(v, x, min(x + seg, x1 + 4), feet + 1, r, 18)
         x += seg
-    for (x0, x1) in ((-20, 190), (300, 548)):
-        x = x0
-        while x < x1:
-            w = r.uniform(86, 120)
+    x = x0 - 20
+    while x < x1 - 20:
+        w = r.uniform(86, 120)
+        if r.random() < 0.75:
             boulder(v, x, feet + 50 + r.uniform(-4, 4), min(x + w, x1 + 10), H + 14, seed + 30 + k, moss=True)
-            x += w - 8; k += 1
-    # fougères, pétales
-    fern(v, 18, H, 64, 1, seed + 1); fern(v, 250, H - 4, 52, -1, seed + 2); fern(v, 290, feet + 58, 40, 1, seed + 3); fern(v, 548, H, 44, -1, seed + 4)
-    for i in range(10):
+        x += w - 8; k += 1
+    for i in range(int((x1 - x0) / 140)):
+        fern(v, r.uniform(x0 + 10, x1 - 10), H - r.uniform(0, 8), r.uniform(40, 64), r.choice((-1, 1)), seed + 60 + i)
+
+def ground(v, water=((560, 820),), seed=7, path_top=372, feet=400):
+    """Sol continu sur toute la largeur de la toile : chemin + murs de pierres, sauf sur les spans d'eau (ponton)"""
+    r = random.Random(seed)
+    W, H = v.w, v.h
+    for (x0, x1) in water:
+        _water(v, x0, x1, r, seed, path_top, feet, H)
+    land, x = [], -20
+    for (x0, x1) in sorted(water):
+        if x0 > x:
+            land.append((x, x0))
+        x = x1
+    if x < W + 20:
+        land.append((x, W + 20))
+    for (x0, x1) in land:
+        _land(v, x0, x1, r, seed, path_top, feet, H)
+    for i in range(int(W / 80)):
         petal(v, r.uniform(10, W - 10), r.uniform(feet + 8, H - 6), 1.2, r.uniform(0, 3))
