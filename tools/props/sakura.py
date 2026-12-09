@@ -81,7 +81,7 @@ def blossom_cluster(v, cx, cy, R, r, sun=(-0.7, -0.7)):
         x, y = cx + math.cos(a) * R * 1.05, cy + math.sin(a) * R * 0.75
         v.ell(x - 1.8, y - 1.8, x + 1.8, y + 1.8, BLOS["p2"], 1)
 
-def sakura(v, seed=5, falling=40):
+def sakura(v, seed=5, falling=40, sun=(0.8, -0.45)):
     r = random.Random(seed)
     # tronc depuis le bord gauche, grosse branche qui traverse le haut
     limb(v, (-30, 300), (10, 170), (60, 80), 70, 46, 5)
@@ -100,7 +100,7 @@ def sakura(v, seed=5, falling=40):
     spots = [(240, -4, 34), (30, 30, 36), (70, 40, 44), (140, 28, 40), (210, 22, 44), (290, 36, 42), (370, 46, 40), (440, 72, 32), (320, 112, 32),
              (380, 132, 26), (20, 122, 34), (-4, 210, 32), (120, 132, 36), (200, 152, 40), (262, 174, 30)]
     for x, y, R in spots:
-        blossom_cluster(v, x, y, R, r)
+        blossom_cluster(v, x, y, R, r, sun)
     # pétales qui tombent
     for _ in range(falling):
         x, y = r.uniform(0, 620), r.uniform(60, 470)

@@ -113,7 +113,7 @@ ROCK = [(92, 92, 104), (118, 118, 130), (146, 146, 156), (176, 176, 184), (206, 
 SNOW = [(178, 190, 218), (214, 224, 244), (248, 250, 255)]
 GRASS = [(70, 120, 52), (98, 150, 60), (132, 180, 72), (170, 206, 92)]
 
-def faceted(v, anchors, base, seed, snowline, grassline, ow=4, rough=0.42, levels=9, tint=None):
+def faceted(v, anchors, base, seed, snowline, grassline, ow=4, rough=0.42, levels=9, tint=None, sun_x=None):
     """Massif en facettes triangulaires : chaque facette prend un ton selon son orientation
     (lumière à gauche), neige au-dessus de snowline, herbe sous grassline. Contour encré extérieur."""
     r = random.Random(seed)
@@ -134,15 +134,20 @@ def faceted(v, anchors, base, seed, snowline, grassline, ow=4, rough=0.42, level
         grid.append(row)
     pk_all = local_peaks(pts, 3) or [min(pts, key=lambda p: p[1])]
     def tone(a, b, c, i, l):
-        # orientation : côté gauche du sommet le plus proche = éclairé, côté droit = ombre
+        # orientation : côté du sommet le plus proche tourné vers le soleil = éclairé, l'autre = ombre
         cx_ = (a[0] + b[0] + c[0]) / 3; cy = (a[1] + b[1] + c[1]) / 3
         pk = min(pk_all, key=lambda p: abs(p[0] - cx_) + abs(p[1] - cy) * 0.3)
         side = -1 if cx_ < pk[0] - 4 else 1
-        k = 2.6 - side * 0.9 * 1 + r.uniform(-0.55, 0.55) - (0.5 if side > 0 else 0)
+        # face tournée vers le soleil = éclairée (sun_x None : soleil à gauche)
+        sun_side = -1 if sun_x is None or sun_x < pk[0] else 1
+        lit = side == sun_side
+        # près du soleil la lumière est plus forte (rasante), loin elle s'atténue
+        near = 0.0 if sun_x is None else max(0.0, 1 - abs(cx_ - sun_x) / 700)
+        k = (3.5 + near * 0.5 if lit else 1.2) + r.uniform(-0.55, 0.55)
         if cy < snowline + r.uniform(-6, 6) * (1 + l * 0.2):
-            pal = SNOW; k = (2.2 if side < 0 else 0.9) + r.uniform(-0.5, 0.5)
+            pal = SNOW; k = (2.2 if lit else 0.9) + r.uniform(-0.5, 0.5)
         elif cy > grassline + r.uniform(-10, 6):
-            pal = GRASS; k = (2.3 if side < 0 else 1.1) + r.uniform(-0.6, 0.6)
+            pal = GRASS; k = (2.3 + near * 0.6 if lit else 1.1) + r.uniform(-0.6, 0.6)
         else:
             pal = ROCK
         col = pal[max(0, min(len(pal) - 1, int(round(k))))]

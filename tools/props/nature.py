@@ -33,7 +33,7 @@ def cumulus(v, cx, base, w, h, seed, sun_dir=-1, ow=3):
     lit = [(bx + sun_dir * rr * 0.3, by - rr * 0.34, rr * 0.5) for bx, by, rr in bubbles if by < base - h * 0.3]
     flat(lit, CLOUD["lit"])
     for bx, by, rr in sorted(bubbles, key=lambda b: b[1])[:7]:      # liseré doré
-        a0 = math.radians(195 if sun_dir < 0 else 285)
+        a0 = math.radians(195 if sun_dir < 0 else 300)
         pts = [(bx + math.cos(a0 + k * 0.17) * rr * 0.9, by + math.sin(a0 + k * 0.17) * rr * 0.9) for k in range(8)]
         L.stroke(pts, 3, CLOUD["rim"])
     # base : on coupe sous une ligne ondulée, puis ventre sombre + trait
@@ -70,9 +70,10 @@ PINE = [(28, 62, 52), (40, 86, 62), (60, 116, 70), (94, 146, 80)]
 LEAF = [(42, 82, 50), (64, 114, 58), (96, 150, 66), (150, 192, 86)]
 BARK = [(64, 40, 34), (96, 62, 44), (130, 88, 58)]
 
-def conifer(v, x, base, h, seed, ow=3, tint=None):
-    """Sapin : tronc visible, étages de branches irréguliers qui tombent, côté gauche éclairé"""
+def conifer(v, x, base, h, seed, ow=3, tint=None, light=-1):
+    """Sapin : tronc visible, étages de branches irréguliers qui tombent, côté soleil éclairé (light -1 gauche, +1 droite)"""
     r = random.Random(seed)
+    M = lambda pts: [(2 * x - px if light > 0 else px, py) for px, py in pts]
     T = lambda c: tuple(int(a * (1 - tint[3]) + b * tint[3]) for a, b in zip(c, tint[:3])) if tint else c
     w = h * 0.36
     v.shape([(x - w * 0.06, base), (x - w * 0.04, base - h * 0.25), (x + w * 0.04, base - h * 0.25), (x + w * 0.06, base)], T(BARK[1]), ow, 0)
@@ -89,18 +90,18 @@ def conifer(v, x, base, h, seed, ow=3, tint=None):
             pts.append((xx, yb + (4 if i % 2 else -1) + r.uniform(-1, 2)))
         pts += [(x + hw, yb + r.uniform(-1, 3)), (x + hw * 0.25, yt + (yb - yt) * 0.45), (x + 1, yt), (x - 1, yt), (x - hw * 0.25, yt + (yb - yt) * 0.45)]
         v.shape(pts, T(PINE[1]), ow, 0)
-        v.fill([(x + 1, yt + 2), (x + hw * 0.25, yt + (yb - yt) * 0.45), (x + hw - 2, yb - 1), (x + hw * 0.1, yb + 1)], T(PINE[0]), 0)
-        v.fill([(x - 2, yt + 4), (x - hw * 0.22, yt + (yb - yt) * 0.5), (x - hw * 0.7, yb - 2), (x - hw * 0.35, yb - 3)], T(PINE[2]), 0)
-        v.stroke([(x - hw * 0.5, yb - 4), (x - hw * 0.2, yt + (yb - yt) * 0.55)], 2, T(PINE[3]))
+        v.fill(M([(x + 1, yt + 2), (x + hw * 0.25, yt + (yb - yt) * 0.45), (x + hw - 2, yb - 1), (x + hw * 0.1, yb + 1)]), T(PINE[0]), 0)
+        v.fill(M([(x - 2, yt + 4), (x - hw * 0.22, yt + (yb - yt) * 0.5), (x - hw * 0.7, yb - 2), (x - hw * 0.35, yb - 3)]), T(PINE[2]), 0)
+        v.stroke(M([(x - hw * 0.5, yb - 4), (x - hw * 0.2, yt + (yb - yt) * 0.55)]), 2, T(PINE[3]))
 
-def broadleaf(v, x, base, h, seed, ow=3, tint=None):
+def broadleaf(v, x, base, h, seed, ow=3, tint=None, light=-1):
     """Feuillu : tronc et branches, couronne en grappes de touffes (ombre, moyen, lumière)"""
     r = random.Random(seed)
     T = lambda c: tuple(int(a * (1 - tint[3]) + b * tint[3]) for a, b in zip(c, tint[:3])) if tint else c
     tw = h * 0.07
     v.shape([(x - tw * 1.6, base), (x - tw, base - h * 0.3), (x - tw * 2.6, base - h * 0.5), (x - tw * 2, base - h * 0.52),
              (x, base - h * 0.4), (x + tw * 2, base - h * 0.54), (x + tw * 2.6, base - h * 0.51), (x + tw, base - h * 0.3), (x + tw * 1.6, base)], T(BARK[1]), ow, 0)
-    v.fill([(x + tw * 0.2, base - 2), (x + tw, base - h * 0.3), (x + tw * 1.4, base - 2)], T(BARK[0]), 0)
+    v.fill([(x - light * (tw * 0.2), base - 2), (x - light * tw, base - h * 0.3), (x - light * tw * 1.4, base - 2)], T(BARK[0]), 0)
     cy = base - h * 0.62; R = h * 0.5
     clumps = []
     for _ in range(16):
@@ -108,17 +109,21 @@ def broadleaf(v, x, base, h, seed, ow=3, tint=None):
         rr = R * r.uniform(0.32, 0.5)
         clumps.append((x + math.cos(a) * R * d * 1.15, cy + math.sin(a) * R * d * 0.85, rr))
     clumps.sort(key=lambda c: c[1], reverse=True)
+    def E(bx, by, rr, a0, b0, a1, b1, col):      # ellipse décalée vers le soleil (miroir si light > 0)
+        if light > 0:
+            a0, a1 = -a1, -a0
+        v.ell(bx + rr * a0, by + rr * b0, bx + rr * a1, by + rr * b1, col, 0)
     for bx, by, rr in clumps:
         v.ell(bx - rr - ow, by - rr - ow, bx + rr + ow, by + rr + ow, "ink", 0)
     for bx, by, rr in clumps:
         v.ell(bx - rr, by - rr, bx + rr, by + rr, T(LEAF[0]), 0)
     for bx, by, rr in clumps:
-        v.ell(bx - rr * 0.85 - rr * 0.12, by - rr * 0.95, bx + rr * 0.7, by + rr * 0.55, T(LEAF[1]), 0)
+        E(bx, by, rr, -0.97, -0.95, 0.7, 0.55, T(LEAF[1]))
     for bx, by, rr in clumps:
         if by < cy + R * 0.2:
-            v.ell(bx - rr * 0.7, by - rr * 0.8, bx + rr * 0.15, by - rr * 0.05, T(LEAF[2]), 0)
+            E(bx, by, rr, -0.7, -0.8, 0.15, -0.05, T(LEAF[2]))
     for bx, by, rr in clumps[-4:]:
-        v.ell(bx - rr * 0.55, by - rr * 0.62, bx - rr * 0.2, by - rr * 0.3, T(LEAF[3]), 0)
+        E(bx, by, rr, -0.55, -0.62, -0.2, -0.3, T(LEAF[3]))
     for bx, by, rr in clumps[:5]:                    # trous / feuilles au trait
         v.curve((bx - rr * 0.3, by + rr * 0.3), (bx, by + rr * 0.5), (bx + rr * 0.3, by + rr * 0.3), 2, T(LEAF[0]))
 

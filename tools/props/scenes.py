@@ -1,9 +1,10 @@
 # Écrans liés en cartoon HD : panorama continu + props posés au fond du chemin - contenu généré à l'aide de l'IA
 # Usage : python3 scenes.py <dossier_sortie>   -> floor1_courtyard.png, floor2_bridge.png, world_strip.png
 import os, sys
-from PIL import Image
+from PIL import Image, ImageOps
 from ink import Ink
-from world import world, SW, SH, SCREENS
+from world import world, SW, SH, SCREENS, SUN
+from lighting import cast_shadow, lantern_glow, water_light, grade
 from toro import toro
 from torii import torii
 from sakura import sakura
@@ -11,24 +12,43 @@ from sakura import sakura
 PATH_BACK = 380   # bord arrière du chemin : base des props
 FEET = 400        # pieds de Kevin
 
-def place(bg, sprite, cx, base, h):
+def place(bg, sprite, cx, base, h, glow=False):
+    """Pose un prop au fond du chemin, éclairé côté soleil (miroir s'il est à gauche du soleil), avec ombre portée"""
+    if cx < SUN[0]:
+        sprite = ImageOps.mirror(sprite)        # les props sont dessinés éclairés à gauche
     w = round(sprite.width * h / sprite.height)
     im = sprite.resize((w, h), Image.LANCZOS)
     bb = im.getbbox()
-    bg.alpha_composite(im, (int(cx - w / 2), int(base - (bb[3] if bb else h))))
+    ox, oy = int(cx - w / 2), int(base - (bb[3] if bb else h))
+    cast_shadow(bg, im, ox, oy, SUN)
+    bg.alpha_composite(im, (ox, oy))
+    if glow:
+        lantern_glow(bg, im, ox, oy)
+
+def water_spans():
+    spans = sorted((k * SW + a, k * SW + b) for k, s in enumerate(SCREENS) for a, b in s["water"])
+    merged = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+        else:
+            merged.append((a, b))
+    return merged
 
 def build():
     strip = world().hd()
+    water_light(strip, water_spans(), SUN)
     TORO, TORII = toro().hd(), torii().hd()
     # étage 1
     place(strip, TORII, 130, PATH_BACK + 4, 205)
-    place(strip, TORO, 360, PATH_BACK + 2, 100)
+    place(strip, TORO, 360, PATH_BACK + 2, 100, glow=True)
     # étage 2 : un tōrō de chaque côté de l'entrée (après le ponton qui vient de l'étage 1)
-    place(strip, TORO, SW + 236, PATH_BACK + 2, 100)
-    place(strip, TORO, SW + 560, PATH_BACK + 2, 100)
+    place(strip, TORO, SW + 236, PATH_BACK + 2, 100, glow=True)
+    place(strip, TORO, SW + 560, PATH_BACK + 2, 100, glow=True)
     # cerisier de l'étage 1 au premier plan
     layer = Ink(SW, SH, 305); sakura(layer, 305)
     strip.alpha_composite(layer.hd(), (0, 0))
+    grade(strip, SUN)
     screens = {s["name"]: strip.crop((k * SW, 0, (k + 1) * SW, SH)) for k, s in enumerate(SCREENS)}
     return strip, screens
 

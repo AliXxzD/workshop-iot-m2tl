@@ -42,3 +42,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 `assets/source/characters/kevin_ref_v2.png` · contenu généré à l'aide de l'IA. Édition de `kevin_ref.png` passée en image de référence (`codex exec ... -i`).
 
 > Edit the attached image (Kevin character reference). Fix ONE defect only: his left arm (on the right side of the image, the bare arm with the dumpling tattoo) has torn-fabric holes and a ragged sleeve-like outline drawn directly on the bare skin, so the arm reads as clothing. Make this arm clean bare skin from shoulder to hand, keep the dumpling tattoo and the steam lines. Keep everything else strictly identical. Fully transparent background with real alpha channel, no halo. No text.
+
+### 2026-12-09 · Maps HD : correction de l'éclairage (couchant)
+`tools/props/lighting.py`, `mountains.py`, `nature.py`, `sakura.py`, `world.py`, `scenes.py`, `assets/source/props/*_hd.png` · contenu généré à l'aide de l'IA (Claude). Tout le décor est maintenant éclairé depuis le soleil (x=596) : faces des montagnes et des arbres tournées vers lui, props retournés quand ils sont à sa gauche, nuages et sakura éclairés côté soleil, ombres portées au sol, lueur des tōrō, eau qui reflète le couchant avec traînée de reflet, étalonnage chaud/froid global continu entre les écrans liés.

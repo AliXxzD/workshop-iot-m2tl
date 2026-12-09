@@ -42,7 +42,7 @@ def world(screens=SCREENS, seed=11):
     for k, s in enumerate(screens):
         ox = k * SW
         for j, (cx, cy, w, h) in enumerate(s["clouds"]):
-            cumulus(v, ox + cx, cy, w, h, seed + 21 + k * 10 + j)
+            cumulus(v, ox + cx, cy, w, h, seed + 21 + k * 10 + j, sun_dir=1 if ox + cx < sx else -1)
     backlit_wisp(v, sx - 120, sx + 30, sy + 22, 16, seed + 24)
     backlit_wisp(v, sx - 20, sx + 150, sy + 40, 13, seed + 25)
     backlit_wisp(v, sx + 50, sx + 190, sy - 22, 11, seed + 26)
@@ -51,12 +51,12 @@ def world(screens=SCREENS, seed=11):
     x = -10
     while x < W + 10:
         x += r.uniform(70, 100); far.append((x, r.uniform(228, 282)))
-    faceted(v, far, 380, seed + 31, snowline=262, grassline=999, ow=3, levels=5, tint=(214, 150, 196, 0.55))
+    faceted(v, far, 380, seed + 31, snowline=262, grassline=999, ow=3, levels=5, tint=(214, 150, 196, 0.55), sun_x=sx)
     v.overlay([(0, 250), (W, 250), (W, SH), (0, SH)], (214, 150, 190, 50))
     # massifs principaux (un par écran)
     for k, s in enumerate(screens):
         ox = k * SW
-        faceted(v, [(ox + a, b) for a, b in s["massif"]], 440, seed + 37 + k, snowline=232, grassline=360, ow=5, levels=9, tint=(150, 110, 170, 0.18))
+        faceted(v, [(ox + a, b) for a, b in s["massif"]], 440, seed + 37 + k, snowline=232, grassline=360, ow=5, levels=9, tint=(150, 110, 170, 0.18), sun_x=sx)
     mist = [(0, SH), (0, 380)] + [(x, 372 + 8 * math.sin(x / 37) + 5 * math.sin(x / 13)) for x in range(0, W + 1, 10)] + [(W, SH)]
     v.overlay(mist, (226, 160, 196, 55))
     # contreforts continus (alternance haut/bas), centrés sur les raccords d'écrans pour lier les plans
@@ -68,12 +68,12 @@ def world(screens=SCREENS, seed=11):
         y = r.uniform(252, 300) if near_join < 170 else r.uniform(380, 440)
         side.append((x, y))
     side.append((W + 20, 440))
-    faceted(v, side, 440, seed + 41, snowline=286, grassline=340, ow=5, levels=8, tint=(120, 90, 150, 0.12))
+    faceted(v, side, 440, seed + 41, snowline=286, grassline=340, ow=5, levels=8, tint=(120, 90, 150, 0.12), sun_x=sx)
     # forêt de sapins continue
     x = 10
     i = 0
     while x < W:
-        conifer(v, x, 400 + r.uniform(-4, 6), r.uniform(34, 52), seed + 100 + i, 3, (150, 110, 170, 0.25))
+        conifer(v, x, 400 + r.uniform(-4, 6), r.uniform(34, 52), seed + 100 + i, 3, (150, 110, 170, 0.25), light=1 if x < sx else -1)
         x += r.uniform(24, 40); i += 1
     # collines continues
     hills = [(-10, SH), (-10, 420)] + [(x, 404 + 9 * math.sin(x / 61) + 5 * math.sin(x / 23)) for x in range(0, W + 11, 12)] + [(W + 10, SH)]
@@ -82,7 +82,7 @@ def world(screens=SCREENS, seed=11):
     for k, s in enumerate(screens):
         ox = k * SW
         for j, (x, kind, hh) in enumerate(s["trees"]):
-            (broadleaf if kind == "b" else conifer)(v, ox + x, 430 + r.uniform(-6, 6), hh, seed + 200 + k * 10 + j, 4)
+            (broadleaf if kind == "b" else conifer)(v, ox + x, 430 + r.uniform(-6, 6), hh, seed + 200 + k * 10 + j, 4, light=1 if ox + x < sx else -1)
     water = []
     for k, s in enumerate(screens):
         for (a, b) in s["water"]:
