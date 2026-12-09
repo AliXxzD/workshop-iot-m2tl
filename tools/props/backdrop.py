@@ -3,6 +3,7 @@ import math, random
 from ink import Ink, P
 from mountains import massif, faceted
 from nature import cumulus, stratus, conifer, broadleaf
+from ground import ground
 
 P.update(
     sky0=(48, 26, 84), sky1=(72, 36, 112), sky2=(110, 50, 140), sky3=(160, 64, 150),
@@ -161,6 +162,7 @@ def backdrop(seed=11, sun_xy=(176, 214), sun_r=62):
     for k, (x, kind, hh) in enumerate(((30, "b", 96), (120, "c", 110), (190, "b", 78), (590, "b", 88), (660, "c", 120), (740, "b", 100))):
         y = 430 + r.uniform(-6, 6)
         (broadleaf if kind == "b" else conifer)(v, x, y, hh, seed + 200 + k, 4)
+    ground(v)
     # oiseaux
     for x, y, s in ((500, 170, 1), (526, 160, 0.8), (546, 178, 0.7)):
         v.curve((x - 12 * s, y - 4 * s), (x - 5 * s, y - 8 * s), (x, y), 3)
