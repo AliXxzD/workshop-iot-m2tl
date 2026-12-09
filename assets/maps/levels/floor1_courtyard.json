@@ -1,0 +1,42 @@
+{
+ "name": "floor1_courtyard",
+ "kevin_height": 112,
+ "ground_y": 400,
+ "platforms": [
+  {
+   "x0": 298,
+   "x1": 398,
+   "y": 300,
+   "oneway": true
+  },
+  {
+   "x0": 572,
+   "x1": 798,
+   "y": 220,
+   "oneway": true
+  }
+ ],
+ "ladders": [
+  {
+   "x0": 564,
+   "x1": 588,
+   "y_top": 220,
+   "y_bottom": 400
+  }
+ ],
+ "ropes": [],
+ "spawn": {
+  "x": 32,
+  "y": 400
+ },
+ "exit": {
+  "x0": 704,
+  "x1": 768,
+  "y": 220
+ },
+ "guardian": {
+  "x0": 400,
+  "x1": 540,
+  "y": 400
+ }
+}

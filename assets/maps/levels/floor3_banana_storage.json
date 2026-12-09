@@ -1,0 +1,48 @@
+{
+ "name": "floor3_banana_storage",
+ "kevin_height": 112,
+ "ground_y": 400,
+ "platforms": [
+  {
+   "x0": 20,
+   "x1": 200,
+   "y": 300,
+   "oneway": true
+  },
+  {
+   "x0": 388,
+   "x1": 440,
+   "y": 328,
+   "oneway": true
+  },
+  {
+   "x0": 576,
+   "x1": 798,
+   "y": 220,
+   "oneway": true
+  }
+ ],
+ "ladders": [
+  {
+   "x0": 548,
+   "x1": 572,
+   "y_top": 220,
+   "y_bottom": 400
+  }
+ ],
+ "ropes": [],
+ "spawn": {
+  "x": 28,
+  "y": 400
+ },
+ "exit": {
+  "x0": 688,
+  "x1": 748,
+  "y": 220
+ },
+ "guardian": {
+  "x0": 240,
+  "x1": 520,
+  "y": 400
+ }
+}

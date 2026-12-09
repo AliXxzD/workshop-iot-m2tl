@@ -1,0 +1,47 @@
+{
+ "name": "floor4_candle_hall",
+ "kevin_height": 112,
+ "ground_y": 400,
+ "platforms": [
+  {
+   "x0": 24,
+   "x1": 200,
+   "y": 344,
+   "oneway": true
+  },
+  {
+   "x0": 592,
+   "x1": 784,
+   "y": 344,
+   "oneway": true
+  },
+  {
+   "x0": 640,
+   "x1": 784,
+   "y": 292,
+   "oneway": true
+  },
+  {
+   "x0": 600,
+   "x1": 798,
+   "y": 208,
+   "oneway": true
+  }
+ ],
+ "ladders": [],
+ "ropes": [],
+ "spawn": {
+  "x": 28,
+  "y": 400
+ },
+ "exit": {
+  "x0": 700,
+  "x1": 756,
+  "y": 208
+ },
+ "guardian": {
+  "x0": 240,
+  "x1": 560,
+  "y": 400
+ }
+}
