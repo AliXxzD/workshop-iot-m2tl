@@ -75,3 +75,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-09 · Étage 2 en deux maps : entrée (palier) + cuisine
 `tools/props/etage2.py`, `assets/source/props/etage2_entree_hd.png`, `etage2_ramoneur_hd.png` · contenu généré à l'aide de l'IA (Claude). Map d'entrée séparée : arrivée par la trémie depuis l'atelier, fusuma peints (pin, bambous) avec traces de doigts noirs, autel kamidana et offrandes, sacs de charbon, parapluie, geta, suie qui gagne depuis la porte de la cuisine (noren noircis, lueur du foyer au fond, empreintes). La cuisine s'ouvre maintenant par une porte à gauche.
+
+### 2026-12-09 · Étage 2 : shader d'éclairage, polish et animations
+`tools/props/shade.py`, `etage2.py`, `anim_etage2.py`, `assets/maps/anim/{commun,etage2_entree,etage2_cuisine}/*` · contenu généré à l'aide de l'IA (Claude). Nouveau shader : couleur × (ambiance sombre + sources ponctuelles à décroissance douce), occlusion ambiante mur/sol et plafond, bloom des zones très claires, brume de fumée, tramage RGB565. Polish : porte-parapluies et wagasa, suie de l'escalier adoucie, bouches du foyer en profondeur. Animations (boucle 4 s, 12 i/s) : flammes (12 images), étincelles, fumée de suie de la trappe, vapeur des marmites, lanternes, lueur du foyer qui vacille, fumée sous la porte de la cuisine.

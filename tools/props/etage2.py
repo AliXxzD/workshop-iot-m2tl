@@ -11,6 +11,7 @@ import ambiance  # palette paille
 from etage1 import W, H, FLOOR, WALL_TOP, ch, pillar
 from wood import grain_seg, grain_rect, nail_heads, scratches
 from lighting import _arr, _img, _screen
+from shade import shade
 
 SOOT = (30, 22, 30)
 HX0, HX1 = 300, 540          # foyer
@@ -73,7 +74,7 @@ def chimney(v, r):
         v.ell(x - 3, yb - 2, x + 3, yb + 3, SOOT, 0)
     v.blob((tx0 + tx1) / 2, ty1 + 6, (tx1 - tx0) / 2, 6, (40, 30, 40), 2, n=6, lumpy=0.3)
 
-def kamado(v, r):
+def kamado(v, r, flames=True):
     """Foyer en terre et pierre à 3 feux : bouches rougeoyantes, marmites, chaudron"""
     y0 = 300
     v.shape([(HX0, FLOOR), (HX0 + 6, y0), (HX1 - 6, y0), (HX1, FLOOR)], (184, 120, 88), 4)
@@ -97,8 +98,11 @@ def kamado(v, r):
         v.shape(arch, (24, 12, 16), 3)
         inner = [(x * 0.8 + cx * 0.2, y * 0.8 + (FLOOR - 16) * 0.2) for x, y in arch]
         v.fill(inner, "ember0", 0)
-        v.fill([(cx - mw * 0.6, FLOOR - 17), (cx - mw * 0.3, FLOOR - 32), (cx, FLOOR - 24), (cx + mw * 0.3, FLOOR - 36), (cx + mw * 0.6, FLOOR - 17)], "ember1", 0)
-        v.fill([(cx - mw * 0.3, FLOOR - 17), (cx, FLOOR - 28), (cx + mw * 0.3, FLOOR - 17)], "ember2", 0)
+        v.fill(inner, (120, 30, 20), 0)
+        v.fill([(x * 0.6 + cx * 0.4, y * 0.5 + (FLOOR - 16) * 0.5) for x, y in arch], "ember0", 0)
+        if flames:
+            v.fill([(cx - mw * 0.6, FLOOR - 17), (cx - mw * 0.3, FLOOR - 32), (cx, FLOOR - 24), (cx + mw * 0.3, FLOOR - 36), (cx + mw * 0.6, FLOOR - 17)], "ember1", 0)
+            v.fill([(cx - mw * 0.3, FLOOR - 17), (cx, FLOOR - 28), (cx + mw * 0.3, FLOOR - 17)], "ember2", 0)
         for j in range(3):                              # bûches dans le feu
             lx = cx - mw * 0.5 + j * mw * 0.45
             v.ell(lx - 5, FLOOR - 22, lx + 5, FLOOR - 15, (60, 30, 26), 1.5)
@@ -270,9 +274,9 @@ def etage2(seed=31, anim=False):
     side_door(v, r)
     stairs_r = random.Random(seed + 1)
     E.stairs_up(v, stairs_r, barricade=False)
-    soot_blob(v, 720, 260, 90, 140, 110, 16)          # l'escalier aussi est noirci
+    soot_blob(v, 730, 200, 60, 110, 70, 18)           # l'escalier aussi est noirci
     soot_stairs_block(v, r)
-    fires = kamado(v, r)
+    fires = kamado(v, r, flames=not anim)
     water_barrel(v, r, 600)
     brooms(v, 556)
     firewood(v, r, 210)
@@ -281,30 +285,13 @@ def etage2(seed=31, anim=False):
             ch(v, x, 112, 11)
     return v, fires
 
+KITCHEN_LIGHTS = lambda fires: [(fx, fy - 6, 110, (255, 140, 60), 1.0) for fx, fy in fires] + [
+    (120, 112, 70, (255, 170, 90), 0.55), (620, 112, 70, (255, 170, 90), 0.55),
+    (48, 280, 110, (255, 214, 160), 0.45), (740, 20, 120, (255, 190, 120), 0.55)]
+
 def light(im, fires, seed=6):
-    """Lueur du foyer (orange, forte) + lanternes + brume de fumée légère + coins sombres"""
-    s = _arr(im)
-    rgb = s[..., :3]
-    Hh, Ww = rgb.shape[:2]
-    yy, xx = np.mgrid[0:Hh, 0:Ww].astype(np.float32)
-    rgb = rgb * 0.86                                         # pièce enfumée, plus sombre
-    for (fx, fy) in fires:
-        d = np.hypot(xx - fx, (yy - fy) * 1.2)
-        rgb = _screen(rgb, (255, 120, 40), 0.42 * np.exp(-(d / 150) ** 2))
-        rgb = _screen(rgb, (255, 200, 110), 0.35 * np.exp(-(d / 40) ** 2))
-    for (lx, ly) in ((120, 112), (620, 112), (110, 200)):
-        d = np.hypot(xx - lx, (yy - ly) * 1.1)
-        rgb = _screen(rgb, (255, 160, 80), 0.28 * np.exp(-(d / 90) ** 2))
-    haze = np.clip(1 - yy / 260, 0, 1) * 0.16                 # fumée qui stagne sous le plafond
-    rgb = rgb * (1 - haze[..., None]) + np.array((0.42, 0.36, 0.42), np.float32) * haze[..., None]
-    vig = np.clip(1 - (((xx - Ww / 2) / (Ww * 0.72)) ** 2 + ((yy - Hh * 0.5) / (Hh * 0.85)) ** 2), 0, 1) ** 0.4
-    rgb = rgb * (0.66 + 0.34 * vig[..., None])
-    rng = np.random.default_rng(seed)
-    rgb += rng.uniform(-1.2, 1.2, rgb.shape).astype(np.float32) / 255
-    s[..., :3] = np.clip(rgb, 0, 1)
-    return _img(s)
-
-
+    """Shader : pièce sombre et enfumée éclairée surtout par le foyer"""
+    return shade(im, (0.44, 0.40, 0.50), KITCHEN_LIGHTS(fires), haze=((96, 84, 100), 230, 0.22), bloom=0.55, seed=seed)
 
 # ================= Étage 2, partie 1 : le palier / couloir d'entrée =================
 def fusuma(v, r, x0, x1, y0=140, y1=FLOOR - 4, scene="pin"):
@@ -420,10 +407,17 @@ def entree2(seed=41, anim=False):
         v.stroke([(sx - 5, FLOOR - 31), (sx + 5, FLOOR - 31)], 2, "rope0")
         for j in range(4):
             v.ell(sx - 8 + j * 5, FLOOR - 38, sx - 2 + j * 5, FLOOR - 31, "blk1", 1.5)
-    v.stroke([(140, FLOOR - 2), (126, FLOOR - 110)], 6, "ink"); v.stroke([(140, FLOOR - 2), (126, FLOOR - 110)], 3, "red1")
-    v.shape([(118, FLOOR - 108), (136, FLOOR - 108), (142, FLOOR - 40), (124, FLOOR - 36)], (220, 70, 60), 3)
-    for j in range(3):
-        v.stroke([(126 + j * 5, FLOOR - 106), (128 + j * 5, FLOOR - 40)], 1.2, (170, 40, 40))
+    # porte-parapluies en céramique avec deux wagasa fermés
+    for k, (tx, col, col2) in enumerate(((138, "red1", "red0"), (150, (60, 90, 140), (40, 64, 104)))):
+        v.stroke([(tx, FLOOR - 30), (tx - 4 + k * 8, FLOOR - 124)], 4.5, "ink"); v.stroke([(tx, FLOOR - 30), (tx - 4 + k * 8, FLOOR - 124)], 2.4, "wood3")
+        top = (tx - 4 + k * 8, FLOOR - 118)
+        v.shape([(top[0] - 2, top[1]), (top[0] + 2, top[1]), (tx + 7, FLOOR - 50), (tx, FLOOR - 40), (tx - 7, FLOOR - 50)], col, 2.5)
+        v.fill([(top[0] + 1, top[1] + 4), (tx + 6, FLOOR - 52), (tx + 1, FLOOR - 44)], col2, 0)
+        v.stroke([(top[0] - 1, top[1] + 10), (tx - 4, FLOOR - 52)], 1, col2)
+    v.shape([(130, FLOOR), (128, FLOOR - 34), (160, FLOOR - 34), (158, FLOOR)], (70, 110, 120), 3)
+    v.fill([(150, FLOOR - 32), (158, FLOOR - 32), (157, FLOOR - 2), (150, FLOOR - 2)], (50, 84, 96), 0)
+    for yy in (FLOOR - 26, FLOOR - 8):
+        v.curve((131, yy), (144, yy + 4), (157, yy), 1.6, (200, 220, 220))
     for k, gx in enumerate((176, 196)):
         v.shape([(gx - 8, FLOOR + 2), (gx + 8, FLOOR + 2), (gx + 8, FLOOR - 2), (gx - 8, FLOOR - 2)], "wood3", 2)
         v.stroke([(gx - 5, FLOOR + 3), (gx - 5, FLOOR + 6)], 2.5, "wood1"); v.stroke([(gx + 5, FLOOR + 3), (gx + 5, FLOOR + 6)], 2.5, "wood1")
@@ -437,24 +431,11 @@ def entree2(seed=41, anim=False):
             ch(v, x, 112, 11)
     return v
 
+ENTREE_LIGHTS = [(700, 345, 150, (255, 130, 50), 1.3), (230, 112, 70, (255, 170, 90), 0.55), (420, 112, 70, (255, 170, 90), 0.55),
+                 (60, 400, 90, (255, 190, 120), 0.4), (575, 150, 60, (255, 200, 140), 0.25)]
+
 def light_entree(im, seed=7):
-    s = _arr(im)
-    rgb = s[..., :3]
-    Hh, Ww = rgb.shape[:2]
-    yy, xx = np.mgrid[0:Hh, 0:Ww].astype(np.float32)
-    d = np.hypot(xx - 700, (yy - 340) * 1.2)
-    rgb = _screen(rgb, (255, 120, 40), 0.40 * np.exp(-(d / 170) ** 2))
-    for (lx, ly) in ((230, 112), (420, 112), (60, 380)):
-        d = np.hypot(xx - lx, (yy - ly) * 1.1)
-        rgb = _screen(rgb, (255, 160, 80), 0.3 * np.exp(-(d / 90) ** 2))
-    haze = np.clip(1 - yy / 240, 0, 1) * np.clip((xx - 400) / 400, 0, 1) * 0.18
-    rgb = rgb * (1 - haze[..., None]) + np.array((0.42, 0.36, 0.42), np.float32) * haze[..., None]
-    vig = np.clip(1 - (((xx - Ww / 2) / (Ww * 0.75)) ** 2 + ((yy - Hh * 0.45) / (Hh * 0.9)) ** 2), 0, 1) ** 0.35
-    rgb = rgb * (0.72 + 0.28 * vig[..., None])
-    rng = np.random.default_rng(seed)
-    rgb += rng.uniform(-1.2, 1.2, rgb.shape).astype(np.float32) / 255
-    s[..., :3] = np.clip(rgb, 0, 1)
-    return _img(s)
+    return shade(im, (0.56, 0.51, 0.62), ENTREE_LIGHTS, haze=((96, 84, 100), 160, 0.10), bloom=0.45, seed=seed)
 
 
 if __name__ == "__main__":
