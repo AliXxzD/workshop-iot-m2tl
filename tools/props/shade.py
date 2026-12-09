@@ -16,12 +16,14 @@ def lightmap(shape, ambient, lights, flicker=None):
         L += fall[..., None] * (np.array(col, np.float32) / 255.0) * inten * k
     return L
 
-def shade(im, ambient, lights, floor=392, ceil=86, haze=None, bloom=0.5, ao=0.32, seed=1):
+def shade(im, ambient, lights, floor=392, ceil=86, haze=None, bloom=0.5, ao=0.32, seed=1, extra=None):
     s = _arr(im)
     rgb = s[..., :3]
     Hh, Ww = rgb.shape[:2]
     yy, xx = np.mgrid[0:Hh, 0:Ww].astype(np.float32)
     L = lightmap((Hh, Ww), ambient, lights)
+    if extra is not None:
+        L = L + extra
     out = rgb * L
     # occlusion ambiante : jonction mur/sol, dessous du plafond, bas de l'écran
     occ = 1 - ao * np.exp(-np.clip(floor - yy, 0, None) / 16) * (yy < floor)
@@ -50,3 +52,14 @@ def glow(r, col, a, squash=1.0):
     al = np.clip(np.exp(-d * d * 2.8) * a, 0, 1)
     rgb = np.zeros(al.shape + (3,), np.float32) + np.array(col, np.float32)
     return Image.fromarray(np.dstack([rgb, al * 255]).astype(np.uint8), "RGBA")
+
+def cone(shape, apex, target, half_w, col, inten, blur=14):
+    """Faisceau de projecteur (trapèze flou de l'apex vers la cible) -> terme de lumière HxWx3"""
+    from PIL import ImageDraw
+    Hh, Ww = shape
+    m = Image.new("L", (Ww, Hh), 0)
+    ax, ay = apex; tx, ty = target
+    ImageDraw.Draw(m).polygon([(ax - 6, ay), (ax + 6, ay), (tx + half_w, ty), (tx - half_w, ty)], fill=255)
+    ImageDraw.Draw(m).ellipse([tx - half_w * 1.1, ty - 10, tx + half_w * 1.1, ty + 12], fill=255)
+    m = np.asarray(m.filter(ImageFilter.GaussianBlur(blur))).astype(np.float32) / 255
+    return m[..., None] * np.array(col, np.float32) / 255 * inten
