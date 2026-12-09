@@ -27,7 +27,9 @@
 - **UI / styling :** LVGL 9.5 ; EEZ Studio possible pour les menus seulement
 
 ## Testing
-- Mesure des FPS dès le jour 1 (`LV_USE_PERF_MONITOR` dans `lv_conf.h`) avec fond fixe + 10 sprites
+- FPS mesurés le 2026-12-09 (sketch `kevin_walk_test`, fond 800x480 RGB565 en flash, Kevin 90x160 RGB565A8, sprites qui se chevauchent) : 1 sprite 61 FPS (plafond du test), 3 sprites 30 FPS, 10 sprites 9 FPS. Règle : au plus 2-3 grands sprites animés à la fois, éviter les chevauchements, éléments fixes dans le décor.
+- Pistes mesurées (FPS 3 / 5 / 10 sprites) : base 28/17/9 ; fond uni 34/23/12 ; fond recopié en PSRAM 32/20/10 (retenu) ; tampons 60 lignes 28/18/9 (sans effet, 80 lignes : RAM interne insuffisante) ; 2 cœurs (LV_USE_OS FreeRTOS + 2 draw units) 26/15/7 (plus lent, écarté) ; Kevin 120 px + fond PSRAM 49/28/14 ; Kevin 140 px + fond PSRAM 36/21/11. Retenu (décision équipe) : Kevin 140 px (79x140) + fond en PSRAM. Objectif : 30 FPS avec 3 personnages animés.
+- Détection des gestes : `firmware/gestures/gestures.h`, tests sur Mac `clang++ -std=c++17 -Wall -Wextra -Werror tests/gestures_test.cpp -o build/gestures_test && ./build/gestures_test`. Tous les détecteurs ignorent un échantillon daté avant le précédent ; le jeu passe son propre millis() à la réception ; seuil micro plafonné à 3500 (`tooNoisy` au-delà).
 - Contrôleur testé seul sur le port série avant intégration
 
 ## Security
