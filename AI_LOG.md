@@ -45,3 +45,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-09 · Maps HD : correction de l'éclairage (couchant)
 `tools/props/lighting.py`, `mountains.py`, `nature.py`, `sakura.py`, `world.py`, `scenes.py`, `assets/source/props/*_hd.png` · contenu généré à l'aide de l'IA (Claude). Tout le décor est maintenant éclairé depuis le soleil (x=596) : faces des montagnes et des arbres tournées vers lui, props retournés quand ils sont à sa gauche, nuages et sakura éclairés côté soleil, ombres portées au sol, lueur des tōrō, eau qui reflète le couchant avec traînée de reflet, étalonnage chaud/froid global continu entre les écrans liés.
+
+### 2026-12-09 · Étage 2 HD (le ramoneur) : cuisine du temple et grande cheminée
+`tools/props/cheminee.py`, `scenes.py`, `world.py`, `assets/source/props/cuisine_cheminee_hd.png`, `floor2_scene_hd.png` · contenu généré à l'aide de l'IA (Claude). Décor de l'étage 2 d'après les gardiens de Pako : cuisine en bois et enduit, toit de tuiles kawara, cheminée de briques noircie de suie avec fumée, kamado rougeoyant, échelle de bambou vers le toit, pile de bûches, seau de charbon. Sans personnage (le ramoneur est fait par l'équipe).
