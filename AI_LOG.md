@@ -48,3 +48,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-09 · Étage 2 HD (le ramoneur) : cuisine du temple et grande cheminée
 `tools/props/cheminee.py`, `scenes.py`, `world.py`, `assets/source/props/cuisine_cheminee_hd.png`, `floor2_scene_hd.png` · contenu généré à l'aide de l'IA (Claude). Décor de l'étage 2 d'après les gardiens de Pako : cuisine en bois et enduit, toit de tuiles kawara, cheminée de briques noircie de suie avec fumée, kamado rougeoyant, échelle de bambou vers le toit, pile de bûches, seau de charbon. Sans personnage (le ramoneur est fait par l'équipe).
+
+### 2026-12-09 · Entrée du temple HD (pagode à 6 étages)
+`tools/props/temple.py`, `scenes.py`, `world.py`, `assets/source/props/pagode_hd.png`, `temple_entree_hd.png` · contenu généré à l'aide de l'IA (Claude). Écran qui suit la cour : grande pagode (rez-de-chaussée + 5 étages, un par gardien), socle de pierre, escalier, portes ouvertes sur un intérieur éclairé, plaque à emblème sans texte, shimenawa, lanternes rouges, flèche dorée. Les défis commencent à l'intérieur. La cuisine à cheminée (`cheminee.py`) est gardée pour la salle du ramoneur.

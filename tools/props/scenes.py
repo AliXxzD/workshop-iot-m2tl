@@ -1,5 +1,5 @@
 # Écrans liés en cartoon HD : panorama continu + props posés au fond du chemin - contenu généré à l'aide de l'IA
-# Usage : python3 scenes.py <dossier_sortie>   -> floor1_courtyard.png, floor2_ramoneur.png, world_strip.png
+# Usage : python3 scenes.py <dossier_sortie>   -> floor1_courtyard.png, temple_entree.png, world_strip.png
 import os, sys
 from PIL import Image, ImageOps
 from ink import Ink
@@ -8,7 +8,7 @@ from lighting import cast_shadow, lantern_glow, water_light, grade
 from toro import toro
 from torii import torii
 from sakura import sakura
-from cheminee import kitchen, CH as KIT_H, U as KIT_U
+from temple import pagoda, CH as PAG_H, U as PAG_U
 
 PATH_BACK = 380   # bord arrière du chemin : base des props
 FEET = 400        # pieds de Kevin
@@ -43,9 +43,10 @@ def build():
     # étage 1
     place(strip, TORII, 130, PATH_BACK + 4, 205)
     place(strip, TORO, 360, PATH_BACK + 2, 100, glow=True)
-    # étage 2 (le ramoneur) : tōrō après le ponton, puis la cuisine du temple et sa grande cheminée
-    place(strip, TORO, SW + 236, PATH_BACK + 2, 100, glow=True)
-    place(strip, kitchen().hd(), SW + 560, PATH_BACK + 6, round(KIT_H / KIT_U))
+    # entrée du temple (après la cour) : grande pagode à 6 étages, Kevin entre par les portes ouvertes
+    place(strip, pagoda().hd(), SW + 470, PATH_BACK + 6, round(PAG_H / PAG_U * 0.9))
+    place(strip, TORO, SW + 196, PATH_BACK + 2, 100, glow=True)
+    place(strip, TORO, SW + 750, PATH_BACK + 2, 100, glow=True)
     # cerisier de l'étage 1 au premier plan
     layer = Ink(SW, SH, 305); sakura(layer, 305)
     strip.alpha_composite(layer.hd(), (0, 0))
