@@ -540,3 +540,136 @@ def banana_hand(cv, x, y, s=1.0):
         cv.line([(bx - 1.5 * s, y + 8 * s), (bx - 0.5 * s, y + 14 * s)], "ban2", 1)
         cv.ell(bx - 0.6 * s, y + 16.5 * s, bx + 1.6 * s, y + 18.5 * s, "wood0")
     cv.rect(x - 2 * s, y - 6 * s, x + 2 * s, y + 2 * s, "moss1", "out")
+
+# ---------- props d'Asie de l'Est (inspirés du pack de référence, redessinés en cartoon vue de face) ----------
+
+def curved_roof(cv, cx, y, hw, h, col="tile1", trim="gold1"):
+    """Toit à bords relevés (pagode) : y = faîte, hw = demi-largeur à l'égout"""
+    pts = [(cx - hw - 6, y + h - 6), (cx - hw + 2, y + h - 1), (cx - hw * 0.55, y + h * 0.55), (cx - hw * 0.25, y + 2),
+           (cx + hw * 0.25, y + 2), (cx + hw * 0.55, y + h * 0.55), (cx + hw - 2, y + h - 1), (cx + hw + 6, y + h - 6),
+           (cx + hw + 2, y + h + 2), (cx - hw - 2, y + h + 2)]
+    cv.poly(pts, col, "out")
+    for k in range(-4, 5):
+        x = cx + k * hw / 5
+        cv.line([(cx + k * hw * 0.05, y + 4), (x, y + h - 1)], "tile0", 1)
+    cv.line([(cx - hw - 2, y + h + 0.5), (cx + hw + 2, y + h + 0.5)], trim, 1)
+    cv.rect(cx - hw * 0.28, y - 1, cx + hw * 0.28, y + 3, "tile0", "out")
+    for s in (-1, 1):
+        cv.ell(cx + s * (hw + 5) - 1.6, y + h - 8.5, cx + s * (hw + 5) + 1.6, y + h - 5.5, trim, "out")
+
+def stone_lantern(cv, x, base, s=1.0, lit=True):
+    """Tōrō de pierre : socle, fût, cage à lumière, chapeau, bouton"""
+    c = lambda a, b, d, e, col: cv.rect(x + a * s, base - b * s, x + d * s, base - e * s, col, "out")
+    c(-9, 4, 9, 0, "stone1"); c(-6, 8, 6, 4, "stone2")
+    c(-3, 22, 3, 8, "stone2"); cv.rect(x - 2 * s, base - 21 * s, x - 1 * s, base - 9 * s, "stone3")
+    c(-8, 25, 8, 22, "stone1")
+    c(-6, 34, 6, 25, "stone2")
+    cv.rect(x - 3 * s, base - 32 * s, x + 3 * s, base - 27 * s, "glow1" if lit else "dark1", "out")
+    cv.poly([(x - 12 * s, base - 34 * s), (x - 4 * s, base - 40 * s), (x + 4 * s, base - 40 * s), (x + 12 * s, base - 34 * s), (x + 13 * s, base - 36 * s)], "stone2", "out")
+    cv.poly([(x - 12 * s, base - 34 * s), (x + 12 * s, base - 34 * s), (x + 4 * s, base - 40 * s)], "stone1")
+    cv.ell(x - 2.5 * s, base - 45 * s, x + 2.5 * s, base - 39 * s, "stone2", "out")
+    cv.ell(x - 1.5 * s, base - 47 * s, x + 1.5 * s, base - 44 * s, "stone3", "out")
+
+def komainu(cv, x, base, s=1.0, flip=1):
+    """Lion-gardien de pierre assis, vu de profil (flip = -1 : regarde à gauche)"""
+    f = lambda px, py: (x + flip * px * s, base - py * s)
+    cv.rect(x - 15 * s, base - 6 * s, x + 15 * s, base, "stone1", "out")
+    cv.rect(x - 13 * s, base - 9 * s, x + 13 * s, base - 6 * s, "stone2", "out")
+    # queue en flamme dressée
+    cv.poly([f(-9, 14), f(-15, 22), f(-12, 27), f(-16, 34), f(-10, 33), f(-11, 40), f(-5, 30), f(-5, 18)], "stone2", "out")
+    # corps assis : arrière-train arrondi + poitrail
+    cv.poly([f(-11, 9), f(-12, 18), f(-8, 26), f(0, 30), f(8, 34), f(12, 30), f(11, 9)], "stone2", "out")
+    cv.ell(*sorted_box(f(-12, 24), f(2, 9)), "stone2", "out")
+    cv.ell(*sorted_box(f(-10, 21), f(-1, 12)), "stone3")
+    # patte avant droite + boule
+    cv.poly([f(5, 24), f(10, 24), f(10, 9), f(5, 9)], "stone3", "out")
+    cv.poly([f(10, 11), f(14, 11), f(14, 9), f(10, 9)], "stone3", "out")
+    # crinière (boucles) derrière la tête
+    for px, py in ((-1, 44), (-3, 38), (-1, 32), (3, 29), (3, 48), (8, 50)):
+        cx, cy = f(px, py)
+        cv.ell(cx - 4 * s, cy - 4 * s, cx + 4 * s, cy + 4 * s, "stone1", "out")
+    # tête et museau
+    hx, hy = f(8, 40)
+    cv.ell(hx - 8 * s, hy - 8 * s, hx + 8 * s, hy + 8 * s, "stone2", "out")
+    cv.poly([f(10, 44), f(18, 42), f(19, 36), f(16, 33), f(10, 33)], "stone2", "out")
+    cv.poly([f(12, 36), f(18, 36), f(16, 33), f(12, 33)], "rock1", "out")
+    ex, ey = f(11, 42)
+    cv.ell(ex - 2 * s, ey - 2 * s, ex + 2 * s, ey + 2 * s, "white", "out")
+    cv.ell(ex - 0.7 * s, ey - 0.7 * s, ex + 0.7 * s, ey + 0.7 * s, "out")
+    cv.poly([f(9, 46), f(12, 50), f(13, 45)], "stone2", "out")
+    cv.ell(*sorted_box(f(18, 43), f(20, 40)), "rock0", "out")
+
+def sorted_box(a, b):
+    return min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])
+
+def taiko(cv, x, base, s=1.0):
+    """Grand tambour taiko sur son support laqué rouge, face tournée vers nous"""
+    cv.rect(x - 16 * s, base - 4 * s, x + 16 * s, base, "red0", "out")
+    for px in (-14, 10):
+        cv.rect(x + px * s, base - 30 * s, x + (px + 4) * s, base - 3 * s, "red1", "out")
+    cv.rect(x - 16 * s, base - 33 * s, x + 16 * s, base - 29 * s, "red1", "out")
+    cy = base - 20 * s
+    cv.ell(x - 13 * s, cy - 13 * s, x + 13 * s, cy + 13 * s, "red1", "out")
+    for a in range(0, 360, 30):
+        r = math.radians(a)
+        px, py = x + math.cos(r) * 11.5 * s, cy + math.sin(r) * 11.5 * s
+        cv.ell(px - 1 * s, py - 1 * s, px + 1 * s, py + 1 * s, "gold1")
+    cv.ell(x - 10 * s, cy - 10 * s, x + 10 * s, cy + 10 * s, "paper1", "out")
+    # mitsu-tomoe (3 virgules)
+    for k in range(3):
+        r = math.radians(90 + k * 120)
+        px, py = x + math.cos(r) * 4 * s, cy + math.sin(r) * 4 * s
+        cv.ell(px - 2.6 * s, py - 2.6 * s, px + 2.6 * s, py + 2.6 * s, "red1", "out")
+    cv.line([(x + 14 * s, base - 30 * s), (x + 20 * s, base - 40 * s)], "wood1", 1.5)
+    cv.ell(x + 19 * s, base - 42 * s, x + 22 * s, base - 39 * s, "paper1", "out")
+
+def hokora(cv, x, base, s=1.0):
+    """Petit sanctuaire : socle de pierre, poteaux rouges, intérieur doré, toit à bords relevés"""
+    cv.rect(x - 14 * s, base - 5 * s, x + 14 * s, base, "stone1", "out")
+    cv.rect(x - 11 * s, base - 8 * s, x + 11 * s, base - 5 * s, "stone2", "out")
+    cv.rect(x - 9 * s, base - 26 * s, x + 9 * s, base - 8 * s, "dark1", "out")
+    cv.rect(x - 5 * s, base - 22 * s, x + 5 * s, base - 9 * s, "gold0", "out")
+    cv.ell(x - 3 * s, base - 19 * s, x + 3 * s, base - 13 * s, "gold1", "out")
+    for px in (-10, 7):
+        cv.rect(x + px * s, base - 26 * s, x + (px + 3) * s, base - 8 * s, "red1", "out")
+    cv.rect(x - 11 * s, base - 28 * s, x + 11 * s, base - 25 * s, "red1", "out")
+    curved_roof(cv, x, base - 40 * s, 13 * s, 12 * s)
+    cv.ell(x - 1.5 * s, base - 44 * s, x + 1.5 * s, base - 39 * s, "gold1", "out")
+
+def pavilion(cv, cx, base, s=1.0):
+    """Pavillon à double toit (fond de décor) sur terrasse de pierre"""
+    w = 34 * s
+    for k in range(3):
+        cv.rect(cx - w - 6 * s + k * 3 * s, base - (k + 1) * 3 * s, cx + w + 6 * s - k * 3 * s, base - k * 3 * s, "stone2", "out")
+    y0 = base - 9 * s
+    cv.rect(cx - w + 4 * s, y0 - 30 * s, cx + w - 4 * s, y0, "dark1", "out")
+    for px in (-w + 2 * s, -w / 3, w / 3 - 4 * s, w - 6 * s):
+        cv.rect(cx + px, y0 - 32 * s, cx + px + 4 * s, y0, "red1", "out")
+    cv.rect(cx - w, y0 - 34 * s, cx + w, y0 - 31 * s, "red1", "out")
+    for k in range(3):
+        px0 = cx - w + 7 * s + k * (2 * w - 10 * s) / 3
+        cv.rect(px0, y0 - 27 * s, px0 + (2 * w - 22 * s) / 3, y0 - 9 * s, "paper2", "out")
+        cv.rect(px0 + (2 * w - 22 * s) / 6 - 0.5, y0 - 27 * s, px0 + (2 * w - 22 * s) / 6 + 0.5, y0 - 9 * s, "wood1")
+        cv.rect(px0, y0 - 18.5 * s, px0 + (2 * w - 22 * s) / 3, y0 - 17.5 * s, "wood1")
+    cv.rect(cx - w + 6 * s, y0 - 8 * s, cx + w - 6 * s, y0 - 6 * s, "red1", "out")
+    curved_roof(cv, cx, y0 - 48 * s, w + 6 * s, 14 * s)
+    cv.rect(cx - w * 0.5, y0 - 58 * s, cx + w * 0.5, y0 - 47 * s, "red1", "out")
+    curved_roof(cv, cx, y0 - 72 * s, w * 0.6, 14 * s)
+    cv.rect(cx - 1 * s, y0 - 82 * s, cx + 1 * s, y0 - 72 * s, "gold1", "out")
+    cv.ell(cx - 2.5 * s, y0 - 78 * s, cx + 2.5 * s, y0 - 73 * s, "gold1", "out")
+
+def shimenawa_torii(cv, x, base, w, h):
+    """Torii rouge avec corde sacrée (shimenawa) et papiers shide"""
+    for px in (x + 4, x + w - 10):
+        cv.rect(px, base - h, px + 6, base, "red1", "out")
+        cv.rect(px - 1, base - 6, px + 7, base, "dark1", "out")
+    cv.rect(x - 2, base - h + 10, x + w + 2, base - h + 14, "red1", "out")
+    cv.rect(x + w / 2 - 3, base - h + 2, x + w / 2 + 3, base - h + 10, "red1", "out")
+    cv.poly([(x - 10, base - h - 2), (x - 6, base - h + 3), (x + w + 6, base - h + 3), (x + w + 10, base - h - 2), (x + w + 8, base - h - 5), (x - 8, base - h - 5)], "dark1", "out")
+    cv.rect(x - 6, base - h + 2, x + w + 6, base - h + 4, "red1", "out")
+    pts = [(x + 6 + (w - 12) * t / 16, base - h + 20 + 5 * math.sin(math.pi * t / 16)) for t in range(17)]
+    cv.line(pts, "paper0", 2.2)
+    cv.line(pts, "wood3", 1)
+    for i in (3, 8, 13):
+        px, py = pts[i]
+        cv.poly([(px - 3, py + 1), (px + 3, py + 1), (px + 4.5, py + 7), (px - 0.5, py + 7), (px + 1.5, py + 13), (px - 4, py + 13)], "white", "out")

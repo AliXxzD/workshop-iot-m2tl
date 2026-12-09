@@ -64,7 +64,7 @@ class Canvas:
     def ell(s, x0, y0, x1, y1, c, outline=None):
         s.d.ellipse([x0 * K, y0 * K, (x1 + 1) * K - 1, (y1 + 1) * K - 1], fill=s.col(c), **s._o(outline))
     def line(s, pts, c, w=1):
-        s.d.line([(x * K + K // 2, y * K + K // 2) for x, y in pts], fill=s.col(c), width=max(K, w * K), joint="curve")
+        s.d.line([(x * K + K // 2, y * K + K // 2) for x, y in pts], fill=s.col(c), width=int(max(K, w * K)), joint="curve")
     def dither_band(s, y0, y1, ca, cb, x0=0, x1=W - 1):
         pass  # pas de tramage en cartoon : transitions franches entre aplats
     def shade(s, x0, y0, x1, y1, c, alpha):
@@ -512,6 +512,7 @@ def floor2(cv):
     # parois du gouffre au loin (plus sombres)
     dp.chasm_cliff(cv, [(80, 240), (86, 120), (110, 110), (134, 122), (150, 240)], 62)
     dp.chasm_cliff(cv, [(250, 240), (262, 126), (290, 112), (316, 118), (322, 240)], 63)
+    dp.pavilion(cv, 291, 114, 0.42)
     dp.waterfall2(cv, 120, 124, 226, 8, 4)
     dp.waterfall2(cv, 280, 118, 226, 10, 5)
     # rivière au fond du gouffre + brume
@@ -532,7 +533,7 @@ def floor2(cv):
     # sanctuaire de sortie sur la corniche
     dp.shrine_gate(cv, 344, 120, 46, 54)
     exit_door(cv, 356, 120, 22, 40)
-    lantern(cv, 334, 108)
+    dp.stone_lantern(cv, 334, 120, 0.8)
     # pont suspendu (zone d'équilibre) : tablier plat, mains courantes en corde qui pendent
     posts = (92, 310)
     for px in posts:
@@ -561,6 +562,7 @@ def floor2(cv):
     # premier plan
     dp.banana_hand(cv, 52, 176, 0.8)
     lantern(cv, 86, 160, True); lantern(cv, 316, 160, True)
+    dp.komainu(cv, 368, 200, 1.0, -1)
     dp.fern(cv, 6, 240, 1.1); dp.fern(cv, 360, 240, 1.0, -1)
     LEVEL["spawn"] = dict(zip(("x", "y"), _sc(14, 200)))
     LEVEL["guardian"] = dict(zip(("x0", "x1", "y"), _sc(150, 260, 200)))
@@ -609,7 +611,8 @@ def floor3(cv):
     dp.barrel_side(cv, 300, 200, 22, 28)
     dp.barrel_side(cv, 326, 200, 22, 28)
     dp.sack(cv, 360, 200, 1.1); dp.sack(cv, 378, 200, 0.9)
-    dp.sake_jar_big(cv, 128, 200, 0.7)
+    dp.hokora(cv, 140, 200, 1.0)
+    dp.banana_hand(cv, 140, 186, 0.45)
     dp.sack(cv, 112, 200, 0.8)
     plank_floor(cv, GROUND, H - 1)
     cv.shade(0, GROUND, W - 1, H - 1, "wood0", 0.15)
@@ -637,6 +640,7 @@ def floor4(cv):
     cv.rect(150, 160, 250, 166, "gold0", "out")
     dp.statue_goon(cv, 200, 144, 1.0)
     dp.incense(cv, 160, 144); dp.incense(cv, 240, 144)
+    dp.komainu(cv, 132, 200, 0.85, 1); dp.komainu(cv, 268, 200, 0.85, -1)
     # piliers rouges
     for x in (106, 284):
         dp.red_pillar(cv, x, 34, 200, 12)
@@ -694,6 +698,7 @@ def floor5(cv):
     _ladder(cv, 248, 110, 200)
     for i in range(3):
         dp.barrel_side(cv, 300 + i * 30, 200, 24, 30, True)
+    dp.hokora(cv, 278, 200, 0.9)
     # lanternes, toiles d'araignée, flaques
     lantern(cv, 64, 52, True); lantern(cv, 200, 48, True); lantern(cv, 336, 52, True)
     dp.cobweb(cv, 2, 26, 18); dp.cobweb(cv, 398, 26, 18, -1); dp.cobweb(cv, 150, 40, 10)
@@ -741,6 +746,7 @@ def floor6(cv):
     for x in (100, 290):
         dp.banner_pole(cv, x, 200, 62, "red1")
     dp.hanging_lantern_string(cv, 102, 140, 176, 136, 2, 8)
+    dp.taiko(cv, 132, 200, 1.1)
     dp.hanging_lantern_string(cv, 224, 136, 292, 140, 2, 8)
     LEVEL["spawn"] = dict(zip(("x", "y"), _sc(60, 200)))
     LEVEL["guardian"] = dict(zip(("x0", "x1", "y"), _sc(150, 330, 200)))

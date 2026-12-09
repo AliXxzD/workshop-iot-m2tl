@@ -33,6 +33,13 @@ Les étages 2 à 6 sont au même niveau de détail (zones en px écran, toutes d
 - **Étage 5, cave à saké** : voûtes de pierre, tonneaux empilés, grande cuve, toiles d'araignée, flaques. Étagère à tonneaux (y=296), échelle (x 496-520) vers la passerelle et la sortie (y=220). Gardien x 240-480.
 - **Étage 6, toit du Maître (boss)** : arène sur le faîte au-dessus d'une mer de nuages, grand soleil, gong, bannières. Deux toits de pavillons en hauteur (y=292) pour esquiver, pas de sortie. Boss x 300-660.
 
+## Props d'Asie de l'Est
+
+Inspirés d'un pack de référence (isométrique, pixel art) mais **redessinés** en cartoon vue de face, à l'échelle de Kevin. Code dans `tools/maps/detail_props.py`, sprites générés par `tools/maps/props_sheet.py` dans `assets/maps/props/` (PNG transparents + C RGB565A8, planche `props_sheet.png`) :
+
+- `prop_stone_lantern` (tōrō de pierre), `prop_komainu_left/right` (lions-gardiens), `prop_taiko` (tambour sur support), `prop_hokora` (petit sanctuaire), `prop_torii_shimenawa` (torii à corde sacrée), `prop_pavilion` (pavillon à double toit).
+- Déjà peints dans les fonds : pavillon au loin, lion et tōrō (étage 2), sanctuaire aux bananes (étage 3), lions de part et d'autre de l'autel (étage 4), sanctuaire (étage 5), taiko (étage 6). Les sprites séparés servent à en rajouter en jeu ou dans d'autres écrans.
+
 ## Calques
 
 1. **Fond fixe** : 1 image 800x480 par étage (`assets/maps/bin/*.bin`). Jamais redessiné, sauf zones invalidées par les sprites.
@@ -67,7 +74,7 @@ Kevin = les sprites cartoon de l'équipe (`assets/sprites/kevin/` et portraits),
 ## Mémoire
 
 - Dessin vectoriel en 1600x960 réduit à 800x480 (bords lissés), aplats sans dégradé : pas de banding en RGB565.
-- RGB565 brut : 768 000 o par fond. En LZ4 : **29 à 86 Ko** par fond (les étages détaillés sont plus lourds), **~395 Ko pour les 8**.
+- RGB565 brut : 768 000 o par fond. En LZ4 : **29 à 86 Ko** par fond (les étages détaillés sont plus lourds), **~405 Ko pour les 8**.
 - En jeu : 1 seul fond décodé à la fois en PSRAM (768 Ko), libéré au changement d'étage (`lv_image_cache_drop`).
 - Vu la taille, les `.bin` peuvent aller sur la partition FATFS ou directement en tableaux C dans le firmware.
 
