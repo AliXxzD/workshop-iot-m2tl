@@ -9,9 +9,11 @@
 - Stack alignée sur le TP 2 du cours ; style cartoon retenu (pixel art écarté)
 - Kevin : fiche face v2, profil, profil neutre, 3 portraits (neutre par défaut, énervé en épreuve, bourré après le saké)
 - Marche neutre et marche ivre, 8 frames x 2 sens (`assets/sprites/kevin/walk*/`), par vidéo Seedance 2.0 (Higgsfield MCP, `opencode.json`) ; chaîne outillée dans `tools/`
+- Saut : 4 poses x 2 sens (`assets/sprites/kevin/jump/`), pose en l'air de face gardée volontairement
+- Corde et échelle générées de dos (vidéos dans le scratchpad, non commitées) : bon mouvement, mais corde/échelle dessinées en vert foncé + contour noir, impossibles à détourer
 
 ## Next action (do this first)
-Saut, puis corde, puis échelle : `tools/make_green_start.py` sur `kevin_side_neutral.png`, vidéo Seedance 2.0 fast 9:16 480p (4 crédits), `tools/extract_loop.py`. Échelle et corde vues de dos, accessoire en vert pur. Le saut n'est pas une boucle : choisir accroupi / envol / réception à la main.
+Attendre la décision : corde gardée dans le sprite (recadrée à la hauteur de Kevin, le jeu prolonge la corde) et échelle refaite en "mime" sans échelle (4 crédits). Puis extraire avec `tools/extract_loop.py`.
 
 ## Open questions / blockers
 - Mini-jeux : 6 questions en suspens (pis de vache, protéine, clous, mouton, artificier, idées "Claude" encore en lice ?)
