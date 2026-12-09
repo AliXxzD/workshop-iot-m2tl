@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "higgsfield": {
+        "type": "remote",
+        "url": "https://mcp.higgsfield.ai/mcp"
+      }
+    }
+  }
+}
