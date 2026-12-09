@@ -1,6 +1,7 @@
 # Fond lointain HD cartoon : ciel du couchant, soleil, nuages, mont enneigé, chaînes en couches - contenu généré à l'aide de l'IA
 import math, random
 from ink import Ink, P
+from mountains import massif, faceted
 
 P.update(
     sky0=(48, 26, 84), sky1=(72, 36, 112), sky2=(110, 50, 140), sky3=(160, 64, 150),
@@ -105,7 +106,7 @@ def pines(v, base_pts, col, outline=4, seed=3):
                (x + w * 0.45, y - h * 0.75), (x + w * 0.25, y - h * 0.75), (x + w * 0.75, y - h * 0.4), (x + w * 0.5, y - h * 0.4), (x + w, y)]
         v.shape(tri, col, outline, 0)
 
-def backdrop(seed=11, sun_xy=(610, 232), sun_r=70):
+def backdrop(seed=11, sun_xy=(176, 214), sun_r=62):
     W, H = 800, 480
     v = Ink(W, H, seed)
     r = random.Random(seed)
@@ -128,22 +129,23 @@ def backdrop(seed=11, sun_xy=(610, 232), sun_r=70):
         hw = math.sqrt(max(0, sun_r ** 2 - (yy - sy) ** 2)) - 2
         v.fill([(sx - hw, yy), (sx + hw, yy), (sx + hw, yy + 3 + k * 1.4), (sx - hw, yy + 3 + k * 1.4)], "sky5", 0)
     # nuages
-    cloud(v, 40, 120, 170, 44, seed + 21)
-    cloud(v, 560, 98, 200, 50, seed + 22)
-    cloud(v, 330, 168, 110, 30, seed + 23)
+    cloud(v, 300, 96, 170, 42, seed + 21)
+    cloud(v, 590, 120, 190, 46, seed + 22)
+    cloud(v, 30, 112, 100, 28, seed + 23)
     cloud(v, sx - 30, sy + 22, 140, 30, seed + 24)
-    # chaîne lointaine (brume)
-    mountain_range(v, 360, [(40, 262), (130, 236), (230, 268), (320, 244), (640, 250), (730, 226)], "far1", "far0", 4, seed + 31, ridge=False)
-    v.overlay([(0, 300), (800, 300), (800, 480), (0, 480)], (198, 140, 184, 70))
-    # mont enneigé
-    fuji(v, 430, 400, 250, 300)
-    # brume plate entre les plans
-    for i in range(14):
-        cx = i * 62 + r.uniform(-10, 10)
-        v.overlay_ell(cx - 50, 326, cx + 50, 356, (226, 160, 196, 110))
-    # chaîne moyenne enneigée
-    mountain_range(v, 420, [(-20, 300), (90, 266), (180, 318), (290, 346), (560, 352), (650, 316), (730, 272), (820, 300)], "mid1", "mid0", 5, seed + 41, snow="snow1")
-    pines(v, [(30, 388), (60, 384), (150, 394), (630, 392), (668, 380), (700, 386), (760, 392)], "mid0", 4, seed)
+    # plan 4 : crêtes lointaines, facettes teintées par la brume
+    faceted(v, [(-10, 300), (80, 248), (170, 280), (260, 236), (340, 274), (440, 250), (540, 262), (620, 230), (720, 260), (810, 244)], 380,
+            seed + 31, snowline=262, grassline=999, ow=3, levels=5, tint=(214, 150, 196, 0.55))
+    v.overlay([(0, 250), (800, 250), (800, 480), (0, 480)], (214, 150, 190, 50))
+    # plan 3 : grand massif gris enneigé (pic principal)
+    faceted(v, [(150, 440), (210, 340), (260, 280), (300, 230), (336, 246), (372, 176), (402, 196), (436, 140), (470, 172), (510, 186), (552, 232), (610, 280), (680, 350), (740, 440)], 440,
+            seed + 37, snowline=232, grassline=360, ow=5, levels=9, tint=(150, 110, 170, 0.18))
+    mist = [(0, 480), (0, 380)] + [(x, 372 + 8 * math.sin(x / 37) + 5 * math.sin(x / 13)) for x in range(0, 801, 10)] + [(800, 480)]
+    v.overlay(mist, (226, 160, 196, 55))                        # brume de vallée
+    # plan 2 : contreforts latéraux, pentes vertes
+    faceted(v, [(-20, 320), (40, 270), (96, 296), (150, 258), (210, 330), (270, 440)], 440, seed + 41, snowline=286, grassline=340, ow=5, levels=8, tint=(120, 90, 150, 0.12))
+    faceted(v, [(540, 440), (610, 330), (676, 268), (716, 290), (768, 252), (820, 296)], 440, seed + 43, snowline=284, grassline=344, ow=5, levels=8, tint=(120, 90, 150, 0.12))
+    pines(v, [(30, 392), (58, 386), (90, 394), (150, 398), (190, 404), (600, 404), (640, 396), (668, 384), (700, 390), (740, 380), (770, 392)], (46, 92, 64), 4, seed)
     # collines proches avec bosquets
     hills = [(-10, 480), (-10, 420), (90, 396), (210, 414), (330, 404), (450, 420), (560, 400), (690, 410), (810, 392), (810, 480)]
     v.shape(hills, "near1", 5, 0.6)
@@ -153,7 +155,7 @@ def backdrop(seed=11, sun_xy=(610, 232), sun_r=70):
         v.blob(x - rr * 0.25, y - rr * 0.25, rr * 0.5, rr * 0.35, "leaf2", 0, 6, 0.2)
         v.fill([(x + rr * 0.1, y + rr * 0.1), (x + rr, y), (x + rr * 0.8, y + rr * 0.6), (x, y + rr * 0.6)], "leaf0", 0)
     # oiseaux
-    for x, y, s in ((230, 150, 1), (256, 140, 0.8), (276, 158, 0.7)):
+    for x, y, s in ((500, 170, 1), (526, 160, 0.8), (546, 178, 0.7)):
         v.curve((x - 12 * s, y - 4 * s), (x - 5 * s, y - 8 * s), (x, y), 3)
         v.curve((x, y), (x + 5 * s, y - 8 * s), (x + 12 * s, y - 4 * s), 3)
     return v
