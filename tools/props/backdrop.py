@@ -2,8 +2,9 @@
 import math, random
 from ink import Ink, P
 from mountains import massif, faceted
-from nature import cumulus, stratus, conifer, broadleaf
+from nature import cumulus, stratus, conifer, broadleaf, backlit_wisp
 from ground import ground
+from sun import render_sun
 
 P.update(
     sky0=(48, 26, 84), sky1=(72, 36, 112), sky2=(110, 50, 140), sky3=(160, 64, 150),
@@ -108,7 +109,7 @@ def pines(v, base_pts, col, outline=4, seed=3):
                (x + w * 0.45, y - h * 0.75), (x + w * 0.25, y - h * 0.75), (x + w * 0.75, y - h * 0.4), (x + w * 0.5, y - h * 0.4), (x + w, y)]
         v.shape(tri, col, outline, 0)
 
-def backdrop(seed=11, sun_xy=(176, 214), sun_r=62):
+def backdrop(seed=11, sun_xy=(596, 214), sun_r=58):
     W, H = 800, 480
     v = Ink(W, H, seed)
     r = random.Random(seed)
@@ -122,20 +123,16 @@ def backdrop(seed=11, sun_xy=(176, 214), sun_r=62):
         v.ell(x - rr, y - rr, x + rr, y + rr, "cl3", 0)
     for x, y in ((120, 70), (660, 84)):                        # étoiles scintillantes
         v.stroke([(x - 7, y), (x + 7, y)], 3, "sun2"); v.stroke([(x, y - 7), (x, y + 7)], 3, "sun2")
-    # soleil : halo plat + disque rayé
+    # soleil réaliste (lueur, rayons, limbe, bloom)
     sx, sy = sun_xy
-    v.overlay_ell(sx - sun_r - 40, sy - sun_r - 40, sx + sun_r + 40, sy + sun_r + 40, (255, 200, 110, 60))
-    v.ell(sx - sun_r, sy - sun_r, sx + sun_r, sy + sun_r, "sun1", 5)
-    v.ell(sx - sun_r + 10, sy - sun_r + 10, sx + sun_r * 0.4, sy + sun_r * 0.2, "sun2", 0)
-    for k, yy in enumerate(range(int(sy + 14), int(sy + sun_r), 13)):
-        hw = math.sqrt(max(0, sun_r ** 2 - (yy - sy) ** 2)) - 2
-        v.fill([(sx - hw, yy), (sx + hw, yy), (sx + hw, yy + 3 + k * 1.4), (sx - hw, yy + 3 + k * 1.4)], "sky5", 0)
+    render_sun(v, sx, sy, sun_r, seed)
     # nuages
     cumulus(v, 400, 132, 220, 86, seed + 21)
-    cumulus(v, 680, 170, 200, 78, seed + 22)
+    cumulus(v, 700, 120, 170, 64, seed + 22)
     cumulus(v, 70, 130, 120, 46, seed + 23)
-    stratus(v, sx - 70, sx + 140, sy + 34, 8, seed + 24)
-    stratus(v, 520, 790, 236, 7, seed + 25)
+    backlit_wisp(v, sx - 120, sx + 30, sy + 22, 16, seed + 24)
+    backlit_wisp(v, sx - 20, sx + 150, sy + 40, 13, seed + 25)
+    backlit_wisp(v, sx + 50, sx + 190, sy - 22, 11, seed + 26)
     # plan 4 : crêtes lointaines, facettes teintées par la brume
     faceted(v, [(-10, 300), (80, 248), (170, 280), (260, 236), (340, 274), (440, 250), (540, 262), (620, 230), (720, 260), (810, 244)], 380,
             seed + 31, snowline=262, grassline=999, ow=3, levels=5, tint=(214, 150, 196, 0.55))

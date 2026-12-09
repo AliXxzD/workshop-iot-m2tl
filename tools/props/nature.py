@@ -121,3 +121,15 @@ def broadleaf(v, x, base, h, seed, ow=3, tint=None):
         v.ell(bx - rr * 0.55, by - rr * 0.62, bx - rr * 0.2, by - rr * 0.3, T(LEAF[3]), 0)
     for bx, by, rr in clumps[:5]:                    # trous / feuilles au trait
         v.curve((bx - rr * 0.3, by + rr * 0.3), (bx, by + rr * 0.5), (bx + rr * 0.3, by + rr * 0.3), 2, T(LEAF[0]))
+
+
+def backlit_wisp(v, x0, x1, y, th, seed):
+    """Nuage fin à contre-jour devant le soleil : silhouette violette, bord supérieur doré"""
+    r = random.Random(seed)
+    n = max(5, int((x1 - x0) / 14))
+    top = [(x0 + (x1 - x0) * i / n, y - th * (0.3 + 0.7 * math.sin(math.pi * i / n)) * r.uniform(0.6, 1.1)) for i in range(n + 1)]
+    bot = [(x0 + (x1 - x0) * i / n + r.uniform(-3, 3), y + th * 0.25 * math.sin(math.pi * i / n)) for i in range(n, -1, -1)]
+    v.shape(top + bot, (170, 84, 132), 2, 0)
+    v.fill([(p[0], p[1] + th * 0.35) for p in top[1:-1]] + [(x1 - 6, y), (x0 + 6, y)], (196, 104, 140), 0)
+    v.stroke(top[1:-1], 3, (255, 206, 140))
+    v.stroke([(p[0], p[1] - 1) for p in top[2:-2]], 1.5, (255, 244, 210))
