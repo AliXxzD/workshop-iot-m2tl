@@ -57,3 +57,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-09 · Entrée du temple : escalier intérieur réaliste
 `tools/props/temple.py` (interior) · contenu généré à l'aide de l'IA (Claude). Salle vue par le portail en perspective centrale : parquet, murs lambrissés, plafond à caissons, piliers sur deux rangées, lanternes, grand escalier de bois (9 marches, contremarches/girons, nez éclairés, tapis rouge à barres dorées, rampes à balustres) qui monte vers la lumière de l'étage 1. Anneaux de portes corrigés.
+
+### 2026-12-09 · Cour (étage 1) : ambiance et petites animations
+`tools/props/ambiance.py`, `tools/props/anim.py`, `scenes.py`, `lighting.py`, `assets/maps/anim/floor1/*`, `assets/source/props/{komodaru,komainu,ema}_hd.png` · contenu généré à l'aide de l'IA (Claude). Ajout de tonneaux de saké en offrande et d'un lion-gardien de pierre (présentoir d'ema dessiné, pas encore placé). Animations en boucle de 4 s à 12 i/s : deux koï sous le ponton (masqués hors de l'eau), lucioles, flamme du tōrō qui vacille, corbeau sur le torii (repos, tête tournée, croasse, cligne), pétales de sakura qui tombent. Fond sans éléments animés + planches de sprites + `floor1_anim.json` (positions et trajectoires pour le moteur).

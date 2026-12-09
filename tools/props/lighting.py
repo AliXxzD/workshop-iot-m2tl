@@ -73,6 +73,7 @@ def lantern_glow(strip, sprite, ox, oy, radius=26):
     sub = _screen(sub, (255, 180, 100), 0.3 * np.exp(-dg ** 2) * (yy > gy - 6))
     s[y0:y1, x0:x1, :3] = sub
     strip.paste(_img(s))
+    return fx, fy
 
 WATER = [(34, 56, 128), (52, 92, 172), (96, 150, 214), (170, 214, 246), (236, 248, 255)]
 
