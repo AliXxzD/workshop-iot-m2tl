@@ -202,8 +202,9 @@ static TrialStatus updateNails(uint32_t now) {
 const Trial NAILS_TRIAL = {
   .name = "nails",
   .background = "nails",
-  .instructions = narration("Coup sec avec la banane quand le curseur est dans le vert.\n"
-                            "3 coups par clou ! (clavier : Espace)"),
+  .goal = "Enfonce 3 clous en 28 secondes.\nIl faut 3 coups par clou.",
+  .gesture = "Un coup sec avec la banane quand le curseur rouge est dans le vert.",
+  .warning = "Un coup raté coûte 2 secondes.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(CARPENTER, "Trop mou, petit. Reviens quand tu seras dur."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,

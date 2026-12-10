@@ -185,7 +185,9 @@ static TrialStatus update(uint32_t now) {
 const Trial CHAMPAGNE_TRIAL = {
   .name = "champagne",
   .background = "champagne",
-  .instructions = narration("Secoue la banane de haut en bas...\npuis incline-la pour faire sauter le bouchon !"),
+  .goal = "Fais sauter le bouchon du champagne.",
+  .gesture = "Secoue la banane de haut en bas, 10 fois.\nPuis incline-la.",
+  .warning = "Plus rien à craindre : pas de chrono, tu es le Goon King !",
   .failure = narration("Le bouchon est resté coincé."),
   .durationMs = 0,
   .timeoutWins = false,

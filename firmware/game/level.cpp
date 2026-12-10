@@ -1,45 +1,48 @@
 #include "level.h"
 
 #include <Arduino.h>
+#include "guide.h"
 #include "hud.h"
 #include "level_runner.h"
 #include "ui.h"
 
 static const int SHOCKS_PER_LIFE = 2;
-static const uint32_t HINT_MS = 3000;
 
 static const Level *level;
-static bool started;          // premier updateLevel() passé
-static uint32_t startTime;
+static bool isPlaying;        // la fiche « Comment jouer » est passée
 static int shocks;            // depuis le début du niveau
 
+static lv_obj_t *banner;      // visage et cœurs, cachés par la fiche
 static lv_obj_t *hearts;
-static lv_obj_t *hintBox;
-
-static void createHint(lv_obj_t *parent) {
-  hintBox = createPanel(parent, 200, 8, 588, 36);
-  createLabel(hintBox, level->hint, FONT_TEXT, COLOR_BLACK);
-}
+static lv_obj_t *guide;
 
 void showLevel(lv_obj_t *parent, const Level &newLevel, int lives, bool isDrunk) {
   level = &newLevel;
-  started = false;
+  isPlaying = false;
   shocks = 0;
 
   lv_obj_t *scene = createLayer(parent);
-  createAvatars(parent, nullptr, isDrunk);
-  hearts = createHearts(parent, 96, 10, lives);
-  createHint(parent);
+  banner = createLayer(parent);
+  createAvatars(banner, nullptr, isDrunk);
+  hearts = createHearts(banner, 96, 10, lives);
+  setVisible(banner, false);
   createMessage(parent);
+  guide = createLayer(parent);
   level->show(scene);
+  showGuide(guide, level->goal, level->gesture, level->warning);
 }
 
-void feedLevel(const gestures::ControllerSample &sample, uint32_t now) { level->feed(sample, now); }
+bool isLevelPlaying() { return isPlaying; }
 
-static void start(uint32_t now) {
+void feedLevel(const gestures::ControllerSample &sample, uint32_t now) {
+  if (isPlaying) level->feed(sample, now);
+}
+
+static void start() {
   Serial.printf("LEVEL %s start\n", level->name);
-  started = true;
-  startTime = now;
+  isPlaying = true;
+  lv_obj_clean(guide);
+  setVisible(banner, true);
 }
 
 // Un choc entame le dernier cœur, le suivant le vide.
@@ -52,9 +55,9 @@ static LevelEvent takeShock(int lives) {
   return losesLife ? LevelEvent::Hit : LevelEvent::None;
 }
 
-LevelEvent updateLevel(int lives, uint32_t now) {
-  if (!started) start(now);
-  if (now - startTime >= HINT_MS) setVisible(hintBox, false);
+LevelEvent updateLevel(bool startPressed, int lives, uint32_t now) {
+  if (!isPlaying && startPressed) start();
+  if (!isPlaying) return LevelEvent::None;
   updateAvatars(now);
   updateMessage(now);
 

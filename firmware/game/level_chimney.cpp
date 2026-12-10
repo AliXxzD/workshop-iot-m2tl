@@ -20,7 +20,9 @@ static void show(lv_obj_t *parent) { showShaft(parent, CHIMNEY); }
 const Level CHIMNEY_LEVEL = {
   .name = "CHIMNEY",
   .background = "chimney",
-  .hint = "Joystick : saute de chaîne en chaîne",
+  .goal = "Sors de la cheminée : environ 24 secondes d'escalade. Kevin grimpe tout seul.",
+  .gesture = "Joystick à gauche ou à droite : sauter sur une autre chaîne. Vers le haut : grimper plus vite.",
+  .warning = "« ! » annonce une brique ou de la suie.\nUne chaîne qui tremble va casser.\n2 chocs = 1 cœur perdu.",
   .show = show,
   .feed = feedShaft,
   .update = updateShaft,

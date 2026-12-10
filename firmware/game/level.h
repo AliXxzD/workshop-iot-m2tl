@@ -1,5 +1,5 @@
 // Niveau d'action joué avant un gardien. Chaque niveau remplit une structure Level dans son fichier ;
-// level.cpp gère ce qui est commun : avatar, cœurs, chocs (2 chocs = 1 cœur), consigne de départ.
+// level.cpp gère ce qui est commun : avatar, cœurs, chocs (2 chocs = 1 cœur), fiche de départ.
 #pragma once
 
 #include <lvgl.h>
@@ -10,7 +10,9 @@ enum class LevelEvent { None, Hit, Done };
 struct Level {
   const char *name;          // trace série
   const char *background;    // image de fond, dans le pack
-  const char *hint;          // consigne courte, affichée 3 s au départ
+  const char *goal;          // fiche « Comment jouer », voir guide.h
+  const char *gesture;
+  const char *warning;
 
   // Crée les objets du niveau dans un parent vide et le remet à son état de départ.
   void (*show)(lv_obj_t *parent);

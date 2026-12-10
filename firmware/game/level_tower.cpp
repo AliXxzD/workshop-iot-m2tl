@@ -20,7 +20,9 @@ static void show(lv_obj_t *parent) { showShaft(parent, TOWER); }
 const Level TOWER_LEVEL = {
   .name = "TOWER",
   .background = "tower",
-  .hint = "Joystick : saute de chaîne en chaîne",
+  .goal = "Atteins le sommet de la tour : environ 24 secondes d'escalade. Kevin grimpe tout seul.",
+  .gesture = "Joystick à gauche ou à droite : sauter sur une autre chaîne. Vers le haut : grimper plus vite.",
+  .warning = "« ! » annonce une bombe ou des bananes.\nUne chaîne qui tremble va casser.\n2 chocs = 1 cœur perdu.",
   .show = show,
   .feed = feedShaft,
   .update = updateShaft,

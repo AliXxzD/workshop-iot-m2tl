@@ -323,8 +323,8 @@ static void updateGameOver(bool startPressed) {
   }
 }
 
-static void updateLevelScreen() {
-  switch (updateLevel(lives, millis())) {
+static void updateLevelScreen(bool startPressed) {
+  switch (updateLevel(startPressed, lives, millis())) {
     case LevelEvent::Hit:  loseLife(); break;
     case LevelEvent::Done: enterGuardianRoom(); break;
     case LevelEvent::None: break;
@@ -392,7 +392,7 @@ static void updateScreen(bool startPressed) {
       updateIntro();
       break;
     case Screen::Level:
-      updateLevelScreen();
+      updateLevelScreen(startPressed);
       break;
     case Screen::Walk:
       if (hasWalkedOut()) meetGuardian();
@@ -422,10 +422,12 @@ static void updateScreen(bool startPressed) {
 
 // ---- Manette ----------------------------------------------------------------
 
-// Vrai quand le joueur a la main : ni rideau, ni consigne.
+// Vrai quand le joueur a la main : ni rideau, ni fiche « Comment jouer ».
 static bool isPlaying() {
   if (transition != Transition::None) return false;
-  return screen == Screen::Level || screen == Screen::Walk || (screen == Screen::Trial && isTrialPlaying());
+  if (screen == Screen::Level) return isLevelPlaying();
+  if (screen == Screen::Trial) return isTrialPlaying();
+  return screen == Screen::Walk;
 }
 
 // Transmet un échantillon de la manette à l'écran en cours.

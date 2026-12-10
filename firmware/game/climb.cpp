@@ -10,7 +10,7 @@
 static const char *const GUARDIAN = "small_carpenter";
 static const char *const OBJECT = "roll_log";   // planche de l'objet lancé par le gardien
 static const int OBJECT_SPEED = 140;            // pixels par seconde
-static const uint32_t THROW_INTERVAL_MS = 2600;
+static const uint32_t THROW_INTERVAL_MS = 4600;
 static const float WALK_SPEED = 0.135f;         // pixels par ms (135 px/s)
 static const float CLIMB_SPEED = 0.09f;
 static const int JUMP_HEIGHT = 45;
@@ -43,7 +43,7 @@ struct FirstObject {
   int level;
   int x;
 };
-static const FirstObject FIRST_OBJECTS[] = {{1, 480}, {2, 250}, {2, 600}};
+static const FirstObject FIRST_OBJECTS[] = {{1, 480}, {2, 600}};
 
 // ---- État --------------------------------------------------------------------
 enum class Pose { Walking, Jumping, Climbing };
@@ -290,7 +290,9 @@ static LevelEvent updateClimb(uint32_t now) {
 const Level KONG_LEVEL = {
   .name = "kong",
   .background = "climb_1",
-  .hint = "Grimpe jusqu'au charpentier ! Bouton : sauter",
+  .goal = "Grimpe tout en haut, jusqu'au charpentier. Prends ton temps : il n'y a pas de chrono.",
+  .gesture = "Joystick : marcher, et grimper aux échelles.\nBouton ou coup sec : sauter un rondin.",
+  .warning = "Le charpentier lance des rondins.\n2 chocs = 1 cœur perdu.",
   .show = showClimb,
   .feed = feedClimb,
   .update = updateClimb,

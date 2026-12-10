@@ -58,7 +58,9 @@ static void showRide(lv_obj_t *parent) { showRunner(parent, RIDE); }
 const Level SHEEP_RIDE_LEVEL = {
   .name = "ride",
   .background = "ride",
-  .hint = "Tiens bon et saute ! (bouton ou coup sec)",
+  .goal = "Tiens 22 secondes sur le dos du mouton.",
+  .gesture = "Bouton ou coup sec : sauter.\nJoystick : avancer ou reculer un peu.",
+  .warning = "Saute les clôtures, la boue et les autres moutons.\n2 chocs = 1 cœur perdu.",
   .show = showRide,
   .feed = feedRunner,
   .update = updateRunner,

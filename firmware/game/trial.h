@@ -13,7 +13,9 @@ enum class TrialStatus { Playing, Winning, Won, Lost };
 struct Trial {
   const char *name;         // trace série
   const char *background;   // image de fond, dans le pack
-  Line instructions;
+  const char *goal;         // fiche « Comment jouer », voir guide.h
+  const char *gesture;
+  const char *warning;
   Line failure;             // réplique du gardien en cas d'échec
   uint32_t durationMs;      // chrono ; 0 = sans limite
   bool timeoutWins;         // chrono à 0 : victoire au lieu d'un échec

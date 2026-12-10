@@ -291,7 +291,9 @@ static LevelEvent update(uint32_t now) {
 const Level CARPET_LEVEL = {
   .name = "CARPET",
   .background = "carpet",
-  .hint = "Vole ! Joystick ou banane : monter, descendre",
+  .goal = "Vole pendant 22 secondes sur le tapis.",
+  .gesture = "Lève ou baisse le bout de la banane : le tapis monte ou descend. Le joystick marche aussi.",
+  .warning = "Évite les vases et les chauves-souris.\n2 chocs = 1 cœur perdu.",
   .show = show,
   .feed = feed,
   .update = update,

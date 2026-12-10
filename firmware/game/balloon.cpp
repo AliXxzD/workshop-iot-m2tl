@@ -207,8 +207,9 @@ static TrialStatus updateBalloon(uint32_t now) {
 const Trial BALLOON_TRIAL = {
   .name = "BALLOON",
   .background = "clown",
-  .instructions = narration("Souffle dans la banane pour gonfler le ballon.\n"
-                            "Reste dans le vert... ne pars pas trop tôt ! (clavier : C)"),
+  .goal = "Garde le ballon dans le vert pendant 3,5 secondes en tout. Tu as 26 secondes.",
+  .gesture = "Souffle dans la banane : il gonfle.\nArrête : il dégonfle.",
+  .warning = "Trop gonflé, il éclate : 3 secondes perdues et tout à refaire.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(CLOWN, "Laisse... Avec moi, ça finit toujours par retomber."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,

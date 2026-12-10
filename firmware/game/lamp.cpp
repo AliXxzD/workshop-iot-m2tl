@@ -286,8 +286,9 @@ static TrialStatus update(uint32_t now) {
 const Trial LAMP_TRIAL = {
   .name = "LAMP",
   .background = "lamp",
-  .instructions = narration("Une vieille lampe... Frotte-la : secoue la banane de gauche à droite.\n"
-                            "Ni trop mou, ni trop fort ! (clavier : F et G)"),
+  .goal = "Frotte la lampe 60 fois en 22 secondes pour réveiller le génie.",
+  .gesture = "Secoue la banane de gauche à droite, ni trop mou, ni trop fort.",
+  .warning = "Trop fort, la lampe brûle. Si tu t'arrêtes, la jauge redescend.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(KEVIN, "J'ai frotté, frotté... et rien n'est sorti. Comme d'habitude."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,

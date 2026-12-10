@@ -7,10 +7,19 @@
 #include "ui.h"
 
 static const int JOY_DEADZONE = 800;
-static const int CHOICE_Y = 300;
-static const int CHOICE_W = 248;
-static const int CHOICE_H = 120;
+static const int CHOICE_Y = 198;
+static const int CHOICE_H = 268;
+static const int DRINK_X = 284;
+static const int DRINK_W = 310;
+static const int SOBER_X = 604;
+static const int SOBER_W = 184;
+static const int TEXT_MARGIN = 13;
 static const uint32_t COLOR_GREY = 0x8A8A8A;
+
+static const char *const DRINK_TEXT =
+    "+1 cœur, MAIS Kevin a le hoquet pendant tout le prochain étage :\n"
+    "- commandes inversées dans les niveaux\n"
+    "- gestes bloqués dans les épreuves";
 
 struct Choice {
   lv_obj_t *box;
@@ -23,12 +32,13 @@ static Choice sober;
 static bool canDrink;
 static bool isDrinkSelected;
 
-static Choice createChoice(lv_obj_t *parent, int x, const char *title, const char *detail) {
+static Choice createChoice(lv_obj_t *parent, int x, int width, const char *title, const char *detail) {
   Choice choice;
-  choice.box = createComicBox(parent, x, CHOICE_Y, CHOICE_W, CHOICE_H, COLOR_CREAM, 18);
+  choice.box = createComicBox(parent, x, CHOICE_Y, width, CHOICE_H, COLOR_CREAM, 18);
   choice.title = createLabel(choice.box, title, FONT_BOLD, COLOR_RED);
   lv_obj_align(choice.title, LV_ALIGN_TOP_MID, 0, 14);
   choice.detail = createLabel(choice.box, detail, FONT_TEXT, COLOR_BLACK);
+  lv_obj_set_width(choice.detail, width - 2 * TEXT_MARGIN);
   lv_obj_align(choice.detail, LV_ALIGN_TOP_MID, 0, 54);
   return choice;
 }
@@ -43,10 +53,9 @@ static void select(bool selectDrink) {
 void showSake(lv_obj_t *parent, int lives) {
   canDrink = lives < MAX_LIVES;
   showLine(parent, dialogue(KEVIN, "Une gorgée de saké ?"));
-  createHearts(parent, 684, 180, lives);
-  createSprite(parent, "gourd", 400, 132);
-  drink = createChoice(parent, 284, "BOIRE", canDrink ? "+1 vie, mais gare\nau hoquet !" : "Vies déjà pleines");
-  sober = createChoice(parent, 540, "RESTER SOBRE", "et marcher droit");
+  createHearts(parent, 490, 152, lives);
+  drink = createChoice(parent, DRINK_X, DRINK_W, "BOIRE", canDrink ? DRINK_TEXT : "Tes cœurs sont\ndéjà pleins.");
+  sober = createChoice(parent, SOBER_X, SOBER_W, "RESTER SOBRE", "Pas de cœur,\npas de hoquet.");
   if (!canDrink) lv_obj_set_style_text_color(drink.title, lv_color_hex(COLOR_GREY), 0);
   select(false);
 }

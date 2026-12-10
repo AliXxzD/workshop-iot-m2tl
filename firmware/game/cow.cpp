@@ -189,7 +189,9 @@ static TrialStatus updateCow(uint32_t now) {
 const Trial COW_TRIAL = {
   .name = "cow",
   .background = "cow",
-  .instructions = narration("Trais la vache ! Secoue la banane de haut en bas.\n(clavier : V et B en alternance)"),
+  .goal = "Tire 24 fois sur le pis en 28 secondes pour remplir le seau.",
+  .gesture = "Secoue la banane de haut en bas.\nChaque mouvement compte.",
+  .warning = "Ne t'arrête pas !\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,

@@ -250,7 +250,9 @@ static TrialStatus update(uint32_t now) {
 const Trial BOSS_TRIAL = {
   .name = "boss",
   .background = "boss",
-  .instructions = narration("Au joystick, place le viseur sur Maître Goon.\nCoup sec avec la banane : la fusée part !"),
+  .goal = "Vide la barre de vie de Maître Goon en 130 secondes, malgré ses 3 coups spéciaux.",
+  .gesture = "Joystick : viser.\nCoup sec quand le viseur est vert : la fusée part.",
+  .warning = "Esquive les bombes : chaque coup reçu rend de la vie à Goon.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(GOON, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,

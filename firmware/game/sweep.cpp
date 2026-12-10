@@ -218,8 +218,9 @@ static TrialStatus updateSweep(uint32_t now) {
 const Trial SWEEP_TRIAL = {
   .name = "SWEEP",
   .background = "sweep",
-  .instructions = narration("Ramone ! Secoue la banane de haut en bas, bien fort !\n"
-                            "(clavier : V et B en alternance)"),
+  .goal = "Décroche les 8 tas de suie en 28 secondes.\nIl faut 3 coups par tas.",
+  .gesture = "Secoue la banane de haut en bas, bien fort.",
+  .warning = "De la suie retombe en cours de route !\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(SWEEP, "Trois petits coups et puis s'en va ? Mon conduit mérite mieux que ça."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
