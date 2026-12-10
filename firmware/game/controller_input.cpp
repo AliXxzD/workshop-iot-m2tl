@@ -1,6 +1,7 @@
 #include "controller_input.h"
 
 #include <Arduino.h>
+#include "gourd_receiver.h"
 
 using gestures::ControllerSample;
 
@@ -22,6 +23,7 @@ static int shortcut = 0;   // raccourci de test demandé, 0 si aucun
 void initController() {
   Serial.setRxBufferSize(RX_BUFFER_BYTES);
   Serial.begin(115200);
+  initGourd();
 }
 
 static bool isBetween(int value, int low, int high) { return value >= low && value <= high; }
@@ -77,6 +79,10 @@ int takeShortcut() {
 }
 
 bool readControllerSample() {
+  if (readGourdSample(sample)) {
+    lastSampleMs = millis();
+    return true;
+  }
   while (readLine()) {
     if (parseLine()) {
       lastSampleMs = millis();
