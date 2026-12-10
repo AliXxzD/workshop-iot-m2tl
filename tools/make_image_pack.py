@@ -208,7 +208,6 @@ PROP_GROUPS = [
     (["mallet"], {"width": 150}),
     (["sweep_brush"], {"height": 180}),
     (["soot"], {"width": 90}),
-    (["balloon_1", "balloon_2", "balloon_3"], {"height": 260}),
     (["balloon_sword"], {"height": 300}),
     (["balloon_pop"], {"width": 220}),
     (["sheep_1", "sheep_2", "sheep_scared"], {"width": 130}),
@@ -229,6 +228,8 @@ GUARDIAN_HEIGHT = 170
 CLOWN_HEIGHT = 175
 GOON_BIG_HEIGHT = 260
 PLANK_WIDTH = 800
+BALLOON_HEIGHT = 260
+BALLOON_WIDENINGS = (1, 1.25, 1.5)
 GOURD_WIDTH = 230
 SAKE_JET_WIDTH = 100
 
@@ -466,6 +467,21 @@ def make_plank():
     return scale(opaque, PLANK_WIDTH / plank.width)
 
 
+def make_balloons():
+    """Ballon de plus en plus gonflé, de balloon_1 à balloon_9 : chaque dessin est élargi d'avance,
+    la carte est trop lente pour le faire en jeu. Boîte commune."""
+    drawings = make_group(["balloon_1", "balloon_2", "balloon_3"], height=BALLOON_HEIGHT).values()
+    sprites = {}
+    for drawing in drawings:
+        box_width = round(drawing.width * max(BALLOON_WIDENINGS))
+        for widening in BALLOON_WIDENINGS:
+            wide = drawing.resize((round(drawing.width * widening), drawing.height), Image.Resampling.LANCZOS)
+            box = Image.new("RGBA", (box_width, drawing.height))
+            box.paste(wide, ((box_width - wide.width) // 2, 0))
+            sprites[f"balloon_{len(sprites) + 1}"] = box
+    return sprites
+
+
 def make_gourd():
     """Gourde sans son filet de saké, goulot vers le haut à gauche."""
     gourd = load(ASSETS / "props/sake_pour.png")
@@ -494,6 +510,7 @@ def make_sprites():
     for pose in ("1", "2", "scared"):
         sprites[f"sheep_right_{pose}"] = ImageOps.mirror(sprites[f"sheep_{pose}"])
     sprites["plank"] = make_plank()
+    sprites.update(make_balloons())
     sprites["gourd"] = make_gourd()
     sprites["sake_jet"] = make_sake_jet()
     sprites.update(make_animations())
