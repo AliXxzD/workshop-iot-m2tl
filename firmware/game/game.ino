@@ -12,26 +12,24 @@
 #include "curtain.h"
 #include "dialogue.h"
 #include "display.h"
+#include "floors.h"
 #include "image_pack.h"
-#include "nails.h"
+#include "trial_runner.h"
 #include "ui.h"
 #include "walk.h"
 
-enum class Screen { Home, Comic, Walk, Versus, Nails, Victory, GameOver, ToBeContinued, Error };
+enum class Screen { Home, Comic, Walk, Versus, Trial, Victory, GameOver, GoonKing, Error };
 enum class Transition { None, Closing, Opening };
 
 static const uint32_t SKIP_HOLD_MS = 1500;   // Start maintenu : passe la BD
 static const int MAX_LIVES = 3;
 
-static const int VERSUS_LINE_COUNT = 2;
-static const Line VERSUS_LINES[VERSUS_LINE_COUNT] = {
-  dialogue(CARPENTER, "Alors, le disciple ? On vient se faire planter ?"),
-  dialogue(CARPENTER, "Montre-moi si tu sais taper là où il faut."),
-};
-static const Line VICTORY_LINE = dialogue(CARPENTER, "Trois coups et c'est rentré... Passe, maestro.");
+static const Line ENDING_LINE =
+    dialogue(KEVIN, "Tu m'as fait sauter du temple. Moi, je fais sauter le bouchon.");
 
 static Screen screen;
-static int step = 0;        // case de la BD ou scène du parcours
+static int floorIndex = 0;  // étage, de 0 à FLOOR_COUNT - 1 ; FLOOR_COUNT pour le champagne
+static int step = 0;        // case de la BD, scène ou épreuve de l'étage
 static int lineIndex = 0;   // réplique affichée
 static int lives = MAX_LIVES;
 
@@ -46,6 +44,10 @@ static lv_obj_t *touchTarget;   // zone tactile qui vaut Start
 static bool startHeld = false;
 static bool skipArmed = false;       // Start enfoncé pendant la BD et pas encore relâché
 static uint32_t skipHoldStart = 0;
+
+static const Floor &currentFloor() { return FLOORS[floorIndex]; }
+static bool isChampagne() { return floorIndex == FLOOR_COUNT; }
+static const Trial &currentTrial() { return isChampagne() ? CHAMPAGNE_TRIAL : *currentFloor().trials[step]; }
 
 // ---- Écrans -----------------------------------------------------------------
 
@@ -74,17 +76,13 @@ static lv_obj_t *createStartButton() {
 
 static void showHome() {
   lives = MAX_LIVES;
+  floorIndex = 0;
   createTitle(content, "VENGEANCE OF THE GOON");
   touchTarget = createStartButton();
 }
 
 static void showGameOver() {
   createTitle(content, "GAME OVER");
-  createStartHint(content, 436);
-}
-
-static void showToBeContinued() {
-  createLabel(content, "À suivre", FONT_TITLE, COLOR_WHITE);
   createStartHint(content, 436);
 }
 
@@ -102,11 +100,24 @@ static void showOnlyLine(const Line &line, BoxPlace place = BoxPlace::Top) {
   showLine(content, line, place);
 }
 
+static void showVictoryLine() {
+  showOnlyLine(currentFloor().victoryLine);
+  lv_obj_t *box = createBox(content, 250, 436, 300, 34, COLOR_CREAM, 2);
+  lv_obj_t *label = createLabel(box, "", FONT_TEXT, COLOR_BLACK);
+  lv_label_set_text_fmt(label, "Gorgée de saké ! Vies : %d", lives);
+}
+
+static void showEnding() {
+  showOnlyLine(ENDING_LINE, BoxPlace::Bottom);
+  createTitle(content, "GOON KING");
+}
+
 // Affiche la réplique en cours de l'écran, s'il en a.
 static void showCurrentLine() {
   if (screen == Screen::Comic) showOnlyLine(comicLine(step, lineIndex), comicBoxPlace(step));
-  if (screen == Screen::Versus) showOnlyLine(VERSUS_LINES[lineIndex]);
-  if (screen == Screen::Victory) showOnlyLine(VICTORY_LINE);
+  if (screen == Screen::Versus) showOnlyLine(currentFloor().versusLines[lineIndex]);
+  if (screen == Screen::Victory) showVictoryLine();
+  if (screen == Screen::GoonKing) showEnding();
 }
 
 // Affiche une image du pack en fond, ou un fond noir si name est nullptr.
@@ -121,15 +132,15 @@ static bool setBackground(const char *name) {
 
 static const char *backgroundName(Screen s) {
   switch (s) {
-    case Screen::Home:          return "home";
-    case Screen::Comic:         return comicImage(step);
-    case Screen::Walk:          return walkImage(step);
-    case Screen::Versus:        return "vs_carpenter";
-    case Screen::Nails:         return "nails";
-    case Screen::Victory:       return "win_carpenter";
-    case Screen::GameOver:      return "game_over";
-    case Screen::ToBeContinued: return nullptr;
-    case Screen::Error:         return nullptr;
+    case Screen::Home:     return "home";
+    case Screen::Comic:    return comicImage(step);
+    case Screen::Walk:     return currentFloor().scenes[step].image;
+    case Screen::Versus:   return currentFloor().versusImage;
+    case Screen::Trial:    return currentTrial().background;
+    case Screen::Victory:  return currentFloor().victoryImage;
+    case Screen::GameOver: return "game_over";
+    case Screen::GoonKing: return "goon_king";
+    case Screen::Error:    return nullptr;
   }
   return nullptr;
 }
@@ -137,42 +148,15 @@ static const char *backgroundName(Screen s) {
 static void showScreen(Screen s) {
   lv_obj_clean(content);
   touchTarget = content;
-  screen = setBackground(backgroundName(s)) ? s : Screen::Error;
-  switch (screen) {
-    case Screen::Home:
-      Serial.println("SCREEN home");
-      showHome();
-      break;
-    case Screen::Comic:
-      Serial.printf("SCREEN comic %d\n", step + 1);
-      break;
-    case Screen::Walk:
-      Serial.printf("SCREEN walk %s\n", walkImage(step));
-      showWalk(content, step);
-      break;
-    case Screen::Versus:
-      Serial.println("SCREEN versus");
-      break;
-    case Screen::Nails:
-      Serial.println("SCREEN nails");
-      showNails(content, lives);
-      break;
-    case Screen::Victory:
-      Serial.println("SCREEN victory");
-      break;
-    case Screen::GameOver:
-      Serial.println("SCREEN game_over");
-      showGameOver();
-      break;
-    case Screen::ToBeContinued:
-      Serial.println("SCREEN to_be_continued");
-      showToBeContinued();
-      break;
-    case Screen::Error:
-      Serial.println("SCREEN error");
-      showError();
-      break;
-  }
+  const char *name = backgroundName(s);
+  Serial.printf("SCREEN %s\n", name ? name : "error");
+  screen = setBackground(name) ? s : Screen::Error;
+
+  if (screen == Screen::Home) showHome();
+  if (screen == Screen::Walk) showWalk(content, currentFloor().scenes[step]);
+  if (screen == Screen::Trial) showTrial(content, currentTrial(), lives);
+  if (screen == Screen::GameOver) showGameOver();
+  if (screen == Screen::Error) showError();
 }
 
 // ---- Passage d'un écran à l'autre -------------------------------------------
@@ -200,6 +184,13 @@ static void updateTransition() {
 
   transition = Transition::None;
   showCurrentLine();
+}
+
+// Raccourci de test : 1 à 6 pour le versus d'un gardien, 7 pour le champagne.
+static void jumpTo(int number) {
+  lives = MAX_LIVES;
+  floorIndex = number - 1;
+  goTo(isChampagne() ? Screen::Trial : Screen::Versus);
 }
 
 // ---- Start ------------------------------------------------------------------
@@ -234,28 +225,44 @@ static void updateComic(bool startPressed) {
 
 static void updateWalkScreen() {
   if (!updateWalk(controllerSample().joy_x, millis())) return;
-  if (step + 1 < WALK_SCENE_COUNT) goTo(Screen::Walk, step + 1);
+  if (step + 1 < currentFloor().sceneCount) goTo(Screen::Walk, step + 1);
   else goTo(Screen::Versus);
 }
 
 static void nextVersusLine() {
   lineIndex++;
   if (lineIndex < VERSUS_LINE_COUNT) showCurrentLine();
-  else goTo(Screen::Nails);
+  else goTo(Screen::Trial);
+}
+
+static void beatGuardian() {
+  lives = min(lives + 1, MAX_LIVES);
+  goTo(Screen::Victory);
+}
+
+static void winTrial() {
+  if (isChampagne()) goTo(Screen::GoonKing);
+  else if (step + 1 < currentFloor().trialCount) goTo(Screen::Trial, step + 1);
+  else beatGuardian();
 }
 
 static void loseLife() {
   lives--;
-  if (lives > 0) showNails(content, lives);
+  if (lives > 0) showTrial(content, currentTrial(), lives);
   else goTo(Screen::GameOver);
 }
 
-static void updateNailsScreen(bool startPressed) {
-  switch (updateNails(startPressed, millis())) {
-    case NailsEvent::Won:  goTo(Screen::Victory); break;
-    case NailsEvent::Lost: loseLife(); break;
-    case NailsEvent::None: break;
+static void updateTrialScreen(bool startPressed) {
+  switch (updateTrial(startPressed, millis())) {
+    case TrialEvent::Won:  winTrial(); break;
+    case TrialEvent::Lost: loseLife(); break;
+    case TrialEvent::None: break;
   }
+}
+
+static void climbToNextFloor() {
+  floorIndex++;
+  goTo(isChampagne() ? Screen::Trial : Screen::Walk);
 }
 
 static void updateScreen(bool startPressed) {
@@ -272,14 +279,14 @@ static void updateScreen(bool startPressed) {
     case Screen::Versus:
       if (startPressed) nextVersusLine();
       break;
-    case Screen::Nails:
-      updateNailsScreen(startPressed);
+    case Screen::Trial:
+      updateTrialScreen(startPressed);
       break;
     case Screen::Victory:
-      if (startPressed) goTo(Screen::ToBeContinued);
+      if (startPressed) climbToNextFloor();
       break;
     case Screen::GameOver:
-    case Screen::ToBeContinued:
+    case Screen::GoonKing:
       if (startPressed) goTo(Screen::Home);
       break;
     case Screen::Error:
@@ -319,8 +326,9 @@ void loop() {
   bool startPressed = updateStart();
   while (readControllerSample()) {
     startPressed |= updateStart();
-    if (screen == Screen::Nails) feedNails(controllerSample(), millis());
+    if (screen == Screen::Trial) feedTrial(controllerSample(), millis());
   }
+  if (const int number = takeShortcut()) jumpTo(number);
   if (transition == Transition::None) updateScreen(startPressed);
 
   delay(1);

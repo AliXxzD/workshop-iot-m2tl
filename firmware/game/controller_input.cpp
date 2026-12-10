@@ -17,6 +17,7 @@ static uint32_t lastSampleMs = 0;
 static char line[64];
 static size_t lineLength = 0;
 static unsigned invalidLines = 0;
+static int shortcut = 0;   // raccourci de test demandé, 0 si aucun
 
 void initController() {
   Serial.setRxBufferSize(RX_BUFFER_BYTES);
@@ -61,12 +62,27 @@ static bool readLine() {
   return false;
 }
 
+// Ligne attendue : g <1 à 7>
+static bool parseShortcut() {
+  int number;
+  if (sscanf(line, "g %d", &number) != 1 || !isBetween(number, 1, 7)) return false;
+  shortcut = number;
+  return true;
+}
+
+int takeShortcut() {
+  const int number = shortcut;
+  shortcut = 0;
+  return number;
+}
+
 bool readControllerSample() {
   while (readLine()) {
     if (parseLine()) {
       lastSampleMs = millis();
       return true;
     }
+    if (parseShortcut()) continue;
     invalidLines++;
     Serial.printf("INPUT %u lignes invalides\n", invalidLines);
   }

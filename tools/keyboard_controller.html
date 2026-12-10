@@ -7,23 +7,38 @@
 <style>
   body { max-width: 720px; margin: 24px auto; padding: 0 16px; font: 16px system-ui; background: #fff3d6; color: #111; }
   button { padding: 10px 20px; font: inherit; font-weight: bold; color: #fff; background: #d81e1e; border: 3px solid #000; border-radius: 8px; cursor: pointer; }
-  #keys { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
-  #keys li { padding: 8px 12px; background: #fff; border: 2px solid #000; border-radius: 6px; }
-  #keys li.pressed { background: #ffd24a; }
+  ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+  li { padding: 8px 12px; background: #fff; border: 2px solid #000; border-radius: 6px; }
+  li.pressed { background: #ffd24a; }
   #log { height: 300px; padding: 8px; overflow: auto; white-space: pre-wrap; background: #111; color: #9f9; }
 </style>
 </head>
 <body>
 <h1>Manette clavier</h1>
 <p><button id="connect">Connecter</button> <span id="status">Non connecté</span></p>
-<ul id="keys">
+<ul>
   <li data-code="ArrowLeft">← joystick</li>
   <li data-code="ArrowUp">↑ joystick</li>
   <li data-code="ArrowDown">↓ joystick</li>
   <li data-code="ArrowRight">→ joystick</li>
   <li data-code="Enter">Entrée : Start</li>
-  <li data-code="Space">Espace : coup sec</li>
-  <li data-code="KeyC">C : cri</li>
+  <li data-code="Space">Espace : coup sec, lancer</li>
+  <li data-code="KeyC">C : cri, souffle</li>
+  <li data-code="KeyF">F : secousse à gauche</li>
+  <li data-code="KeyG">G : secousse à droite</li>
+  <li data-code="KeyV">V : secousse vers le haut</li>
+  <li data-code="KeyB">B : secousse vers le bas</li>
+  <li data-code="KeyT">T : gourde inclinée</li>
+</ul>
+<p>Raccourcis de test : aller directement à un gardien.</p>
+<ul>
+  <li data-code="Digit1">1 : charpentier</li>
+  <li data-code="Digit2">2 : ramoneur</li>
+  <li data-code="Digit3">3 : clown</li>
+  <li data-code="Digit4">4 : fermier</li>
+  <li data-code="Digit5">5 : génie</li>
+  <li data-code="Digit6">6 : Maître Goon</li>
+  <li data-code="Digit7">7 : champagne</li>
 </ul>
 <p>Garder cette page au premier plan pendant la partie.</p>
 <pre id="log"></pre>
@@ -37,10 +52,11 @@ const LOG_MAX_CHARS = 20000;
 const connectButton = document.getElementById("connect");
 const statusText = document.getElementById("status");
 const log = document.getElementById("log");
-const keyItems = new Map([...document.querySelectorAll("#keys li")].map((item) => [item.dataset.code, item]));
+const keyItems = new Map([...document.querySelectorAll("li")].map((item) => [item.dataset.code, item]));
 
 const pressed = new Set();   // touches enfoncées
 let strikePending = false;   // coup sec à envoyer une seule fois
+let shortcutPending = "";    // ligne de raccourci à envoyer une seule fois
 
 let port = null;
 let reader = null;
@@ -57,6 +73,7 @@ function setPressed(code, isPressed) {
 function releaseAll() {
   for (const code of [...pressed]) setPressed(code, false);
   strikePending = false;
+  shortcutPending = "";
 }
 
 addEventListener("keydown", (event) => {
@@ -66,6 +83,7 @@ addEventListener("keydown", (event) => {
   if (event.repeat) return;
   setPressed(event.code, true);
   if (event.code === "Space") strikePending = true;
+  if (event.code.startsWith("Digit")) shortcutPending = `g ${event.code.slice(-1)}\n`;
 });
 
 addEventListener("keyup", (event) => {
@@ -85,15 +103,29 @@ function axis(lowCode, highCode) {
   return pressed.has(highCode) ? 4095 : 0;
 }
 
-// Ligne lue par firmware/game/controller_input.cpp : j joy_x joy_y button ax ay az sound
-function nextLine() {
+// Accélération simulée, 4096 = 1 g ; seuils des gestes dans firmware/game/gestures.h.
+function acceleration() {
+  if (strikePending) return [16000, 16000, 4096];
+  if (pressed.has("KeyT")) return [4096, 0, 0];
+  if (pressed.has("KeyF")) return [-7000, 0, 4096];
+  if (pressed.has("KeyG")) return [7000, 0, 4096];
+  if (pressed.has("KeyV")) return [0, 0, 11000];
+  if (pressed.has("KeyB")) return [0, 0, -3000];
+  return [0, 0, 4096];
+}
+
+// Lignes lues par firmware/game/controller_input.cpp : j joy_x joy_y button ax ay az sound,
+// précédée de g <étage> pour un raccourci.
+function nextLines() {
   const joyX = axis("ArrowLeft", "ArrowRight");
   const joyY = axis("ArrowDown", "ArrowUp");
   const button = pressed.has("Enter") ? 1 : 0;
-  const ax = strikePending ? 16000 : 0;
+  const [ax, ay, az] = acceleration();
   const sound = pressed.has("KeyC") ? 3000 : 0;
+  const lines = `${shortcutPending}j ${joyX} ${joyY} ${button} ${ax} ${ay} ${az} ${sound}\n`;
   strikePending = false;
-  return `j ${joyX} ${joyY} ${button} ${ax} 0 4096 ${sound}\n`;
+  shortcutPending = "";
+  return lines;
 }
 
 function startSending() {
@@ -104,7 +136,7 @@ function startSending() {
     if (busy) return;
     busy = true;
     try {
-      await writer.write(encoder.encode(nextLine()));
+      await writer.write(encoder.encode(nextLines()));
     } catch (error) {
       clearInterval(sendTimer);
       appendLog(`\n[envoi interrompu : ${error.message}]\n`);

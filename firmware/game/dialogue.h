@@ -8,7 +8,13 @@ struct Speaker {
   uint32_t color;
 };
 
+inline constexpr Speaker KEVIN = {"Kevin", 0xD0480A};
 inline constexpr Speaker CARPENTER = {"Charpentier", 0x8A4B12};
+inline constexpr Speaker SWEEP = {"Ramoneur", 0x4A4048};
+inline constexpr Speaker CLOWN = {"Clown", 0xC23B22};
+inline constexpr Speaker FARMER = {"Fermier", 0x2F6FB0};
+inline constexpr Speaker GENIE = {"Génie", 0x7A3FA8};
+inline constexpr Speaker GOON = {"Maître Goon", 0xB06A00};
 
 enum class LineKind { Dialogue, Narration, Shout };
 

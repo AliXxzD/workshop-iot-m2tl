@@ -1,0 +1,32 @@
+// Les six étages du temple : scènes à traverser, gardien, répliques et épreuves.
+#pragma once
+
+#include "dialogue.h"
+#include "trial.h"
+
+const int FLOOR_COUNT = 6;
+const int VERSUS_LINE_COUNT = 2;
+
+// Scène que Kevin traverse à pied, de gauche à droite. Positions en pixels.
+struct Scene {
+  const char *image;      // fond, dans le pack
+  int groundY;            // sol, sous les pieds
+  int startX;             // milieu de Kevin à l'arrivée, qu'il ne peut pas dépasser vers la gauche
+  int exitX;              // milieu de Kevin à la sortie
+  int guardianX;          // milieu du gardien, 0 s'il n'est pas dans la scène
+  const char *guardian;   // son sprite
+  const char *hint;       // consigne affichée, ou nullptr
+};
+
+struct Floor {
+  int sceneCount;
+  Scene scenes[4];
+  const char *versusImage;
+  Line versusLines[VERSUS_LINE_COUNT];
+  int trialCount;
+  const Trial *trials[2];
+  const char *victoryImage;
+  Line victoryLine;
+};
+
+extern const Floor FLOORS[FLOOR_COUNT];

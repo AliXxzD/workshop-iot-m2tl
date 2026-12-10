@@ -1,9 +1,7 @@
 #include "comic.h"
 
 static const Speaker MONK = {"Moine", 0x6B3FA0};
-static const Speaker GOON = {"Goon", 0xB06A00};
-static const Speaker WHISPERING_GOON = {"Goon (à voix basse)", 0xB06A00};
-static const Speaker KEVIN = {"Kevin", 0xD0480A};
+static const Speaker WHISPERING_GOON = {"Maître Goon (à voix basse)", 0xB06A00};
 static const Speaker ASSASSIN = {"Assassin", 0x3A3A4A};
 
 struct Panel {
