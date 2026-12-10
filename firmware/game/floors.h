@@ -15,7 +15,12 @@ struct Scene {
   int exitX;              // milieu de Kevin à la sortie
   int guardianX;          // milieu du gardien, 0 s'il n'est pas dans la scène
   const char *guardian;   // son sprite
+  const char *hint;       // consigne affichée, ou nullptr
 };
+
+// Le chemin jusqu'au temple, avant le premier étage.
+const int INTRO_SCENE_COUNT = 3;
+extern const Scene INTRO_SCENES[INTRO_SCENE_COUNT];
 
 struct Floor {
   const char *guardian;     // nom de ses sprites

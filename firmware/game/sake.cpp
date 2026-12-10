@@ -45,7 +45,7 @@ void showSake(lv_obj_t *parent, int lives) {
   showLine(parent, dialogue(KEVIN, "Une gorgée de saké ?"));
   createHearts(parent, 690, 100, lives);
   createSprite(parent, "gourd", 400, 110);
-  drink = createChoice(parent, 284, "BOIRE", canDrink ? "+1 vie, mais Kevin\nsera ivre" : "Vies déjà pleines");
+  drink = createChoice(parent, 284, "BOIRE", canDrink ? "+1 vie, mais gare\nau hoquet !" : "Vies déjà pleines");
   sober = createChoice(parent, 540, "RESTER SOBRE", "et marcher droit");
   if (!canDrink) lv_obj_set_style_text_color(drink.title, lv_color_hex(COLOR_GREY), 0);
   select(false);

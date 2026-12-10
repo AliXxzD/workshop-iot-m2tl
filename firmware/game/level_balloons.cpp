@@ -220,7 +220,7 @@ static void loadKevin() {
   }
 }
 
-static void showBalloons(lv_obj_t *parent, bool) {
+static void showBalloons(lv_obj_t *parent) {
   started = false;
   isInvulnerable = false;
   joyX = 0;

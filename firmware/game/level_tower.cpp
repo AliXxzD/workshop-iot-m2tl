@@ -15,9 +15,9 @@ static const ShaftTheme TOWER = {
   .gag = "GOON VIDE SON STOCK !",
 };
 
-static void show(lv_obj_t *parent, bool) { showShaft(parent, TOWER); }
+static void show(lv_obj_t *parent) { showShaft(parent, TOWER); }
 
-const Level VINES_LEVEL = {
+const Level TOWER_LEVEL = {
   .name = "TOWER",
   .background = "tower",
   .hint = "Joystick : saute de chaîne en chaîne",

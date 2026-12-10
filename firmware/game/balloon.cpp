@@ -90,10 +90,7 @@ static void startBlowing(uint32_t now) {
 }
 
 static void startBalloon(uint32_t now) {
-  const gestures::SoundThreshold threshold =
-      gestures::soundThreshold(roomNoise(), gestures::BLOW_FACTOR_PCT, gestures::BLOW_MARGIN);
-  Serial.printf("TRIAL_BALLOON threshold %d%s\n", (int)threshold.level, threshold.tooNoisy ? " too noisy" : "");
-  detector = gestures::BlowDetector(threshold.level);
+  detector = gestures::BlowDetector(blowThreshold());
   sneeze = Sneeze::Waiting;
   lastPush = now;
   startBlowing(now);

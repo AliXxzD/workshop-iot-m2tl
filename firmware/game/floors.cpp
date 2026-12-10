@@ -1,5 +1,11 @@
 #include "floors.h"
 
+const Scene INTRO_SCENES[INTRO_SCENE_COUNT] = {
+  {"courtyard", 392,  60, 768, 0, nullptr, "Joystick : marcher"},
+  {"entrance",  386,  40, 462},   // sortie : le portail, au milieu
+  {"hall",      400, 130, 670},   // sortie : le pied de l'escalier
+};
+
 const Floor FLOORS[FLOOR_COUNT] = {
   // 1. Le charpentier
   {
@@ -58,10 +64,10 @@ const Floor FLOORS[FLOOR_COUNT] = {
     .versusLineCount = 2,
     .versusLines = {
       dialogue(FARMER, "Te voilà enfin ! Garde ma ferme, moi je pars faire du goon."),
-      dialogue(FARMER, "Hurle pour tenir les moutons, puis vide-moi les vaches. En rythme, elles aiment ça !"),
+      dialogue(FARMER, "Les moutons, tu les as déjà assez montés. Vide-moi plutôt les vaches !"),
     },
-    .trialCount = 2,
-    .trials = {&SHEEP_TRIAL, &COW_TRIAL},
+    .trialCount = 1,
+    .trials = {&COW_TRIAL},
     .victoryImage = "win_farmer",
     .victoryLine = dialogue(FARMER, "Déjà fini ? Moi aussi... Monte, t'as des mains en or."),
   },

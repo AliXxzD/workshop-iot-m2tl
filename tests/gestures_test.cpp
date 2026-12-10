@@ -146,52 +146,6 @@ static void test_circle_ignores_earlier_timestamp() {
   CHECK(circle.turns() == 1);
 }
 
-// ---- 3. Traire en rythme ----------------------------------------------------
-
-// Un aller-retour haut, bas en periodMs ; renvoie le dernier verdict non vide.
-static Beat milkStroke(MilkingDetector& milking, uint32_t periodMs, int32_t amplitude, uint32_t& now) {
-  Beat last = Beat::None;
-  Beat b = milking.update(joystick(0, amplitude), now);
-  if (b != Beat::None) last = b;
-  b = milking.update(joystick(0, -amplitude), now + periodMs / 2);
-  if (b != Beat::None) last = b;
-  now += periodMs;
-  return last;
-}
-
-static void test_milking_judges_rhythm() {
-  uint32_t now = 0;
-  MilkingDetector onBeat;   // rythme cible : 600 ms
-  milkStroke(onBeat, 600, 1800, now);   // premier passage en haut : début de la mesure
-  for (int i = 0; i < 3; i++) CHECK(milkStroke(onBeat, 600, 1800, now) == Beat::OnBeat);
-  CHECK(onBeat.strokes() == 3);
-
-  MilkingDetector slow;
-  milkStroke(slow, 1000, 1800, now);
-  CHECK(milkStroke(slow, 1000, 1800, now) == Beat::TooSlow);
-
-  MilkingDetector fast;
-  milkStroke(fast, 300, 1800, now);
-  CHECK(milkStroke(fast, 300, 1800, now) == Beat::TooFast);
-}
-
-static void test_milking_rejects_small_moves() {
-  MilkingDetector milking;
-  uint32_t now = 0;
-  for (int i = 0; i < 5; i++) CHECK(milkStroke(milking, 600, 800, now) == Beat::None);
-  CHECK(milking.strokes() == 0);
-}
-
-static void test_milking_starting_down_waits_for_first_up() {
-  MilkingDetector milking;
-  uint32_t now = 120000;   // détecteur créé en cours de partie
-  CHECK(milking.update(joystick(0, -1800), now) == Beat::None);
-  CHECK(milking.update(joystick(0, 1800), now + 300) == Beat::None);   // premier passage en haut
-  CHECK(milking.strokes() == 0);
-  CHECK(milking.update(joystick(0, -1800), now + 600) == Beat::None);
-  CHECK(milking.update(joystick(0, 1800), now + 900) == Beat::OnBeat);
-}
-
 // ---- Joystick ---------------------------------------------------------------
 
 static void test_joystick_offset_bounded() {
@@ -226,6 +180,9 @@ static void test_agitation_rejects_still_or_small_moves() {
 
 // ---- 5. Frotter la lampe ----------------------------------------------------
 
+static const int LATERAL = static_cast<int>(LATERAL_AXIS);
+static const int VERTICAL = static_cast<int>(VERTICAL_AXIS);
+
 // Oscillation latérale carrée : 5 échantillons à +amplitude, 5 à -amplitude.
 static uint16_t rub(SwingDetector& lamp, int32_t amplitude, int halfSwings, SwingStrength& last) {
   uint32_t now = 0;
@@ -233,7 +190,7 @@ static uint16_t rub(SwingDetector& lamp, int32_t amplitude, int halfSwings, Swin
   for (int i = 0; i < 10; i++, now += SAMPLE_PERIOD_MS) lamp.update(s, now);
   last = SwingStrength::None;
   for (int i = 0; i < halfSwings * 5; i++, now += SAMPLE_PERIOD_MS) {
-    s.accel[0] = static_cast<int16_t>((i / 5) % 2 == 0 ? amplitude : -amplitude);
+    s.accel[LATERAL] = static_cast<int16_t>((i / 5) % 2 == 0 ? amplitude : -amplitude);
     SwingStrength strength = lamp.update(s, now);
     if (strength != SwingStrength::None) last = strength;
   }
@@ -243,25 +200,25 @@ static uint16_t rub(SwingDetector& lamp, int32_t amplitude, int halfSwings, Swin
 static void test_rub_judges_strength() {
   SwingStrength last;
   SwingDetector good;
-  CHECK(rub(good, 6000, 8, last) == 7);   // 8 mouvements, le premier sert de départ
+  CHECK(rub(good, 15000, 8, last) == 7);   // 8 mouvements, le premier sert de départ
   CHECK(last == SwingStrength::Good);
   SwingDetector soft;
-  rub(soft, 2000, 8, last);
+  rub(soft, 3700, 8, last);
   CHECK(last == SwingStrength::TooSoft);
   SwingDetector hard;
-  rub(hard, 14000, 8, last);
+  rub(hard, 31000, 8, last);
   CHECK(last == SwingStrength::TooHard);
 }
 
 static void test_rub_rejects_tiny_moves_and_tilt() {
   SwingStrength last;
   SwingDetector tiny;
-  CHECK(rub(tiny, 800, 8, last) == 0);
+  CHECK(rub(tiny, 2000, 8, last) == 0);
 
-  // Gourde penchée et immobile : la gravité sur l'axe latéral ne compte pas comme un frottement.
+  // Banane penchée et immobile : la gravité sur l'axe latéral ne compte pas comme un frottement.
   SwingDetector tilted;
   ControllerSample s = resting();
-  s.accel[0] = 2000;
+  s.accel[LATERAL] = -3900;
   for (uint32_t now = 0; now < 2000; now += SAMPLE_PERIOD_MS) tilted.update(s, now);
   CHECK(tilted.swings() == 0);
 }
@@ -271,119 +228,127 @@ static void test_rub_ignores_earlier_timestamp() {
   SwingDetector lamp;
   CHECK(rub(lamp, 6000, 4, last) == 3);   // dernier échantillon de rub() : 580 ms, côté négatif
   ControllerSample late = resting();
-  late.accel[0] = 6000;
+  late.accel[LATERAL] = 6000;
   lamp.update(late, 480);   // côté opposé, daté 100 ms avant : ignoré
   CHECK(lamp.swings() == 3);
 }
 
 // ---- 6. Cri -----------------------------------------------------------------
 
-static int32_t calibrate(uint16_t noise) {
-  NoiseCalibration calibration;
-  while (!calibration.update(withSound(noise))) {
+static void test_noise_level_is_high_but_ignores_peaks() {
+  NoiseMeter noise;
+  CHECK(noise.level() == 0);   // rien mesuré
+  for (int i = 0; i < NOISE_SAMPLES; i++) {
+    uint16_t sound = i % 20 == 0 ? 1860 : i % 4 == 0 ? 900 : 300;   // 5 % de pics, 20 % de voix
+    noise.update(withSound(sound));
   }
-  return calibration.baseline();
+  CHECK(noise.done());
+  CHECK(noise.level() == 900);   // la moyenne serait ~500
 }
 
-static void test_noise_threshold() {
-  CHECK(calibrate(300) == 300);
-  SoundThreshold quiet = soundThreshold(300, SHOUT_FACTOR_PCT, SHOUT_MARGIN);
-  CHECK(quiet.level == 900 && !quiet.tooNoisy);       // salle calme : marge
-  SoundThreshold noisy = soundThreshold(1000, SHOUT_FACTOR_PCT, SHOUT_MARGIN);
-  CHECK(noisy.level == 2500 && !noisy.tooNoisy);      // salle bruyante : facteur
+static void test_voice_level_is_best_passage() {
+  VoiceMeter voice;
+  for (int i = 0; i < 50; i++) voice.update(withSound(500));
+  for (int i = 0; i < 5; i++) voice.update(withSound(1860));    // bruit bref : ignoré
+  CHECK(voice.level() == 500);
+  for (int i = 0; i < 20; i++) voice.update(withSound(1800));   // cri
+  for (int i = 0; i < 50; i++) voice.update(withSound(500));
+  CHECK(voice.level() == 1800);
 }
 
-static void test_noise_threshold_capped_when_too_noisy() {
-  SoundThreshold shout = soundThreshold(1700, SHOUT_FACTOR_PCT, SHOUT_MARGIN);   // 4250 sans plafond
-  CHECK(shout.level == SOUND_THRESHOLD_MAX && shout.tooNoisy);
-  SoundThreshold blow = soundThreshold(2300, BLOW_FACTOR_PCT, BLOW_MARGIN);      // 4140 sans plafond
-  CHECK(blow.level == SOUND_THRESHOLD_MAX && blow.tooNoisy);
+static void test_sound_threshold_between_noise_and_voice() {
+  CHECK(soundThreshold(600, 1200) == 1320);    // bruit + 60 % de l'écart
+  CHECK(soundThreshold(900, 500) == 1288);     // joueur moyen : 92 % de son niveau, 1400
+  CHECK(soundThreshold(900, 0) == 1400);       // joueur inconnu : bruit + 500
+  CHECK(soundThreshold(300, 0) == THRESHOLD_MIN);
+  CHECK(soundThreshold(1400, 450) == THRESHOLD_MAX);
 }
 
-static void test_noise_threshold_flags_unreachable_level() {
-  SoundThreshold limit = soundThreshold(1400, SHOUT_FACTOR_PCT, SHOUT_MARGIN);   // 3500
-  CHECK(limit.level == 3500 && !limit.tooNoisy);
-  SoundThreshold loud = soundThreshold(1500, SHOUT_FACTOR_PCT, SHOUT_MARGIN);    // 3750 : quasi saturé
-  CHECK(loud.level == SOUND_THRESHOLD_MAX && loud.tooNoisy);
-}
+static const int32_t THRESHOLD = 1000;
 
-static void test_shout_detected_once_per_shout() {
-  ShoutDetector shout(soundThreshold(calibrate(300), SHOUT_FACTOR_PCT, SHOUT_MARGIN).level);
-  uint32_t now = 0;
-  for (int i = 0; i < 25; i++, now += SAMPLE_PERIOD_MS) shout.update(withSound(2000), now);  // cri long
-  CHECK(shout.shouts() == 1);
-  shout.update(withSound(300), now);
-  now += 1000;
-  CHECK(shout.update(withSound(2000), now));
-  CHECK(shout.shouts() == 2);
-}
-
-static void test_shout_rejects_noise_and_refractory() {
-  ShoutDetector shout(soundThreshold(calibrate(300), SHOUT_FACTOR_PCT, SHOUT_MARGIN).level);
+static void test_blow_tolerates_short_gaps() {
+  BlowDetector blow(THRESHOLD);
   uint32_t now = 0;
   for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) {
-    CHECK(!shout.update(withSound(i % 2 == 0 ? 300 : 800), now));   // bruit de fond sous le seuil
+    uint16_t sound = i % 10 == 5 || i == 26 ? 300 : 1500;   // creux de 20 ms, et un de 40 ms
+    blow.update(withSound(sound), now);
+    if (i >= BLOW_WINDOW) CHECK(blow.blowing());
   }
-  CHECK(shout.update(withSound(2000), now));
-  CHECK(!shout.update(withSound(300), now + 20));
-  CHECK(!shout.update(withSound(2000), now + 100));   // dans la période réfractaire
-  CHECK(shout.shouts() == 1);
-}
-
-// ---- 7. Souffle long --------------------------------------------------------
-
-static void test_blow_duration_with_short_gaps() {
-  BlowDetector blow(soundThreshold(calibrate(300), BLOW_FACTOR_PCT, BLOW_MARGIN).level);
-  uint32_t now = 0;
-  for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) {
-    uint16_t sound = (i == 20 || i == 21) ? 300 : 1500;   // creux de 40 ms toléré
-    CHECK(blow.update(withSound(sound), now));
-  }
-  CHECK(blow.durationMs() == 980);
   for (int i = 0; i < 10; i++, now += SAMPLE_PERIOD_MS) blow.update(withSound(300), now);
   CHECK(!blow.blowing());
-  CHECK(blow.durationMs() == 980);   // durée du souffle terminé conservée
+}
+
+static void test_blow_ignores_brief_noise() {
+  BlowDetector blow(THRESHOLD);
+  uint32_t now = 0;
+  for (int i = 0; i < 100; i++, now += SAMPLE_PERIOD_MS) {   // bruits de 180 ms, un par seconde
+    CHECK(!blow.update(withSound(i % 50 < 9 ? 1860 : 300), now));
+  }
+}
+
+static void test_blow_ignores_speech_peaks() {
+  BlowDetector blow(THRESHOLD);
+  uint32_t now = 0;
+  for (int i = 0; i < 100; i++, now += SAMPLE_PERIOD_MS) {   // parole : un pic toutes les 60 ms
+    CHECK(!blow.update(withSound(i % 3 == 0 ? 1400 : 800), now));
+  }
 }
 
 static void test_blow_rejects_background_noise() {
-  BlowDetector blow(soundThreshold(calibrate(300), BLOW_FACTOR_PCT, BLOW_MARGIN).level);
+  BlowDetector blow(THRESHOLD);
   uint32_t now = 0;
-  for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) CHECK(!blow.update(withSound(600), now));
-  CHECK(blow.durationMs() == 0);
+  for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) CHECK(!blow.update(withSound(900), now));
 }
 
 // ---- 8. Champagne -----------------------------------------------------------
 
-static ControllerSample lyingDown() {
+// Banane immobile, gravité sur un seul axe.
+static ControllerSample heldAlong(Axis axis, int16_t gravity) {
   ControllerSample s = resting();
-  s.accel[0] = ONE_G;
   s.accel[2] = 0;
+  s.accel[static_cast<int>(axis)] = gravity;
   return s;
 }
 
-// Gourde immobile 10 échantillons, puis secousses verticales (3 échantillons par mouvement).
-static void shakeVertically(ChampagneDetector& champagne, int halfShakes, uint32_t& now) {
-  ControllerSample s = resting();
-  for (int i = 0; i < 10; i++, now += SAMPLE_PERIOD_MS) champagne.update(s, now);
+static ControllerSample lyingDown() { return heldAlong(Axis::X, ONE_G); }
+
+// Banane tenue comme pose pendant 10 échantillons, puis secouée (3 échantillons par mouvement).
+static void shakeVertically(ChampagneDetector& champagne, const ControllerSample& pose, int halfShakes,
+                            uint32_t& now) {
+  for (int i = 0; i < 10; i++, now += SAMPLE_PERIOD_MS) champagne.update(pose, now);
+  ControllerSample s = pose;
   for (int i = 0; i < halfShakes * 3; i++, now += SAMPLE_PERIOD_MS) {
-    s.accel[2] = static_cast<int16_t>((i / 3) % 2 == 0 ? ONE_G + 6000 : ONE_G - 6000);
+    int32_t jolt = (i / 3) % 2 == 0 ? 10000 : -10000;
+    s.accel[VERTICAL] = static_cast<int16_t>(pose.accel[VERTICAL] + jolt);
     champagne.update(s, now);
   }
 }
 
-static void test_tilt_angle() {
-  CHECK(tiltDegrees(resting()) < 1.0f);
-  float side = tiltDegrees(lyingDown());
+// Pas de bouchon sans changer de pose, quelle que soit la prise en main.
+static void test_champagne_ignores_how_it_is_held() {
+  for (ControllerSample pose : {heldAlong(Axis::Y, -3900), heldAlong(Axis::X, ONE_G), resting()}) {
+    ChampagneDetector champagne;
+    uint32_t now = 0;
+    shakeVertically(champagne, pose, CHAMPAGNE_SHAKES + 2, now);
+    ChampagneState state = ChampagneState::Shaking;
+    for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) state = champagne.update(pose, now);
+    CHECK(state == ChampagneState::Ready);
+  }
+}
+
+static void test_angle_between() {
+  CHECK(angleBetween({0, 0, 4096}, {0, 0, 3000}) < 1.0f);
+  float side = angleBetween({0, 0, 4096}, {-4096, 0, 0});
   CHECK(side > 89.0f && side < 91.0f);
 }
 
 static void test_champagne_shake_then_tilt() {
   ChampagneDetector champagne;
   uint32_t now = 0;
-  shakeVertically(champagne, CHAMPAGNE_SHAKES + 2, now);
+  shakeVertically(champagne, resting(), CHAMPAGNE_SHAKES + 2, now);
   CHECK(champagne.shakes() >= CHAMPAGNE_SHAKES);
   ChampagneState state = ChampagneState::Shaking;
-  for (int i = 0; i < 12; i++, now += SAMPLE_PERIOD_MS) state = champagne.update(lyingDown(), now);
+  for (int i = 0; i < 40; i++, now += SAMPLE_PERIOD_MS) state = champagne.update(lyingDown(), now);
   CHECK(state == ChampagneState::Popped);
 }
 
@@ -394,7 +359,7 @@ static void test_champagne_rejects_tilt_without_shakes_or_too_short() {
   CHECK(noShake.update(lyingDown(), now) == ChampagneState::Shaking);
 
   ChampagneDetector shortTilt;
-  shakeVertically(shortTilt, CHAMPAGNE_SHAKES + 2, now);
+  shakeVertically(shortTilt, resting(), CHAMPAGNE_SHAKES + 2, now);
   ChampagneState state = ChampagneState::Shaking;
   for (int i = 0; i < 5; i++, now += SAMPLE_PERIOD_MS) state = shortTilt.update(lyingDown(), now);
   state = shortTilt.update(resting(), now);
@@ -410,23 +375,21 @@ int main() {
   test_circle_rejects_up_down_and_back_and_forth();
   test_circle_restarts_after_center();
   test_circle_ignores_earlier_timestamp();
-  test_milking_judges_rhythm();
-  test_milking_rejects_small_moves();
-  test_milking_starting_down_waits_for_first_up();
   test_joystick_offset_bounded();
   test_agitation_rate();
   test_agitation_rejects_still_or_small_moves();
   test_rub_judges_strength();
   test_rub_rejects_tiny_moves_and_tilt();
   test_rub_ignores_earlier_timestamp();
-  test_noise_threshold();
-  test_noise_threshold_capped_when_too_noisy();
-  test_noise_threshold_flags_unreachable_level();
-  test_shout_detected_once_per_shout();
-  test_shout_rejects_noise_and_refractory();
-  test_blow_duration_with_short_gaps();
+  test_noise_level_is_high_but_ignores_peaks();
+  test_voice_level_is_best_passage();
+  test_sound_threshold_between_noise_and_voice();
+  test_blow_tolerates_short_gaps();
+  test_blow_ignores_brief_noise();
+  test_blow_ignores_speech_peaks();
   test_blow_rejects_background_noise();
-  test_tilt_angle();
+  test_angle_between();
+  test_champagne_ignores_how_it_is_held();
   test_champagne_shake_then_tilt();
   test_champagne_rejects_tilt_without_shakes_or_too_short();
 

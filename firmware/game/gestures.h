@@ -7,6 +7,7 @@
 // (p.ms repart de 0 si la gourde redémarre).
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -26,7 +27,7 @@ struct ControllerSample {
 // est la plus grande.
 enum class Axis : uint8_t { X = 0, Y = 1, Z = 2, Strongest };
 
-// ---- Seuils provisoires, à ajuster après mesure sur la gourde ---------------
+// ---- Seuils, d'après nos mesures sur la banane ------------------------------
 // Unités : accélération en LSB bruts (4096 = 1 g), joystick et son en pas de l'ADC (0-4095),
 // durées en ms.
 
@@ -34,9 +35,10 @@ constexpr int32_t ONE_G = 4096;        // gravité au repos
 constexpr int32_t ADC_MAX = 4095;      // valeur maximale du joystick et du son
 constexpr int32_t JOY_CENTER = 2048;   // joystick relâché
 
-// Montage du MPU6050 dans la gourde (à vérifier) : gourde debout, la gravité est sur Z.
-constexpr Axis VERTICAL_AXIS = Axis::Z;
-constexpr Axis LATERAL_AXIS = Axis::X;   // gauche-droite
+// Montage du MPU6050 dans la banane, d'après nos mesures : les gestes se voient surtout sur Y, dans
+// toutes les directions. La prise en main change beaucoup : aucun angle absolu n'est fiable.
+constexpr Axis VERTICAL_AXIS = Axis::Y;
+constexpr Axis LATERAL_AXIS = Axis::Y;   // gauche-droite
 constexpr Axis FORWARD_AXIS = Axis::Y;   // vers l'avant (lancer du boss)
 
 // 1. Coup sec (clous) et lancer (boss)
@@ -46,37 +48,38 @@ constexpr uint32_t STRIKE_REFRACTORY_MS = 300;   // pics ignorés après un coup
 // 2. Cercle au joystick (ramoneur)
 constexpr int32_t CIRCLE_DEADZONE = 800;   // rayon autour du centre : y revenir annule le tour en cours
 
-// 3. Traire en rythme (vaches)
-constexpr int32_t MILK_THRESHOLD = 1200;          // écart vertical au centre pour être "en haut" ou "en bas"
-constexpr uint32_t MILK_TARGET_PERIOD_MS = 600;   // durée d'un aller-retour dans le rythme
-constexpr uint32_t MILK_TOLERANCE_PCT = 25;       // écart accepté autour de la période cible, en %
-
 // 4. Agitation du joystick (fleur)
 constexpr int32_t AGITATE_DEADZONE = 1000;      // rayon autour du centre ignoré
 constexpr uint32_t AGITATE_WINDOW_MS = 1000;    // fenêtre du rythme, bornée par le tampon (static_assert)
 
-// 5. Frotter la lampe (oscillation latérale)
-constexpr int32_t RUB_DEADBAND = 1200;   // amplitude minimale pour compter un frottement (~0,3 g)
-constexpr int32_t RUB_GOOD_MIN = 3300;   // en dessous : trop mou (~0,8 g)
-constexpr int32_t RUB_GOOD_MAX = 10000;  // au-dessus : trop fort (~2,4 g)
+// 5. Frotter la lampe (oscillation latérale) ; pics mesurés vers 15000
+constexpr int32_t RUB_DEADBAND = 3000;   // amplitude minimale pour compter un frottement
+constexpr int32_t RUB_GOOD_MIN = 4500;   // en dessous : trop mou
+constexpr int32_t RUB_GOOD_MAX = 26000;  // au-dessus : trop fort
 
-// 6 et 7. Micro : bruit de fond mesuré au début de l'épreuve, seuil = max(base x facteur, base + marge)
-constexpr uint16_t NOISE_CALIBRATION_SAMPLES = 50;   // ~1 s de mesure du bruit de fond
-constexpr int32_t SHOUT_FACTOR_PCT = 250;            // cri : base x 2,5 (salle bruyante)
-constexpr int32_t SHOUT_MARGIN = 600;                // cri : base + 600 (salle calme)
-constexpr uint32_t SHOUT_REFRACTORY_MS = 400;        // cris ignorés après un cri
-constexpr int32_t BLOW_FACTOR_PCT = 180;             // souffle : base x 1,8
-constexpr int32_t BLOW_MARGIN = 400;                 // souffle : base + 400
-constexpr uint32_t BLOW_GAP_MS = 120;                // creux toléré sans couper le souffle
-// Plafond du seuil, ~600 sous ADC_MAX : au-delà, seul un son qui sature le micro le dépasserait,
-// la salle est donc signalée trop bruyante (tooNoisy).
-constexpr int32_t SOUND_THRESHOLD_MAX = 3500;
+// 6. Micro. Le seuil se place entre le bruit de la salle et le niveau du joueur ; l'écart
+// entre les deux est mesuré par l'étalonnage.
+constexpr int NOISE_SAMPLES = 100;             // ~2 s de mesure du bruit
+constexpr int NOISE_PERCENTILE = 90;           // niveau haut du bruit : 90 % des échantillons sont dessous
+constexpr int VOICE_SAMPLES = 15;              // ~300 ms : passage où le joueur est le plus fort
+constexpr int32_t SOUND_MAX = 1865;            // le micro sature là, d'après nos mesures
+constexpr int32_t VOICE_MIN_GAP = 300;         // écart plus petit : le joueur n'est pas assez fort
+constexpr int32_t THRESHOLD_GAP_PCT = 60;      // seuil = bruit + 60 % de l'écart...
+constexpr int32_t THRESHOLD_MARGIN = 500;      // ... mais au moins bruit + 500
+constexpr int32_t THRESHOLD_VOICE_PCT = 92;    // ... et au plus 92 % du niveau du joueur
+constexpr int32_t THRESHOLD_MIN = 1100;        // une conversation reste presque toujours dessous
+constexpr int32_t THRESHOLD_MAX = 1650;        // un souffle franc passe toujours dessus
+
+constexpr int BLOW_WINDOW = 12;                // un souffle dure : sur ~250 ms...
+constexpr int BLOW_MIN_LOUD = 10;              // ... presque tous les échantillons dépassent le seuil
+constexpr uint32_t BLOW_GAP_MS = 120;          // creux toléré sans couper le souffle
 
 // 8. Champagne (victoire)
-constexpr int32_t SHAKE_DEADBAND = 2048;          // écart vertical minimal pour compter une secousse (0,5 g)
+constexpr int32_t SHAKE_DEADBAND = 5000;          // écart minimal pour compter une secousse
 constexpr uint16_t CHAMPAGNE_SHAKES = 10;         // demi-secousses (vers le haut ou vers le bas) avant le bouchon
-constexpr float CHAMPAGNE_TILT_DEG = 60.0f;       // inclinaison minimale par rapport à la verticale
+constexpr float CHAMPAGNE_TILT_DEG = 60.0f;       // inclinaison minimale par rapport à la pose de départ
 constexpr uint32_t CHAMPAGNE_TILT_HOLD_MS = 200;  // durée minimale de l'inclinaison
+constexpr int CHAMPAGNE_POSE_SAMPLES = 25;        // ~0,5 s de mesure de la pose de départ
 
 // ---- Outils communs ----------------------------------------------------------
 
@@ -120,16 +123,37 @@ class SampleClock {
   uint32_t lastMs_ = 0;
 };
 
-// Angle entre la gourde et la verticale, en degrés (0 = debout, 90 = couchée), d'après la gravité.
-inline float tiltDegrees(const ControllerSample& s) {
-  float x = s.accel[0];
-  float y = s.accel[1];
-  float z = s.accel[2];
-  float vertical = static_cast<float>(axisValue(s, VERTICAL_AXIS));
-  float horizontalSquared = x * x + y * y + z * z - vertical * vertical;
-  float horizontal = std::sqrt(horizontalSquared > 0.0f ? horizontalSquared : 0.0f);
+// Accélération sur les trois axes.
+struct Vector {
+  float x, y, z;
+};
+
+// Gravité : moyenne glissante de l'accélération, où les secousses s'annulent.
+class GravityFilter {
+ public:
+  void update(const ControllerSample& s) {
+    if (!hasValue_) value_ = {float(s.accel[0]), float(s.accel[1]), float(s.accel[2])};
+    hasValue_ = true;
+    value_.x += (s.accel[0] - value_.x) / SMOOTHING;
+    value_.y += (s.accel[1] - value_.y) / SMOOTHING;
+    value_.z += (s.accel[2] - value_.z) / SMOOTHING;
+  }
+
+  const Vector& value() const { return value_; }
+
+ private:
+  static constexpr float SMOOTHING = 16;   // échantillons (~0,3 s)
+
+  bool hasValue_ = false;
+  Vector value_ = {0, 0, float(ONE_G)};
+};
+
+// Angle entre deux directions, en degrés.
+inline float angleBetween(const Vector& a, const Vector& b) {
+  Vector cross = {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+  float dot = a.x * b.x + a.y * b.y + a.z * b.z;
   constexpr float DEGREES_PER_RADIAN = 57.29578f;
-  return std::atan2(horizontal, vertical) * DEGREES_PER_RADIAN;
+  return std::atan2(std::hypot(cross.x, cross.y, cross.z), dot) * DEGREES_PER_RADIAN;
 }
 
 // ---- 1. Coup sec (clous) et lancer vers l'avant (boss, axe FORWARD_AXIS) ----
@@ -227,53 +251,6 @@ class CircleDetector {
   uint16_t turns_ = 0;
 };
 
-// ---- 3. Traire en rythme (vaches) -------------------------------------------
-// Un aller-retour = haut, bas, haut ; sa période est comparée au rythme cible.
-
-enum class Beat : uint8_t { None, TooSlow, OnBeat, TooFast };
-
-class MilkingDetector {
- public:
-  // Renvoie le verdict à chaque aller-retour complet, Beat::None sinon.
-  Beat update(const ControllerSample& s, uint32_t nowMs) {
-    if (!clock_.accept(nowMs)) return Beat::None;
-    int32_t dy = joyOffset(s.joy_y);
-    if (dy < -MILK_THRESHOLD) {
-      side_ = Side::Down;
-      return Beat::None;
-    }
-    if (dy <= MILK_THRESHOLD || side_ == Side::Up) return Beat::None;
-
-    // Arrivée en haut
-    bool completesStroke = side_ == Side::Down && hasBeenUp_;
-    uint32_t periodMs = nowMs - lastUpMs_;
-    side_ = Side::Up;
-    hasBeenUp_ = true;
-    lastUpMs_ = nowMs;
-    if (!completesStroke) return Beat::None;   // premier passage en haut : début de la mesure
-    strokes_++;
-    return judge(periodMs);
-  }
-
-  uint16_t strokes() const { return strokes_; }
-
- private:
-  enum class Side : uint8_t { Unknown, Up, Down };
-
-  static Beat judge(uint32_t periodMs) {
-    constexpr uint32_t tolerance = MILK_TARGET_PERIOD_MS * MILK_TOLERANCE_PCT / 100;
-    if (periodMs > MILK_TARGET_PERIOD_MS + tolerance) return Beat::TooSlow;
-    if (periodMs + tolerance < MILK_TARGET_PERIOD_MS) return Beat::TooFast;
-    return Beat::OnBeat;
-  }
-
-  SampleClock clock_;
-  Side side_ = Side::Unknown;
-  bool hasBeenUp_ = false;
-  uint32_t lastUpMs_ = 0;
-  uint16_t strokes_ = 0;
-};
-
 // ---- 4. Agitation du joystick (fleur) ---------------------------------------
 // Un changement de sens = le joystick passe du côté opposé à sa dernière direction.
 
@@ -361,8 +338,8 @@ class SwingDetector {
   uint16_t swings() const { return swings_; }
 
  private:
-  // Plus la valeur est grande, plus la moyenne suit lentement (64 échantillons ~ 1,3 s).
-  static constexpr int32_t BASELINE_SMOOTHING = 64;
+  // Plus la valeur est grande, plus la moyenne suit lentement (50 échantillons = 1 s).
+  static constexpr int32_t BASELINE_SMOOTHING = 50;
 
   int32_t removeBaseline(int32_t raw) {
     if (!hasBaseline_) {
@@ -397,79 +374,58 @@ class SwingDetector {
   uint16_t swings_ = 0;
 };
 
-// ---- 6 et 7. Micro : bruit de fond ------------------------------------------
+// ---- 6. Micro : étalonnage --------------------------------------------------
 
-// Moyenne du son sur les premiers échantillons de l'épreuve.
-class NoiseCalibration {
- public:
-  // Renvoie true quand la calibration est terminée.
-  bool update(const ControllerSample& s) {
-    if (done()) return true;
-    sum_ += s.sound;
-    count_++;
-    return done();
-  }
-
-  bool done() const { return count_ >= NOISE_CALIBRATION_SAMPLES; }
-
-  int32_t baseline() const { return count_ == 0 ? 0 : static_cast<int32_t>(sum_ / count_); }
-
- private:
-  uint32_t sum_ = 0;
-  uint16_t count_ = 0;
-};
-
-// Seuil de détection du son ; tooNoisy : calibration inutilisable, le jeu peut l'afficher.
-struct SoundThreshold {
-  int32_t level;
-  bool tooNoisy;
-};
-
-// Le plus haut de base x facteur (salle bruyante) et base + marge (salle calme),
-// plafonné à SOUND_THRESHOLD_MAX pour rester atteignable.
-inline SoundThreshold soundThreshold(int32_t baseline, int32_t factorPct, int32_t margin) {
-  int32_t level = maxValue(baseline * factorPct / 100, baseline + margin);
-  if (level > SOUND_THRESHOLD_MAX) return {SOUND_THRESHOLD_MAX, true};
-  return {level, false};
+// Valeur qui a pct % des autres en dessous d'elle.
+template <int MAX_COUNT>
+int32_t percentile(const uint16_t (&values)[MAX_COUNT], int count, int pct) {
+  uint16_t sorted[MAX_COUNT];
+  std::copy(values, values + count, sorted);
+  std::sort(sorted, sorted + count);
+  return sorted[(count - 1) * pct / 100];
 }
 
-// ---- 6. Cri (moutons) -------------------------------------------------------
-// Un cri = le son dépasse le seuil ; il faut repasser sous le seuil avant le cri suivant.
-// Un souffle long compte aussi comme un cri : accepté, il fait fuir les moutons de la même façon.
-
-class ShoutDetector {
+// Bruit de la salle : niveau haut des premiers échantillons.
+class NoiseMeter {
  public:
-  explicit ShoutDetector(int32_t threshold) : threshold_(threshold) {}
-
-  // Renvoie true au début d'un cri.
-  bool update(const ControllerSample& s, uint32_t nowMs) {
-    if (!clock_.accept(nowMs)) return false;
-    if (s.sound <= threshold_) {
-      armed_ = true;
-      return false;
-    }
-    bool wasArmed = armed_;
-    armed_ = false;
-    if (!wasArmed) return false;
-    if (hasShouted_ && nowMs - lastShoutMs_ < SHOUT_REFRACTORY_MS) return false;
-    hasShouted_ = true;
-    lastShoutMs_ = nowMs;
-    shouts_++;
-    return true;
+  void update(const ControllerSample& s) {
+    if (!done()) sounds_[count_++] = s.sound;
   }
 
-  uint16_t shouts() const { return shouts_; }
+  bool done() const { return count_ >= NOISE_SAMPLES; }
+
+  int32_t level() const { return count_ == 0 ? 0 : percentile(sounds_, count_, NOISE_PERCENTILE); }
 
  private:
-  int32_t threshold_;
-  SampleClock clock_;
-  bool armed_ = true;
-  bool hasShouted_ = false;
-  uint32_t lastShoutMs_ = 0;
-  uint16_t shouts_ = 0;
+  uint16_t sounds_[NOISE_SAMPLES] = {};
+  int count_ = 0;
 };
 
-// ---- 7. Souffle long (ballon) -----------------------------------------------
+// Niveau du joueur : médiane de son passage le plus fort. Un bruit plus bref ne compte pas.
+class VoiceMeter {
+ public:
+  void update(const ControllerSample& s) {
+    lastSounds_[count_++ % VOICE_SAMPLES] = s.sound;
+    if (count_ >= VOICE_SAMPLES) best_ = maxValue(best_, percentile(lastSounds_, VOICE_SAMPLES, 50));
+  }
+
+  int32_t level() const { return best_; }
+
+ private:
+  uint16_t lastSounds_[VOICE_SAMPLES] = {};
+  int count_ = 0;
+  int32_t best_ = 0;
+};
+
+// Seuil de détection du son ; voiceGap : écart entre le joueur et le bruit, 0 s'il est inconnu.
+inline int32_t soundThreshold(int32_t noise, int32_t voiceGap) {
+  int32_t level = noise + maxValue(THRESHOLD_MARGIN, voiceGap * THRESHOLD_GAP_PCT / 100);
+  if (voiceGap > 0) level = std::min(level, (noise + voiceGap) * THRESHOLD_VOICE_PCT / 100);
+  return std::clamp(level, THRESHOLD_MIN, THRESHOLD_MAX);
+}
+
+// ---- 6. Souffle long (ballon) -----------------------------------------------
+// Un souffle commence quand presque tous les derniers échantillons dépassent le seuil.
 
 class BlowDetector {
  public:
@@ -478,35 +434,30 @@ class BlowDetector {
   // Renvoie true tant que le joueur souffle.
   bool update(const ControllerSample& s, uint32_t nowMs) {
     if (!clock_.accept(nowMs)) return blowing_;
-    if (s.sound > threshold_) {
-      if (!blowing_) {
-        blowing_ = true;
-        startMs_ = nowMs;
-      }
-      lastLoudMs_ = nowMs;
-    } else if (blowing_ && nowMs - lastLoudMs_ > BLOW_GAP_MS) {
-      blowing_ = false;
-    }
+    bool isLoud = s.sound > threshold_;
+    wasLoud_[next_] = isLoud;
+    next_ = (next_ + 1) % BLOW_WINDOW;
+    if (isLoud) lastLoudMs_ = nowMs;
+    if (std::count(wasLoud_, wasLoud_ + BLOW_WINDOW, true) >= BLOW_MIN_LOUD) blowing_ = true;
+    else if (nowMs - lastLoudMs_ > BLOW_GAP_MS) blowing_ = false;
     return blowing_;
   }
 
   bool blowing() const { return blowing_; }
 
-  // Durée du souffle en cours, ou du dernier souffle terminé, en ms.
-  uint32_t durationMs() const { return lastLoudMs_ - startMs_; }
-
  private:
   int32_t threshold_;
   SampleClock clock_;
+  bool wasLoud_[BLOW_WINDOW] = {};   // derniers échantillons
+  int next_ = 0;
   bool blowing_ = false;
-  uint32_t startMs_ = 0;
   uint32_t lastLoudMs_ = 0;
 };
 
 // ---- 8. Champagne (victoire) ------------------------------------------------
 // Secousses verticales jusqu'au nombre demandé, puis inclinaison tenue : le bouchon saute.
-// Une demi-secousse = un mouvement vers le haut ou vers le bas. Pencher la gourde change la
-// gravité sur l'axe vertical et peut compter comme une demi-secousse.
+// Une demi-secousse = un mouvement vers le haut ou vers le bas. L'inclinaison se mesure depuis la
+// pose de départ : créer le détecteur au début de l'épreuve.
 
 enum class ChampagneState : uint8_t { Shaking, Ready, Popped };
 
@@ -514,13 +465,14 @@ class ChampagneDetector {
  public:
   ChampagneState update(const ControllerSample& s, uint32_t nowMs) {
     if (!clock_.accept(nowMs)) return state_;
+    updateGravity(s);
     if (state_ == ChampagneState::Shaking) {
       shakes_.update(s, nowMs);
       if (shakes_.swings() >= CHAMPAGNE_SHAKES) state_ = ChampagneState::Ready;
       return state_;
     }
     if (state_ == ChampagneState::Popped) return state_;
-    if (tiltDegrees(s) < CHAMPAGNE_TILT_DEG) {
+    if (angleBetween(startGravity_, gravity_.value()) < CHAMPAGNE_TILT_DEG) {
       tilting_ = false;
       return state_;
     }
@@ -535,9 +487,19 @@ class ChampagneDetector {
   uint16_t shakes() const { return shakes_.swings(); }
 
  private:
+  void updateGravity(const ControllerSample& s) {
+    gravity_.update(s);
+    if (poseSamples_ >= CHAMPAGNE_POSE_SAMPLES) return;
+    poseSamples_++;
+    startGravity_ = gravity_.value();
+  }
+
   // Seule compte la secousse, pas sa force : plage "bonne" sans limite.
   SwingDetector shakes_{VERTICAL_AXIS, SHAKE_DEADBAND, 0, INT32_MAX};
   SampleClock clock_;
+  GravityFilter gravity_;
+  Vector startGravity_ = {0, 0, 0};
+  int poseSamples_ = 0;
   ChampagneState state_ = ChampagneState::Shaking;
   bool tilting_ = false;
   uint32_t tiltStartMs_ = 0;

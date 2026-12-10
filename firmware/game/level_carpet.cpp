@@ -22,10 +22,9 @@ static const uint32_t BLINK_MS = 100;
 // Commande : joystick, ou inclinaison de la manette par rapport à sa position de départ.
 static const int JOY_DEADZONE = 800;
 static const int JOY_FULL = 2000;
-static const gestures::Axis TILT_AXIS = gestures::Axis::Y;   // à fixer selon le montage du capteur
-static const int TILT_UP_SIGN = 1;                           // -1 si la manette fait l'inverse
-static const int TILT_DEADZONE = gestures::ONE_G * 15 / 100;
-static const int TILT_FULL = gestures::ONE_G * 60 / 100;
+static const gestures::Axis TILT_AXIS = gestures::Axis::X;   // augmente quand le bout de la banane monte
+static const int TILT_DEADZONE = 500;
+static const int TILT_FULL = 2000;
 static const uint32_t TILT_REST_MS = 1000;     // mesure de la position de départ
 static const uint32_t SILENCE_MS = 500;        // sans échantillon : commande au repos
 static const uint32_t MAX_STEP_MS = 50;        // après une pause, rien ne fait de bond
@@ -108,7 +107,7 @@ static float scaleCommand(int offset, int deadzone, int full) {
 static float verticalCommand(uint32_t now) {
   if (now - lastSample >= SILENCE_MS) return 0;
   const float byJoystick = scaleCommand(joyY, JOY_DEADZONE, JOY_FULL);
-  const float byTilt = TILT_UP_SIGN * scaleCommand(tilt, TILT_DEADZONE, TILT_FULL);
+  const float byTilt = scaleCommand(tilt, TILT_DEADZONE, TILT_FULL);
   return fabsf(byJoystick) >= fabsf(byTilt) ? byJoystick : byTilt;
 }
 
@@ -142,7 +141,7 @@ static void createWinds(lv_obj_t *parent) {
 static float highestY() { return SKY_TOP + carpetImages[0]->header.h / 2.0f; }
 static float lowestY() { return SKY_BOTTOM - carpetImages[0]->header.h / 2.0f; }
 
-static void show(lv_obj_t *parent, bool) {
+static void show(lv_obj_t *parent) {
   started = gagShown = false;
   joyY = tilt = restSum = restCount = 0;
   waveIndex = 0;

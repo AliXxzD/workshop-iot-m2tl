@@ -10,7 +10,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,10 +35,14 @@ RGB565A8 = 0x14   # plan RGB565, puis plan alpha
 
 # ---- Fonds -------------------------------------------------------------------
 
+CLIMB_SCENE = "props/hall_stairs_right.png"   # hall du temple, aussi décor de l'échafaudage
+
 # Scènes à dégradés fins, gardées telles quelles. Les fonds *_base.png n'ont pas les éléments
 # animés, que firmware/game/ambiance.cpp dessine par-dessus.
 DETAILED_SOURCES = {
-    "courtyard": "props/floor1_scene_hd.png",
+    "courtyard": ANIM / "floor1/floor1_courtyard_base.png",
+    "entrance": "props/temple_entree_hd.png",
+    "hall": CLIMB_SCENE,
     "workshop": ANIM / "etage1_atelier/etage1_atelier_base.png",
     "room_2": ANIM / "etage2_cuisine/etage2_cuisine_base.png",
     "room_3": "props/etage3_clown_hd.png",
@@ -47,8 +51,10 @@ DETAILED_SOURCES = {
     "room_6": ANIM / "etage6_sommet/etage6_sommet_base.png",
 }
 
-# Fonds complets dont on efface seulement les lanternes, avec ces zones du *_base.png.
+# Fonds complets dont on efface seulement les lanternes et la fumée, avec ces zones du *_base.png.
 ERASED_ZONES = {
+    "hall": (ANIM / "etage1_hall/etage1_hall_base.png",
+             [(210, 80, 250, 136), (340, 80, 380, 136), (580, 80, 620, 136), (290, 245, 320, 336)]),
     "room_3": (ANIM / "etage3_clown/etage3_clown_base.png",
                [(130, 80, 170, 136), (680, 80, 720, 136)]),
     "room_5": (ANIM / "etage5_jardin/etage5_jardin_base.png",
@@ -60,7 +66,7 @@ FLAT_SOURCES = {
     "home": "screens/home_3.png",
     **{f"comic_{i}": f"comic/panel_{i}.png" for i in range(1, 8)},
     **{name: f"fights/{name}.png" for name in (
-        "nails", "sweep", "clown", "sheep", "cow", "lamp", "flower", "boss", "champagne",
+        "nails", "sweep", "clown", "cow", "lamp", "flower", "boss", "champagne",
         "goon_king")},
     **{name: f"levels/{name}.png" for name in ("balloons", "ride", "carpet", "tower")},
     "game_over": "screens/home_1.png",
@@ -78,7 +84,6 @@ FLUE_TOLERANCE = 14
 
 # Échafaudage du niveau de l'étage 1, dessiné sur le hall du temple.
 # Garder les mêmes coordonnées dans firmware/game/scaffold.h.
-CLIMB_SCENE = "props/hall_stairs_right.png"
 CLIMB_BRIGHTNESS = 0.45
 BEAMS = [(0, 800, 450), (0, 700, 340), (100, 800, 230), (0, 700, 120)]   # gauche, droite, dessus
 BEAM_HEIGHT = 20
@@ -86,6 +91,10 @@ BEAM_COLOR = (192, 57, 43)
 BEAM_EDGE_COLOR = (226, 172, 60)
 LADDERS = [640, 160, 640]   # milieu ; l'échelle i relie les poutres i et i + 1
 LADDER_WIDTH = 44
+
+# Chapiteau du niveau de l'étage 3, adouci : Kevin, orange, se perdrait sur ses bandes rouges.
+BALLOONS_COLOR = 0.6        # 0 = gris, 1 = couleurs d'origine
+BALLOONS_BRIGHTNESS = 0.55
 
 # Cheminée du niveau de l'étage 2 : deux murs de briques, et le conduit au milieu.
 CHIMNEY_COLOR = (108, 86, 76)   # la suie noire doit s'y voir
@@ -158,6 +167,11 @@ def compose_chimney():
     return image
 
 
+def soften(image, color, brightness):
+    """Image plus grise et plus sombre."""
+    return ImageEnhance.Brightness(ImageEnhance.Color(image).enhance(color)).enhance(brightness)
+
+
 def compose_climb():
     """Scène assombrie, avec l'échafaudage devant."""
     image = load_background(CLIMB_SCENE).point(lambda level: level * CLIMB_BRIGHTNESS)
@@ -176,6 +190,7 @@ def reduce_colors(image):
 def make_backgrounds():
     images = {name: load_background(source) for name, source in FLAT_SOURCES.items()}
     ImageDraw.floodfill(images["sweep"], FLUE_POINT, FLUE_COLOR, thresh=FLUE_TOLERANCE)
+    images["balloons"] = soften(images["balloons"], BALLOONS_COLOR, BALLOONS_BRIGHTNESS)
     for guardian in GUARDIANS:
         images[f"vs_{guardian}"] = compose_versus("kevin_angry", f"{guardian}_confident")
         images[f"win_{guardian}"] = compose_versus("kevin_neutral", f"{guardian}_defeated")
@@ -222,16 +237,14 @@ def crop_together(images):
 # Groupes d'objets : fichiers de props/, puis largeur ou hauteur de leur boîte commune.
 PROP_GROUPS = [
     (["nail"], {"height": 200}),
-    (["mallet"], {"width": 150}),
     (["sweep_brush"], {"height": 180}),
     (["soot"], {"width": 90}),
     (["balloon_sword"], {"height": 300}),
     (["balloon_pop"], {"width": 220}),
-    (["sheep_1", "sheep_2", "sheep_scared"], {"width": 130}),
-    (["cow_calm", "cow_angry"], {"width": 420}),
+    (["sheep_1", "sheep_2"], {"width": 130}),
+    (["cow_calm"], {"width": 409}),
     (["bucket_1", "bucket_2", "bucket_3"], {"width": 110}),
     (["lamp", "lamp_hot"], {"width": 260}),
-    (["sake_pour"], {"width": 170}),
     (["splash_1"], {"width": 100}),
     (["flower_1", "flower_2", "flower_3"], {"height": 300}),
     (["rocket"], {"height": 90}),
@@ -248,6 +261,8 @@ GOON_BIG_HEIGHT = 260
 PLANK_WIDTH = 800
 BALLOON_HEIGHT = 260
 BALLOON_WIDENINGS = (1, 1.25, 1.5)
+NAIL_ANGLE = 14          # clou tordu, en degrés
+NAIL_OUTSIDE = 42        # partie du clou hors de la planche quand il se tord (nails.cpp)
 GOURD_WIDTH = 230
 SAKE_JET_WIDTH = 100
 
@@ -258,7 +273,6 @@ GOURD_RIM = [(222, 470), (232, 495), (248, 518), (270, 534)]
 SMALL_KEVIN_HEIGHT = 64
 SMALL_JUMP_HEIGHT = 60   # jambes repliées
 SMALL_GUARDIAN_HEIGHT = 85
-THROWN_OBJECTS = ["log", "soot", "ball", "hay", "vase", "bomb"]
 THROWN_SIZE = 36
 THROWN_FRAMES = 8        # images d'un tour complet
 OUTLINE_WIDTH = 2
@@ -346,12 +360,11 @@ def make_rolling(name):
 
 def make_climb_sprites():
     sprites = make_small_kevin()
-    for name in GUARDIANS:   # à gauche de Kevin : tournés vers la droite
-        guardian = ImageOps.mirror(make_guardian(name, SMALL_GUARDIAN_HEIGHT - 2 * OUTLINE_WIDTH))
-        sprites[f"small_{name}"] = add_outline(guardian)
-    for name in THROWN_OBJECTS:
-        sprites[f"roll_{name}"] = make_rolling(name)
-    sprites["throw_bomb"] = make_thrown("bomb")   # lancée par Maître Goon pendant son épreuve
+    carpenter = make_guardian("carpenter", SMALL_GUARDIAN_HEIGHT - 2 * OUTLINE_WIDTH)
+    sprites["small_carpenter"] = add_outline(ImageOps.mirror(carpenter))   # tourné vers Kevin
+    sprites["roll_log"] = make_rolling("log")
+    sprites["throw_bomb"] = make_thrown("bomb")   # tour et combat contre Maître Goon
+    sprites["throw_ball"] = make_thrown("ball")   # ballons du clown
     return sprites
 
 
@@ -359,9 +372,6 @@ def make_climb_sprites():
 
 # Groupes d'objets : fichiers de levels/, puis largeur ou hauteur de leur boîte commune.
 LEVEL_GROUPS = [
-    (["banana_peel"], {"width": 64}),
-    (["sake_barrel"], {"height": 64}),
-    (["disciple"], {"height": 84}),
     (["ride_1", "ride_2", "ride_jump"], {"height": 130}),
     (["fence"], {"height": 60}),
     (["mud"], {"width": 110}),
@@ -390,16 +400,17 @@ def make_level_sprites():
         sprites.update(make_group(names, "levels", **size))
     for name, prop, width in LEVEL_PROPS:
         sprites[name] = make_group([prop], width=width)[prop]
+    for name in ("bat", "vase"):   # violets sur une grotte violette
+        sprites[name] = add_outline(sprites[name])
     chain = crop(load(ASSETS / "levels/chain.png"))
     sprites["chain"] = chain.resize(CHAIN_SIZE, Image.Resampling.LANCZOS)
     sprites["chain_gold"] = make_golden(chain).resize(CHAIN_SIZE, Image.Resampling.LANCZOS)
-    sprites["kevin_jump_right"] = scale_to_height(crop(load(KEVIN / "jump/right_2.png")), KEVIN_HEIGHT)
     return sprites
 
 
 # ---- Personnages des épreuves (actors.cpp) ---
 
-KEVIN_ACTS = ["hammer", "sweep", "blow", "shout", "milk", "rub", "throw", "shake"]
+KEVIN_ACTS = ["hammer", "sweep", "blow", "milk", "rub", "throw", "shake"]
 KEVIN_ACT_HEIGHT = 175
 GOON_POSES = ["laugh", "1", "2", "hurt", "throw", "shield", "beard"]
 
@@ -544,6 +555,13 @@ def make_plank():
     return scale(opaque, PLANK_WIDTH / plank.width)
 
 
+def make_bent_nail(nail):
+    """Clou tordu, penché autour de l'endroit où il entre dans la planche ; cet endroit est au milieu."""
+    box = ImageOps.expand(nail, nail.height, fill=(0, 0, 0, 0))   # place pour pencher
+    x, y = box.width // 2, nail.height + NAIL_OUTSIDE
+    return center_on(box.rotate(-NAIL_ANGLE, Image.Resampling.BICUBIC, center=(x, y)), x)
+
+
 def make_balloons():
     """Ballon de plus en plus gonflé, de balloon_1 à balloon_9 : chaque dessin est élargi d'avance,
     la carte est trop lente pour le faire en jeu. Boîte commune."""
@@ -607,8 +625,7 @@ def make_sprites():
     sprites["tornado_1"] = make_tornado(0)
     sprites["tornado_2"] = make_tornado(np.pi)
     sprites["giant_rocket_back"] = ImageOps.mirror(sprites["giant_rocket"])
-    for pose in ("1", "2", "scared"):
-        sprites[f"sheep_right_{pose}"] = ImageOps.mirror(sprites[f"sheep_{pose}"])
+    sprites["nail_bent"] = make_bent_nail(sprites["nail"])
     sprites["plank"] = make_plank()
     sprites.update(make_balloons())
     sprites["gourd"] = make_gourd()
@@ -629,9 +646,13 @@ ANIMATION_SHEETS = {
     "lantern": ("commun/lanterne_12f.png", 12, 2, (8, 0, 40, 56)),
     "flame": ("commun/flammes_12f.png", 12, 2, (4, 11, 52, 48)),
     "cowbell": ("commun/cloche_vache_12f.png", 12, 2, (2, 0, 38, 38)),
+    "smoke": ("commun/fumee_encens_24f.png", 24, 4, (10, 6, 58, 150)),
     "steam": ("commun/vapeur_24f.png", 24, 4, (10, 4, 54, 84)),
     "wisp": ("commun/volute_lavande_24f.png", 24, 4, (8, 8, 48, 130)),
     "rain": ("commun/pluie_hublot_12f.png", 12, 3, (0, 0, 108, 48)),
+    "petal": ("floor1/petale_6f.png", 6, 1, (0, 0, 12, 12)),
+    "koi": ("floor1/koi_4f.png", 4, 1, (0, 0, 42, 21)),
+    "crow": ("floor1/corbeau_4f.png", 4, 1, (0, 0, 36, 30)),
     "straw": ("commun/brins_paille_4.png", 4, 1, (0, 0, 16, 16)),
 }
 

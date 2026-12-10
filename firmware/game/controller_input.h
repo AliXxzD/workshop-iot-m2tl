@@ -11,10 +11,11 @@ void initController();
 bool readControllerSample();
 
 // Raccourci de test : 'g' et 1 à 6 pour le gardien d'un étage, 7 pour le champagne ; 'k' et 1 à 6
-// pour le niveau d'action d'un étage, 0 pour la course du début.
+// pour le niveau d'action d'un étage, 0 pour la marche du début ; 't' pour une épreuve d'un étage.
 struct Shortcut {
-  char kind;    // '\0' : aucun raccourci
+  char kind;       // '\0' : aucun raccourci
   int number;
+  int trial = 0;   // numéro de l'épreuve dans l'étage, pour 't'
 };
 
 // Raccourci reçu depuis le dernier appel.

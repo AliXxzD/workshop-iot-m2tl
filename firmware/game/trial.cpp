@@ -2,25 +2,25 @@
 
 #include <Arduino.h>
 #include "actors.h"
+#include "blow_calibration.h"
 #include "hud.h"
 #include "trial_runner.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-static const uint32_t CALIBRATION_MAX_MS = 1500;   // sans contrôleur, on n'attend pas plus
+static const uint32_t NOISE_MAX_MS = 2500;         // mesure du bruit ; sans contrôleur, on n'attend pas plus
 static const int COUNTDOWN_FROM = 3;
 static const uint32_t COUNTDOWN_STEP_MS = 1000;
 static const uint32_t COUNT_GOON_MS = 600;         // « GOON ! » au début du jeu
 static const uint32_t WON_PAUSE_MS = 800;          // laisse voir le résultat
 
 // ---- État --------------------------------------------------------------------
-enum class Phase { Instructions, Countdown, Playing, Won, Failed };
+enum class Phase { Instructions, Calibration, Countdown, Playing, Won, Failed };
 
 static const Trial *trial;
 static Phase phase;
 static uint32_t phaseStart;
 static bool startRequested;   // Start appuyé pendant la consigne
-static gestures::NoiseCalibration calibration;
 static int shownDigit;        // décompte
 static uint32_t shownSeconds;
 
@@ -46,8 +46,6 @@ void setTrialStatus(const char *text) {
 }
 
 void loseTrialTime(uint32_t ms) { phaseStart -= ms; }   // comme si le jeu avait commencé plus tôt
-
-int32_t roomNoise() { return calibration.baseline(); }   // 0 si aucun échantillon n'est arrivé
 
 lv_obj_t *createSprite(lv_obj_t *parent, const char *name, int x, int y) {
   lv_obj_t *image = lv_image_create(parent);
@@ -117,7 +115,7 @@ static void showOverlayLine(const Line &line) {
 void showTrial(lv_obj_t *parent, const Trial &newTrial, int lives, const char *guardian, bool isDrunk) {
   trial = &newTrial;
   startRequested = false;
-  calibration = gestures::NoiseCalibration();
+  startNoiseMeasure();
 
   lv_obj_clean(parent);
   scene = createLayer(parent);
@@ -130,33 +128,37 @@ void showTrial(lv_obj_t *parent, const Trial &newTrial, int lives, const char *g
   enterPhase(Phase::Instructions, millis());
 }
 
-static bool usesMicrophone() { return trial == &SHEEP_TRIAL || trial == &BALLOON_TRIAL; }
+static bool usesMicrophone() { return trial == &BALLOON_TRIAL || trial == &BOSS_TRIAL; }
 
-// Prévient le joueur si un cri ne peut pas se distinguer du bruit de la salle.
-static void warnIfTooNoisy() {
-  using namespace gestures;
-  if (!usesMicrophone() || !soundThreshold(roomNoise(), SHOUT_FACTOR_PCT, SHOUT_MARGIN).tooNoisy) return;
-  lv_obj_t *panel = createPanel(overlay, 220, 200, 360, 60);
-  createLabel(panel, "Salle trop bruyante !", FONT_BOLD, COLOR_RED);
+static void startCalibration(uint32_t now) {
+  lv_obj_clean(overlay);   // retire la consigne
+  showCalibration(overlay, now);
+  enterPhase(Phase::Calibration, now);
 }
 
 static void startCountdown(uint32_t now) {
-  lv_obj_clean(overlay);   // retire la consigne
+  lv_obj_clean(overlay);   // retire la consigne, ou l'étalonnage
   lv_obj_remove_flag(banner, LV_OBJ_FLAG_HIDDEN);
   shownDigit = 0;
   enterPhase(Phase::Countdown, now);
 }
 
+// Le micro de l'épreuve a besoin du bruit de la salle, mesuré pendant la consigne.
+static bool isWaitingForNoise(uint32_t now) {
+  return usesMicrophone() && !isNoiseMeasured() && now - phaseStart < NOISE_MAX_MS;
+}
+
 static void updateInstructions(bool startPressed, uint32_t now) {
   startRequested |= startPressed;
-  const bool calibrated = calibration.done() || now - phaseStart >= CALIBRATION_MAX_MS;
-  if (startRequested && calibrated) startCountdown(now);
+  if (!startRequested) return;
+  if (usesMicrophone() && needsCalibration()) startCalibration(now);   // il mesure lui-même le bruit
+  else if (!isWaitingForNoise(now)) startCountdown(now);
 }
 
 // ---- Jeu ---------------------------------------------------------------------
 
 static void startPlaying(uint32_t now) {
-  Serial.printf("TRIAL %s start, bruit %d\n", trial->name, (int)roomNoise());
+  Serial.printf("TRIAL %s start, souffle %d\n", trial->name, (int)blowThreshold());
   showCount("count_goon");
   trial->start(now);
   enterPhase(Phase::Playing, now);
@@ -212,8 +214,11 @@ static void updatePlaying(uint32_t now) {
   }
 }
 
+bool isTrialPlaying() { return phase == Phase::Playing; }
+
 void feedTrial(const gestures::ControllerSample &sample, uint32_t now) {
-  if (phase == Phase::Instructions && !calibration.done() && calibration.update(sample)) warnIfTooNoisy();
+  if (phase == Phase::Instructions) measureNoise(sample);
+  if (phase == Phase::Calibration) feedCalibration(sample);
   if (phase == Phase::Playing && !isTimeUp(now)) trial->feed(sample, now);
 }
 
@@ -222,6 +227,9 @@ TrialEvent updateTrial(bool startPressed, uint32_t now) {
   switch (phase) {
     case Phase::Instructions:
       updateInstructions(startPressed, now);
+      return TrialEvent::None;
+    case Phase::Calibration:
+      if (updateCalibration(now)) startCountdown(now);
       return TrialEvent::None;
     case Phase::Countdown:
       updateCountdown(now);

@@ -7,12 +7,11 @@
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-// Geste : à régler selon le montage du capteur dans la banane.
 static const gestures::Axis PUMP_AXIS = gestures::VERTICAL_AXIS;
-// Banane secouée : l'accélération est la plus forte quand la main arrive en bas. Mettre -1 si le
-// hérisson bouge à l'envers de la main.
-static const int DOWN_SIGN = 1;
-static const int32_t PUMP_DEADBAND = 2000;   // ~0,5 g ; au-delà, tout mouvement compte
+// Quand la main arrive en bas, l'axe donne un pic du même signe que la gravité, négatif dans nos
+// mesures. Mettre 1 si le hérisson bouge à l'envers de la main.
+static const int DOWN_SIGN = -1;
+static const int32_t PUMP_DEADBAND = 5000;   // au-delà, tout mouvement compte ; pics mesurés vers 30000
 
 static const uint32_t TRIAL_MS = 28000;
 static const int SOOT_COUNT = 8;

@@ -95,6 +95,8 @@ void showKevinScored(uint32_t now) {
   shake(guardian);
 }
 
+void showKevinHiccup() { hop(kevin, 2 * HOP_HEIGHT, 2); }
+
 void showKevinMissed() {
   shake(kevin);
   hop(guardian, HOP_HEIGHT, 3);

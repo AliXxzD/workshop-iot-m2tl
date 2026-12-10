@@ -23,7 +23,7 @@
   <li data-code="ArrowRight">→ joystick</li>
   <li data-code="Enter">Entrée : Start</li>
   <li data-code="Space">Espace : coup sec, lancer</li>
-  <li data-code="KeyC">C : cri, souffle</li>
+  <li data-code="KeyC">C : souffle</li>
   <li data-code="KeyF">F : secousse à gauche</li>
   <li data-code="KeyG">G : secousse à droite</li>
   <li data-code="KeyV">V : secousse vers le haut</li>
@@ -32,7 +32,7 @@
 </ul>
 <p>Raccourcis de test : aller directement à un gardien, ou avec Maj au niveau d'action qui y mène.</p>
 <ul>
-  <li data-code="Digit0">0 : course du début</li>
+  <li data-code="Digit0">0 : marche du début</li>
   <li data-code="Digit1">1 : charpentier</li>
   <li data-code="Digit2">2 : ramoneur</li>
   <li data-code="Digit3">3 : clown</li>
@@ -80,7 +80,7 @@ function releaseAll() {
   shortcutPending = "";
 }
 
-// Gardien (g), ou niveau d'action avec Maj (k) ; 0 est la course du début, le champagne n'a pas de niveau.
+// Gardien (g), ou niveau d'action avec Maj (k) ; 0 est la marche du début, le champagne n'a pas de niveau.
 function shortcutLine(digit, withShift) {
   const isLevel = digit === "0" || (withShift && digit !== "7");
   return isLevel ? `k ${digit}\n` : `g ${digit}\n`;
@@ -129,10 +129,10 @@ function axis(lowCode, highCode) {
 function acceleration() {
   if (strikePending) return [16000, 16000, 4096];
   if (pressed.has("KeyT")) return [4096, 0, 0];
-  if (pressed.has("KeyF")) return [-7000, 0, 4096];
-  if (pressed.has("KeyG")) return [7000, 0, 4096];
-  if (pressed.has("KeyV")) return [0, 0, 11000];
-  if (pressed.has("KeyB")) return [0, 0, -3000];
+  if (pressed.has("KeyF")) return [0, -10000, 4096];
+  if (pressed.has("KeyG")) return [0, 10000, 4096];
+  if (pressed.has("KeyV")) return [0, 10000, 4096];
+  if (pressed.has("KeyB")) return [0, -10000, 4096];
   return [0, 0, 4096];
 }
 
@@ -143,7 +143,7 @@ function nextLines() {
   const joyY = axis("ArrowDown", "ArrowUp");
   const button = pressed.has("Enter") ? 1 : 0;
   const [ax, ay, az] = acceleration();
-  const sound = pressed.has("KeyC") ? 3000 : 0;
+  const sound = pressed.has("KeyC") ? 1860 : 0;
   const lines = `${shortcutPending}j ${joyX} ${joyY} ${button} ${ax} ${ay} ${az} ${sound}\n`;
   strikePending = false;
   shortcutPending = "";

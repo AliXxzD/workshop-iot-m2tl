@@ -4,6 +4,7 @@
 #include "actors.h"
 #include "boss_scene.h"
 #include "gestures.h"
+#include "trial.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
@@ -164,7 +165,7 @@ void fireRocket(uint32_t now) {
 
 bool launchRocket(uint32_t now) {
   if (!isRocketReady(now)) return false;
-  fireRocket(now);
+  fireRocket(now - INPUT_LATENCY_MS);   // partie quand le joueur a frappé
   return true;
 }
 

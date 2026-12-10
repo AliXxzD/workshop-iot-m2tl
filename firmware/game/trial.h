@@ -33,12 +33,15 @@ struct Trial {
 extern const Trial NAILS_TRIAL;
 extern const Trial SWEEP_TRIAL;
 extern const Trial BALLOON_TRIAL;
-extern const Trial SHEEP_TRIAL;
 extern const Trial COW_TRIAL;
 extern const Trial LAMP_TRIAL;
 extern const Trial FLOWER_TRIAL;
 extern const Trial BOSS_TRIAL;
 extern const Trial CHAMPAGNE_TRIAL;
+
+// Retard entre ce que le joueur voit et son geste reçu : affichage, capteur et radio. Un coup est
+// jugé sur ce qui était affiché quand le joueur a frappé.
+const uint32_t INPUT_LATENCY_MS = 70;
 
 // ---- Services fournis aux épreuves -------------------------------------------
 // Bandeau du haut (y 0 à 60) : réservé à ces deux services et au chrono.
@@ -52,8 +55,8 @@ void showTrialMessage(const char *text, uint32_t color);
 // Retire du temps au chrono, pour punir une erreur pendant le jeu.
 void loseTrialTime(uint32_t ms);
 
-// Bruit de fond de la salle, mesuré pendant la consigne.
-int32_t roomNoise();
+// Son au-dessus duquel le joueur souffle, d'après l'étalonnage du micro.
+int32_t blowThreshold();
 
 // ---- Sprites -----------------------------------------------------------------
 

@@ -53,7 +53,7 @@ static const Runner RIDE = {
   .streakCount = sizeof(STREAKS) / sizeof(STREAKS[0]),
 };
 
-static void showRide(lv_obj_t *parent, bool) { showRunner(parent, RIDE); }
+static void showRide(lv_obj_t *parent) { showRunner(parent, RIDE); }
 
 const Level SHEEP_RIDE_LEVEL = {
   .name = "ride",

@@ -15,7 +15,7 @@ static const ShaftTheme CHIMNEY = {
   .gag = "ÇA SENT LE ROUSSI !",
 };
 
-static void show(lv_obj_t *parent, bool) { showShaft(parent, CHIMNEY); }
+static void show(lv_obj_t *parent) { showShaft(parent, CHIMNEY); }
 
 const Level CHIMNEY_LEVEL = {
   .name = "CHIMNEY",

@@ -15,6 +15,9 @@ void createMessage(lv_obj_t *parent);
 void updateMessage(uint32_t now);
 void hideMessage();
 
+// Le médaillon de Kevin ivre sursaute.
+void showKevinHiccup();
+
 // Médaillons dans les coins du haut. guardian : nom du gardien, nullptr s'il n'est pas là.
 void createAvatars(lv_obj_t *parent, const char *guardian, bool isDrunk);
 void updateAvatars(uint32_t now);

@@ -43,5 +43,5 @@ Ouvrir `tools/keyboard_controller.html` dans Chrome, cliquer sur Connecter et ch
 la carte (elle peut redémarrer) : flèches = joystick, Entrée = Start, Espace = coup sec ou lancer,
 C = cri ou souffle, F / G = secousse à gauche / à droite, V / B = secousse vers le haut / le bas,
 T = gourde inclinée. Raccourcis de test : 1 à 6 = face au gardien de l'étage, 7 = champagne,
-Maj + 1 à 6 = niveau d'action de l'étage, 0 = course du début (sur le port série : `g 1` à `g 7`,
+Maj + 1 à 6 = niveau d'action de l'étage, 0 = marche du début (sur le port série : `g 1` à `g 7`,
 `k 0` à `k 6`).

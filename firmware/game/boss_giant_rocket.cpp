@@ -76,8 +76,7 @@ static void flyBack(void *, int32_t percent) {
 // ---- Déroulement -------------------------------------------------------------
 
 static void start(uint32_t now) {
-  using namespace gestures;
-  blow = BlowDetector(soundThreshold(roomNoise(), BLOW_FACTOR_PCT, BLOW_MARGIN).level);
+  blow = gestures::BlowDetector(blowThreshold());
   wasBlowing = false;
   startTime = now;
   lastUpdate = now;

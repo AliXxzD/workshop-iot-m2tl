@@ -31,7 +31,7 @@ void showLevel(lv_obj_t *parent, const Level &newLevel, int lives, bool isDrunk)
   hearts = createHearts(parent, 96, 10, lives);
   createHint(parent);
   createMessage(parent);
-  level->show(scene, isDrunk);
+  level->show(scene);
 }
 
 void feedLevel(const gestures::ControllerSample &sample, uint32_t now) { level->feed(sample, now); }

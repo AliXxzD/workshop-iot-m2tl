@@ -8,6 +8,9 @@ enum class TrialEvent { None, Won, Lost };
 // Affiche l'épreuve et sa consigne. guardian : nom du gardien, nullptr s'il n'est pas là.
 void showTrial(lv_obj_t *parent, const Trial &trial, int lives, const char *guardian, bool isDrunk);
 
+// Vrai pendant le jeu : ni consigne, ni étalonnage, ni décompte, ni résultat.
+bool isTrialPlaying();
+
 // À appeler pour chaque échantillon reçu du contrôleur.
 void feedTrial(const gestures::ControllerSample &sample, uint32_t now);
 

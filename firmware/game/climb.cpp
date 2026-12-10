@@ -2,32 +2,15 @@
 #include "level.h"
 
 #include <Arduino.h>
-#include "hud.h"
 #include "scaffold.h"
-#include "trial.h"   // sprite(), createSprite()
+#include "trial.h"   // sprite(), createSprite(), showTrialMessage()
 #include "ui.h"
 
-// ---- Difficulté --------------------------------------------------------------
-
-struct ClimbStage {
-  const char *background;
-  const char *guardian;
-  const char *object;         // planche de l'objet lancé par le gardien
-  int objectSpeed;            // pixels par seconde
-  uint32_t throwIntervalMs;
-};
-
-// Un par étage.
-static const ClimbStage STAGES[] = {
-  {"climb_1", "small_carpenter",   "roll_log",  140, 2600},
-  {"climb_2", "small_sweep",       "roll_soot", 152, 2480},
-  {"climb_3", "small_clown",       "roll_ball", 164, 2360},
-  {"climb_4", "small_farmer",      "roll_hay",  176, 2240},
-  {"climb_5", "small_genie",       "roll_vase", 188, 2120},
-  {"climb_6", "small_master_goon", "roll_bomb", 200, 2000},
-};
-
 // ---- Réglages ----------------------------------------------------------------
+static const char *const GUARDIAN = "small_carpenter";
+static const char *const OBJECT = "roll_log";   // planche de l'objet lancé par le gardien
+static const int OBJECT_SPEED = 140;            // pixels par seconde
+static const uint32_t THROW_INTERVAL_MS = 2600;
 static const float WALK_SPEED = 0.135f;         // pixels par ms (135 px/s)
 static const float CLIMB_SPEED = 0.09f;
 static const int JUMP_HEIGHT = 45;
@@ -38,8 +21,6 @@ static const int JOY_Y_DEADZONE = 1200;
 static const int LADDER_REACH = 24;             // distance à laquelle Kevin attrape une échelle
 static const uint32_t INVULNERABLE_MS = 1500;   // après un coup
 static const uint32_t BLINK_MS = 100;
-static const uint32_t HICCUP_PERIOD_MS = 6000;  // ivre : commandes inversées à la fin de chaque période
-static const uint32_t HICCUP_MS = 2000;
 static const uint32_t SILENCE_MS = 500;         // sans échantillon : joystick au repos
 static const uint32_t MAX_STEP_MS = 50;         // après une pause, rien ne fait de bond
 
@@ -67,10 +48,7 @@ static const FirstObject FIRST_OBJECTS[] = {{1, 480}, {2, 250}, {2, 600}};
 // ---- État --------------------------------------------------------------------
 enum class Pose { Walking, Jumping, Climbing };
 
-static const ClimbStage *stage;
-static bool drunk;
 static bool started;          // premier updateClimb() passé
-static uint32_t startTime;
 static uint32_t lastUpdate;
 static uint32_t lastThrow;
 static uint32_t hitTime;
@@ -94,9 +72,6 @@ static uint32_t jumpRequestTime;
 static gestures::StrikeDetector strikeDetector;
 
 static lv_obj_t *kevin;
-static lv_obj_t *messageBox;
-static lv_obj_t *messageLabel;
-static const char *shownMessage;
 
 // ---- Commandes ---------------------------------------------------------------
 
@@ -121,15 +96,7 @@ static int joyDirection(int offset, int deadzone) {
   return 0;
 }
 
-static bool isHiccuping(uint32_t now) {
-  return drunk && (now - startTime) % HICCUP_PERIOD_MS >= HICCUP_PERIOD_MS - HICCUP_MS;
-}
-
-static int horizontalDirection(uint32_t now) {
-  const int direction = joyDirection(joyX, JOY_X_DEADZONE);
-  return isHiccuping(now) ? -direction : direction;
-}
-
+static int horizontalDirection() { return joyDirection(joyX, JOY_X_DEADZONE); }
 static int verticalDirection() { return joyDirection(joyY, JOY_Y_DEADZONE); }   // 1 vers le haut
 
 static bool takeJumpRequest(uint32_t now) {
@@ -177,7 +144,7 @@ static bool grabLadder() {
 
 static void updateWalking(uint32_t elapsed, uint32_t now) {
   if (grabLadder()) return;
-  walkDirection = horizontalDirection(now);
+  walkDirection = horizontalDirection();
   moveSideways(elapsed);
   if (takeJumpRequest(now)) {
     pose = Pose::Jumping;
@@ -249,33 +216,14 @@ static void blinkKevin(uint32_t now) {
   setVisible(kevin, !isInvulnerable(now) || (now / BLINK_MS) % 2 == 1);
 }
 
-static const char *currentMessage(uint32_t now) {
-  if (isInvulnerable(now)) return "AÏE !";
-  if (isHiccuping(now)) return "*hic*";
-  return nullptr;
-}
-
-static void drawMessage(uint32_t now) {
-  const char *message = currentMessage(now);
-  if (message == shownMessage) return;
-  shownMessage = message;
-  setVisible(messageBox, message != nullptr);
-  if (!message) return;
-  lv_label_set_text(messageLabel, message);
-  dropIn(messageBox, 40);
-}
-
 // ---- Déroulement -------------------------------------------------------------
 
 static void createGuardian(lv_obj_t *parent) {
-  const lv_image_dsc_t *image = sprite(stage->guardian);
-  createSprite(parent, stage->guardian, GUARDIAN_X - image->header.w / 2,
-               BEAMS[TOP_LEVEL].y - image->header.h);
+  const lv_image_dsc_t *image = sprite(GUARDIAN);
+  createSprite(parent, GUARDIAN, GUARDIAN_X - image->header.w / 2, BEAMS[TOP_LEVEL].y - image->header.h);
 }
 
-static void showClimb(lv_obj_t *parent, bool isDrunk) {
-  stage = &STAGES[0];
-  drunk = isDrunk;
+static void showClimb(lv_obj_t *parent) {
   started = false;
   joyX = 0;
   joyY = 0;
@@ -286,38 +234,30 @@ static void showClimb(lv_obj_t *parent, bool isDrunk) {
 
   loadKevin();
   createGuardian(parent);
-  createRollingObjects(parent, stage->object);
+  createRollingObjects(parent, OBJECT);
   for (const FirstObject &object : FIRST_OBJECTS) throwObject(object.level, object.x);
   kevin = lv_image_create(parent);
   placeAtStart();
   drawKevin();
-
-  messageBox = createPanel(parent, 250, 8, 300, 36);
-  messageLabel = createLabel(messageBox, "", FONT_TEXT, COLOR_BLACK);
-  shownMessage = nullptr;
-  setVisible(messageBox, false);
 }
 
 static void start(uint32_t now) {
-  Serial.printf("CLIMB start %s\n", stage->background);
   started = true;
-  startTime = now;
   lastUpdate = now;
-  lastThrow = now - stage->throwIntervalMs;   // le gardien lance tout de suite
+  lastThrow = now - THROW_INTERVAL_MS;   // le gardien lance tout de suite
   hitTime = now - INVULNERABLE_MS;
 }
 
 static void updateThrows(uint32_t now) {
-  if (now - lastThrow < stage->throwIntervalMs) return;
+  if (now - lastThrow < THROW_INTERVAL_MS) return;
   if (level == TOP_LEVEL && kevinX < NO_THROW_X) return;
   if (throwObject(TOP_LEVEL, THROW_X)) lastThrow = now;
 }
 
 // Touché, Kevin reprend sur la poutre où il était ; s'il grimpait, au pied de l'échelle.
 static void hitKevin(uint32_t now) {
-  Serial.println("CLIMB hit");
   removeObjectsNear(kevinX, feetY, HIT_CLEARANCE);
-  showKevinMissed();
+  showTrialMessage("AÏE !", COLOR_RED);
   standOn(level);
   walkDirection = 0;
   hitTime = now;
@@ -338,13 +278,12 @@ static LevelEvent updateClimb(uint32_t now) {
   if (now - lastSample >= SILENCE_MS) joyX = joyY = 0;
 
   moveKevin(elapsed, now);
-  moveRollingObjects(stage->objectSpeed, elapsed);
+  moveRollingObjects(OBJECT_SPEED, elapsed);
   updateThrows(now);
   const LevelEvent event = checkKevin(now);
 
   drawKevin();
   blinkKevin(now);
-  drawMessage(now);
   return event;
 }
 
