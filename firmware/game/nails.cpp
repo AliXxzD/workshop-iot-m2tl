@@ -5,7 +5,7 @@
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-static const uint32_t TRIAL_MS = 24000;
+static const uint32_t TRIAL_MS = 28000;
 static const uint32_t MISS_PENALTY_MS = 2000;   // temps perdu à chaque coup raté
 static const int NAIL_COUNT = 3;
 static const int HITS_PER_NAIL = 3;
