@@ -15,7 +15,7 @@ Le socle (`trial.cpp`, pack, étages) et les épreuves s'écrivent en même temp
 | Vache | `cow_calm`, `cow_angry` | l 420 |
 | Seau | `bucket_1..3` | l 110 |
 | Lampe | `lamp`, `lamp_hot` | l 260 |
-| Saké versé | `sake_pour` | l 170 |
+| Gourde de saké | `gourd` | l 155 |
 | Fleur | `flower_1..3` | h 300 |
 | Fusée, explosions | `rocket`, `firework_1`, `firework_2` | h 90, l 220 |
 | Bâton | `staff_dull`, `staff_shiny` | l 500 |

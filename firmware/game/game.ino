@@ -149,6 +149,7 @@ static const char *backgroundName(Screen s) {
 
 static void showScreen(Screen s) {
   lv_obj_clean(content);
+  freeSprites();   // ceux de l'écran précédent
   touchTarget = content;
   const char *name = backgroundName(s);
   Serial.printf("SCREEN %s\n", name ? name : "error");

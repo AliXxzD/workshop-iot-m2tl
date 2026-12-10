@@ -57,6 +57,7 @@ static void enterPhase(Phase next, uint32_t now) {
 static void show(lv_obj_t *parent) {
   root = parent;
   desire = 0;
+  preloadSprites({"lamp_hot"});
   lamp = createSprite(root, "lamp", LAMP_X, PEDESTAL_Y - sprite("lamp")->header.h);
   gaugeFill = createGaugeFill(createGauge(root, 200, GAUGE_Y, 400, 28), COLOR_SMOKE);
   lv_obj_set_width(gaugeFill, 0);

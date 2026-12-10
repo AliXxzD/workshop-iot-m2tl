@@ -73,6 +73,7 @@ static void createGuide(lv_obj_t *parent) {
 static void showCow(lv_obj_t *parent) {
   isAngry = false;
   isSquirting = false;
+  preloadSprites({"cow_angry", "bucket_2", "bucket_3"});
   cow = createSprite(parent, "cow_calm", COW_X, COW_Y);
   bucket = createSprite(parent, BUCKETS[0], BUCKET_X, BUCKET_Y);
   squirt = createBox(parent, SQUIRT_X, SQUIRT_Y, 10, 40, COLOR_WHITE, 2);

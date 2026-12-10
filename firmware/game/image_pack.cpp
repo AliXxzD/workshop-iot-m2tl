@@ -29,14 +29,14 @@ static_assert(sizeof(PackHeader) == 12 && sizeof(PackEntry) == 40, "format du pa
 
 static const uint16_t PACK_VERSION = 2;
 static const size_t BACKGROUND_BYTES = 800 * 480 * sizeof(uint16_t);
-static const int MAX_SPRITES = 100;
 
 static const uint8_t *pack = nullptr;   // pack en flash, nullptr s'il est inutilisable
 static size_t packCapacity = 0;
 static uint8_t *backgroundPixels = nullptr;
 
-static lv_image_dsc_t sprites[MAX_SPRITES];   // dans l'ordre du pack
-static lv_image_dsc_t missingSprite;          // carré de remplacement
+static lv_image_dsc_t *sprites = nullptr;   // un par sprite du pack ; data == nullptr s'il n'est pas chargé
+static size_t spriteBytes = 0;              // PSRAM occupée par les sprites chargés
+static lv_image_dsc_t missingSprite;        // carré de remplacement
 
 lv_image_dsc_t backgroundImage;
 
@@ -52,8 +52,7 @@ static bool isPackValid() {
   const PackHeader *header = packHeader();
   if (memcmp(header->magic, "GOON", 4) != 0 || header->version != PACK_VERSION) return false;
   const size_t entryCount = header->backgroundCount + header->spriteCount;
-  return header->spriteCount <= MAX_SPRITES &&
-         sizeof(PackHeader) + entryCount * sizeof(PackEntry) <= packCapacity;
+  return sizeof(PackHeader) + entryCount * sizeof(PackEntry) <= packCapacity;
 }
 
 // Position d'un nom dans une partie de la table, ou -1.
@@ -127,18 +126,6 @@ static void createMissingSprite() {
   describeImage(missingSprite, SIZE, SIZE, LV_COLOR_FORMAT_RGB565, (const uint8_t *)pixels, sizeof(pixels));
 }
 
-static void loadSprite(const PackEntry &entry, lv_image_dsc_t &image) {
-  const size_t bytes = pixelBytes(entry);
-  uint8_t *pixels = (uint8_t *)heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
-  if (!pixels || !decompress(entry, pixels, bytes)) {
-    Serial.printf("SPRITE %s erreur : %s\n", entry.name, pixels ? "donnees abimees" : "PSRAM insuffisante");
-    heap_caps_free(pixels);
-    image = missingSprite;
-    return;
-  }
-  describeImage(image, entry.width, entry.height, entry.colorFormat, pixels, bytes);
-}
-
 void openImagePack() {
   createMissingSprite();
   backgroundPixels = (uint8_t *)heap_caps_malloc(BACKGROUND_BYTES, MALLOC_CAP_SPIRAM);
@@ -151,13 +138,14 @@ void openImagePack() {
     pack = nullptr;
     return;
   }
-  const uint32_t start = millis();
-  for (int i = 0; i < packHeader()->spriteCount; i++) loadSprite(spriteEntries()[i], sprites[i]);
-  Serial.printf("SPRITES %u charges en %lu ms, PSRAM libre %u octets\n", packHeader()->spriteCount,
-                (unsigned long)(millis() - start), (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+  sprites = (lv_image_dsc_t *)calloc(packHeader()->spriteCount, sizeof(lv_image_dsc_t));
+  if (!sprites) {
+    Serial.println("IMAGES erreur : memoire insuffisante");
+    pack = nullptr;
+  }
 }
 
-// ---- Accès ------------------------------------------------------------------
+// ---- Fonds ------------------------------------------------------------------
 
 bool loadImage(const char *name) {
   if (!pack) return false;
@@ -175,11 +163,49 @@ bool loadImage(const char *name) {
   return true;
 }
 
+// ---- Sprites ----------------------------------------------------------------
+
+static unsigned freePsram() { return heap_caps_get_free_size(MALLOC_CAP_SPIRAM); }
+
+// En cas d'échec, l'image devient le carré de remplacement.
+static void loadSprite(const PackEntry &entry, lv_image_dsc_t &image) {
+  image = missingSprite;
+  const size_t bytes = pixelBytes(entry);
+  uint8_t *pixels = (uint8_t *)heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+  if (!pixels) {
+    Serial.printf("SPRITE %s erreur : PSRAM insuffisante, %u octets demandes, %u libres\n", entry.name,
+                  (unsigned)bytes, freePsram());
+    return;
+  }
+  if (!decompress(entry, pixels, bytes)) {
+    Serial.printf("SPRITE %s erreur : donnees abimees\n", entry.name);
+    heap_caps_free(pixels);
+    return;
+  }
+  describeImage(image, entry.width, entry.height, entry.colorFormat, pixels, bytes);
+  spriteBytes += bytes;
+}
+
 const lv_image_dsc_t *sprite(const char *name) {
   const int index = pack ? findEntry(spriteEntries(), packHeader()->spriteCount, name) : -1;
   if (index < 0) {
     Serial.printf("SPRITE %s erreur : absent du pack\n", name);
     return &missingSprite;
   }
+  if (!sprites[index].data) loadSprite(spriteEntries()[index], sprites[index]);
   return &sprites[index];
+}
+
+void preloadSprites(std::initializer_list<const char *> names) {
+  for (const char *name : names) sprite(name);
+}
+
+void freeSprites() {
+  if (!pack) return;
+  Serial.printf("SPRITES %u octets, PSRAM libre %u\n", (unsigned)spriteBytes, freePsram());
+  for (int i = 0; i < packHeader()->spriteCount; i++) {
+    if (sprites[i].data != missingSprite.data) heap_caps_free((void *)sprites[i].data);
+    sprites[i].data = nullptr;
+  }
+  spriteBytes = 0;
 }

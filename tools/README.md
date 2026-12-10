@@ -26,7 +26,7 @@ fond du temple en RGB565 (800 × 480). Rejouer la commande après une modificati
 ## Images du jeu
 
 Le pack `build/images.bin` contient toutes les images de `firmware/game/` : les fonds 800 x 480,
-chargés un par un, et les sprites, chargés en mémoire au démarrage. Pour en ajouter une, compléter
+et les sprites, chargés en mémoire écran par écran. Pour en ajouter une, compléter
 les listes en tête de `make_image_pack.py` ; le jeu la retrouve par son nom.
 Le pack est flashé à part, une seule fois, puis après chaque modification des images :
 ```

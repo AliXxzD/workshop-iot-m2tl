@@ -69,11 +69,6 @@ static lv_obj_t *gaugeFill;
 
 static int flowerY() { return POT_BOTTOM_Y - sprite("flower_1")->header.h; }
 
-static void setVisible(lv_obj_t *object, bool visible) {
-  if (visible) lv_obj_remove_flag(object, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(object, LV_OBJ_FLAG_HIDDEN);
-}
-
 static void createSquirt(lv_obj_t *parent) {
   jet = createSprite(parent, "sake_jet", JET_X, JET_Y);
   splashImage = createSprite(parent, "splash_1", IMPACT_X - sprite("splash_1")->header.w / 2, 0);
@@ -93,6 +88,7 @@ static void show(lv_obj_t *parent) {
   jetFlying = false;
   splash = Splash::None;
   squirtCount = 0;
+  preloadSprites({"flower_2", "flower_3", "splash_2"});
   flower = createSprite(parent, "flower_1", FLOWER_X, flowerY());
   gourd = createSprite(parent, "gourd", GOURD_X, GOURD_Y);
   createSquirt(parent);

@@ -78,6 +78,7 @@ static void createPressureGauge(lv_obj_t *parent) {
 }
 
 static void showBalloon(lv_obj_t *parent) {
+  preloadSprites({"balloon_2", "balloon_3"});
   createSprite(parent, "clown", CLOWN_X, CLOWN_Y);
   shownImage = 0;
   balloon = createSprite(parent, BALLOON_IMAGES[0], centeredX(BALLOON_IMAGES[0]), BALLOON_Y);

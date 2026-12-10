@@ -1,12 +1,14 @@
 // Images du jeu, produites par tools/make_image_pack.py et stockées en flash : fonds 800x480
-// chargés un par un, et sprites (voir sprite() dans trial.h).
+// et sprites, chargés écran par écran (voir sprite() dans trial.h).
 #pragma once
 
 #include <lvgl.h>
 
-// Donne accès au pack en flash et charge tous les sprites en PSRAM.
-// À appeler une seule fois, avant initDisplay().
+// Donne accès au pack en flash. À appeler une seule fois, avant initDisplay().
 void openImagePack();
+
+// Libère les sprites de l'écran précédent : plus aucun objet LVGL ne doit s'en servir.
+void freeSprites();
 
 // Décompresse un fond du pack dans backgroundImage ; false s'il est absent ou abîmé.
 bool loadImage(const char *name);

@@ -65,6 +65,7 @@ static void createFireworks(lv_obj_t *parent) {
 }
 
 void createBossScene(lv_obj_t *parent) {
+  preloadSprites({"staff_shiny", "sweep_brush", "firework_2"});
   goon = createCentered(parent, "goon_big", -GOON_RANGE, GOON_Y);
   createAimFrame(parent);
   rocket = createCentered(parent, "rocket", 0, ROCKET_Y);

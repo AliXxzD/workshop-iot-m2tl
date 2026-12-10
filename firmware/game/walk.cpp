@@ -1,6 +1,7 @@
 #include "walk.h"
 
 #include <Arduino.h>
+#include "ambiance.h"
 #include "gestures.h"
 #include "ui.h"
 
@@ -25,8 +26,27 @@ static uint32_t lastUpdate;
 
 // ---- Kevin -------------------------------------------------------------------
 
-static void drawKevin(const char *spriteName) {
-  const lv_image_dsc_t *image = sprite(spriteName);
+// Image de la marche, de 1 à FRAME_COUNT.
+static const lv_image_dsc_t *walkSprite(bool left, int frame) {
+  char name[24];
+  snprintf(name, sizeof(name), "%s_%s_%d", isDrunk ? "drunk" : "kevin", left ? "left" : "right", frame);
+  return sprite(name);
+}
+
+static const lv_image_dsc_t *idleSprite(bool left) {
+  if (isDrunk) return walkSprite(left, 2);   // pieds joints
+  return sprite(left ? "kevin_left_idle" : "kevin_right_idle");
+}
+
+// Charge toutes les images de Kevin : pendant la marche, chaque chargement ferait une saccade.
+static void loadKevin() {
+  for (bool left : {false, true}) {
+    idleSprite(left);
+    for (int frame = 1; frame <= FRAME_COUNT; frame++) walkSprite(left, frame);
+  }
+}
+
+static void drawKevin(const lv_image_dsc_t *image) {
   if (lv_image_get_src(kevin) != image) lv_image_set_src(kevin, image);
   lv_obj_set_pos(kevin, (int)kevinX - image->header.w / 2, scene->groundY - image->header.h);
   lv_obj_set_pos(hiccupBox, (int)kevinX + 10, scene->groundY - image->header.h - 40);
@@ -34,15 +54,12 @@ static void drawKevin(const char *spriteName) {
 
 static void drawKevinIdle() {
   walked = 0;   // la marche repartira du premier pas
-  if (isDrunk) drawKevin(facingLeft ? "drunk_left_2" : "drunk_right_2");   // pieds joints
-  else drawKevin(facingLeft ? "kevin_left_idle" : "kevin_right_idle");
+  drawKevin(idleSprite(facingLeft));
 }
 
 static void drawKevinWalking() {
   const int frame = (int)(walked / PIXELS_PER_FRAME) % FRAME_COUNT + 1;
-  char name[24];
-  snprintf(name, sizeof(name), "%s_%s_%d", isDrunk ? "drunk" : "kevin", facingLeft ? "left" : "right", frame);
-  drawKevin(name);
+  drawKevin(walkSprite(facingLeft, frame));
 }
 
 // ---- Décor -------------------------------------------------------------------
@@ -85,6 +102,8 @@ void showWalk(lv_obj_t *parent, const Scene &newScene, bool drunk) {
   scene = &newScene;
   isDrunk = drunk;
   sceneStart = millis();
+  loadKevin();
+  showAmbiance(parent, scene->image);
   if (scene->hint) createHint(parent, scene->hint);
   if (scene->guardian) createGuardian(parent);
 

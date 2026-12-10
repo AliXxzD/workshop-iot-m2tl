@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets/source"
+ANIM = ROOT / "assets/maps/anim"
 PORTRAITS = ASSETS / "characters/portraits"
 KEVIN_SPRITES = ROOT / "assets/sprites/kevin"
 OUTPUT = ROOT / "build/images.bin"
@@ -34,18 +35,29 @@ RGB565A8 = 0x14   # plan RGB565, puis plan alpha
 
 # ---- Fonds -------------------------------------------------------------------
 
-# Scènes de marche : dégradés fins, gardés tels quels.
+# Scènes de marche : dégradés fins, gardés tels quels. Les fonds *_base.png n'ont pas les éléments
+# animés, que firmware/game/ambiance.cpp dessine par-dessus.
 WALK_SOURCES = {
-    "courtyard": "props/floor1_scene_hd.png",
+    "courtyard": ANIM / "floor1/floor1_courtyard_base.png",
     "entrance": "props/temple_entree_hd.png",
     "hall": "props/hall_stairs_right.png",
-    "workshop": "props/etage1_charpentier_hd.png",
-    **{f"landing_{i}": f"props/etage{i}_entree_hd.png" for i in range(2, 7)},
-    "room_2": "props/etage2_ramoneur_hd.png",
+    "workshop": ANIM / "etage1_atelier/etage1_atelier_base.png",
+    **{f"landing_{i}": ANIM / f"etage{i}_entree/etage{i}_entree_base.png" for i in range(2, 7)},
+    "room_2": ANIM / "etage2_cuisine/etage2_cuisine_base.png",
     "room_3": "props/etage3_clown_hd.png",
-    "room_4": "props/etage4_fermier_hd.png",
+    "room_4": ANIM / "etage4_etable/etage4_etable_base.png",
     "room_5": "props/etage5_genie_hd.png",
-    "room_6": "props/etage6_boss_hd.png",
+    "room_6": ANIM / "etage6_sommet/etage6_sommet_base.png",
+}
+
+# Fonds complets dont on efface seulement les lanternes et la fumée, avec ces zones du *_base.png.
+ERASED_ZONES = {
+    "hall": (ANIM / "etage1_hall/etage1_hall_base.png",
+             [(210, 80, 250, 136), (340, 80, 380, 136), (580, 80, 620, 136), (290, 245, 320, 336)]),
+    "room_3": (ANIM / "etage3_clown/etage3_clown_base.png",
+               [(130, 80, 170, 136), (680, 80, 720, 136)]),
+    "room_5": (ANIM / "etage5_jardin/etage5_jardin_base.png",
+               [(130, 80, 170, 136), (660, 80, 700, 136)]),
 }
 
 # Dessins à aplats : réduits à 256 couleurs, ils se compressent mieux.
@@ -116,6 +128,9 @@ def make_backgrounds():
     images["sake"] = compose_sake()
     images = {name: reduce_colors(image) for name, image in images.items()}
     images.update({name: load_background(source) for name, source in WALK_SOURCES.items()})
+    for name, (base, zones) in ERASED_ZONES.items():
+        for zone in zones:
+            images[name].paste(load_background(base).crop(zone), zone)
     return images
 
 
@@ -236,7 +251,106 @@ def make_sprites():
         sprites[f"sheep_right_{pose}"] = ImageOps.mirror(sprites[f"sheep_{pose}"])
     sprites["plank"] = make_plank()
     sprites["gourd"] = make_gourd()
+    sprites.update(make_animations())
     return sprites
+
+
+# ---- Décors animés -----------------------------------------------------------
+# Un effet = une planche : ses images, de même largeur, côte à côte (voir ambiance.cpp).
+
+# Planches fournies : fichier, nombre d'images, une image gardée sur N, zone gardée dans l'image.
+ANIMATION_SHEETS = {
+    "lantern": ("commun/lanterne_12f.png", 12, 2, (8, 0, 40, 56)),
+    "flame": ("commun/flammes_12f.png", 12, 2, (4, 11, 52, 48)),
+    "cowbell": ("commun/cloche_vache_12f.png", 12, 2, (2, 0, 38, 38)),
+    "smoke": ("commun/fumee_encens_24f.png", 24, 4, (10, 6, 58, 150)),
+    "steam": ("commun/vapeur_24f.png", 24, 4, (10, 4, 54, 84)),
+    "wisp": ("commun/volute_lavande_24f.png", 24, 4, (8, 8, 48, 130)),
+    "rain": ("commun/pluie_hublot_12f.png", 12, 3, (0, 0, 108, 48)),
+    "petal": ("floor1/petale_6f.png", 6, 1, (0, 0, 12, 12)),
+    "koi": ("floor1/koi_4f.png", 4, 1, (0, 0, 42, 21)),
+    "crow": ("floor1/corbeau_4f.png", 4, 1, (0, 0, 36, 30)),
+    "straw": ("commun/brins_paille_4.png", 4, 1, (0, 0, 16, 16)),
+    "sparkle": ("commun/etincelle_magique.png", 1, 1, (0, 0, 9, 9)),
+}
+
+# Paires de ballons du palier 3 : cases de la planche des ballons, de 40x46.
+BALLOON_PAIRS = {"balloons_1": (0, 1), "balloons_2": (2, 5), "balloons_3": (3, 4)}
+BALLOON_CELL = (40, 46)
+BALLOON_SHIFT = (24, -4)   # du ballon de gauche à celui de droite
+STRING_LENGTH = 34
+
+BURST_SIZE = 80
+BURST_FRAMES = 6
+BURST_RAYS = 16
+BURST_COLOR = (255, 190, 110)
+
+
+def make_sheet(frames):
+    width, height = frames[0].size
+    sheet = Image.new("RGBA", (width * len(frames), height))
+    for i, frame in enumerate(frames):
+        sheet.paste(frame, (i * width, 0))
+    return sheet
+
+
+def reduce_sheet(source, frame_count, keep_every, zone):
+    sheet = load(ANIM / source)
+    width = sheet.width // frame_count
+    frames = [sheet.crop((i * width, 0, (i + 1) * width, sheet.height))
+              for i in range(0, frame_count, keep_every)]
+    return make_sheet([frame.crop(zone) for frame in frames])
+
+
+def make_balloon_pair(cells):
+    sheet = load(ANIM / "commun/ballons_6couleurs.png")
+    width, height = BALLOON_CELL
+    dx, dy = BALLOON_SHIFT
+    pair = Image.new("RGBA", (width + dx, height - dy + STRING_LENGTH))
+    draw = ImageDraw.Draw(pair)
+    for cell, (x, y) in zip(cells, [(0, -dy), (dx, 0)]):
+        knot = (x + 20, y + 35)
+        draw.line([knot, (knot[0] + 2, knot[1] + STRING_LENGTH)], fill="black")
+        balloon = sheet.crop((cell * width, 0, (cell + 1) * width, height))
+        pair.alpha_composite(balloon, (x, y))
+    return pair
+
+
+def make_burst():
+    """Feu d'artifice : une image vide, puis des rayons qui s'écartent et pâlissent."""
+    frames = [Image.new("RGBA", (BURST_SIZE, BURST_SIZE)) for _ in range(BURST_FRAMES + 1)]
+    for i, frame in enumerate(frames[1:], start=1):
+        progress = i / BURST_FRAMES
+        outer = (BURST_SIZE / 2 - 3) * progress ** 0.5
+        inner = outer * progress
+        color = (*BURST_COLOR, round(255 * (1.15 - progress)))
+        draw = ImageDraw.Draw(frame)
+        for angle in np.linspace(0, 2 * np.pi, BURST_RAYS, endpoint=False):
+            (x1, y1), (x2, y2) = [(BURST_SIZE / 2 + r * np.cos(angle), BURST_SIZE / 2 + r * np.sin(angle))
+                                  for r in (inner, outer)]
+            draw.line([(x1, y1), (x2, y2)], fill=color, width=2)
+    return make_sheet(frames)
+
+
+def make_glint():
+    """Reflet : une image vide, puis une étoile à quatre branches qui grandit et rétrécit."""
+    frames = []
+    for radius in (0, 4, 7, 4):
+        frame = Image.new("RGBA", (15, 15))
+        if radius:
+            points = [(7, 7 - radius), (8, 6), (7 + radius, 7), (8, 8),
+                      (7, 7 + radius), (6, 8), (7 - radius, 7), (6, 6)]
+            ImageDraw.Draw(frame).polygon(points, fill="white")
+        frames.append(frame)
+    return make_sheet(frames)
+
+
+def make_animations():
+    sheets = {name: reduce_sheet(*spec) for name, spec in ANIMATION_SHEETS.items()}
+    sheets.update({name: make_balloon_pair(cells) for name, cells in BALLOON_PAIRS.items()})
+    sheets["burst"] = make_burst()
+    sheets["glint"] = make_glint()
+    return sheets
 
 
 # ---- Fichier -----------------------------------------------------------------
@@ -277,7 +391,7 @@ def main():
     OUTPUT.parent.mkdir(exist_ok=True)
     OUTPUT.write_bytes(pack)
     sprite_bytes = sum(len(pixels) for _, _, _, pixels in encoded[len(backgrounds):])
-    print(f"Sprites décompressés en PSRAM : {sprite_bytes} octets")
+    print(f"{len(sprites)} sprites, {sprite_bytes} octets décompressés")
     print(f"{OUTPUT} : {len(pack)} octets sur {PARTITION_SIZE}")
 
 

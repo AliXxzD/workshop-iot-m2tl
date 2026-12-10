@@ -47,6 +47,7 @@ static void createParty(lv_obj_t *parent) {
 }
 
 static void show(lv_obj_t *parent) {
+  preloadSprites({"champagne_2", "champagne_3"});
   bottle = createSprite(parent, "champagne_1", 0, BOTTLE_Y);
   lv_obj_set_align(bottle, LV_ALIGN_TOP_MID);
 

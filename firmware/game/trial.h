@@ -3,6 +3,7 @@
 #pragma once
 
 #include <lvgl.h>
+#include <initializer_list>
 #include "dialogue.h"
 #include "gestures.h"
 
@@ -57,7 +58,11 @@ int32_t roomNoise();
 // ---- Sprites -----------------------------------------------------------------
 
 // Image d'un sprite du pack ; jamais nullptr (carré de remplacement si le nom est inconnu).
+// Elle est chargée à la première demande, puis gardée jusqu'au prochain écran.
 const lv_image_dsc_t *sprite(const char *name);
+
+// Charge d'avance les sprites qui apparaîtront en cours de jeu : un chargement fait une saccade.
+void preloadSprites(std::initializer_list<const char *> names);
 
 // Ajoute un sprite, coin haut gauche en (x, y).
 lv_obj_t *createSprite(lv_obj_t *parent, const char *name, int x, int y);
