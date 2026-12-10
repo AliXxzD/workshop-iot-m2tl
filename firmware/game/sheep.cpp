@@ -8,7 +8,7 @@
 // ---- Réglages ----------------------------------------------------------------
 static const uint32_t TRIAL_MS = 25000;
 static const float SPEED_AT_START = 0.045f;   // pixels par ms
-static const float SPEED_AT_END = 0.138f;
+static const float SPEED_AT_END = 0.110f;
 static const float SLOW_SHEEP_RATIO = 0.6f;   // l'autre mouton est plus lent ; ils échangent à chaque cri
 static const float START_GAP = 220;           // pixels entre un mouton et Kevin
 static const float MAX_GAP = 250;             // au-delà, le mouton sortirait de l'écran
