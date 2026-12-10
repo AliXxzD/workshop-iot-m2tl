@@ -32,8 +32,8 @@
 // ---- Broches (à adapter au câblage réel) ------------------------------------
 #define PIN_SDA     22  // D4
 #define PIN_SCL     23  // D5
-#define PIN_JOY_X   0   // D0 / A0
-#define PIN_JOY_Y   1   // D1 / A1
+#define PIN_JOY_X   1   // D1 / A1 : le joystick est monté tourné d'un quart de tour
+#define PIN_JOY_Y   0   // D0 / A0
 #define PIN_JOY_BTN 21  // D3
 #define PIN_MIC     2   // D2 / A2
 
@@ -46,6 +46,7 @@
 
 #define SEND_PERIOD_MS  20   // 50 paquets/s
 #define PRINT_PERIOD_MS 100  // 10 lignes/s
+#define JOY_CENTER_SAMPLES 50
 
 static const uint8_t BROADCAST_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
@@ -55,6 +56,8 @@ static uint32_t send_errors = 0;
 static uint32_t mpu_errors = 0;
 static uint32_t last_send_ms = 0;
 static uint32_t last_print_ms = 0;
+static int joy_center_x = 2048;
+static int joy_center_y = 2048;
 static uint16_t sound_min = 4095;
 static uint16_t sound_max = 0;
 
@@ -89,6 +92,23 @@ static bool mpu_read(ControllerPacket &p) {
     p.gyro[i] = v[i + 4];
   }
   return true;
+}
+
+// Mesure la position de repos d'un axe du joystick (ne pas y toucher au démarrage).
+static int measure_joy_center(int pin) {
+  uint32_t sum = 0;
+  for (int i = 0; i < JOY_CENTER_SAMPLES; i++) {
+    sum += analogRead(pin);
+    delay(5);
+  }
+  return constrain(sum / JOY_CENTER_SAMPLES, 1, 4094);
+}
+
+// Lit un axe et ramène son repos à 2048, sans changer les extrêmes 0 et 4095.
+static uint16_t read_joy(int pin, int center) {
+  const int raw = analogRead(pin);
+  if (raw < center) return map(raw, 0, center, 0, 2048);
+  return map(raw, center, 4095, 2048, 4095);
 }
 
 // Garde le min et le max du micro depuis le dernier envoi.
@@ -148,6 +168,8 @@ void setup() {
 
   pinMode(PIN_JOY_BTN, INPUT_PULLUP);
   analogReadResolution(12);
+  joy_center_x = measure_joy_center(PIN_JOY_X);
+  joy_center_y = measure_joy_center(PIN_JOY_Y);
 
   Wire.begin(PIN_SDA, PIN_SCL);
   mpu_ok = mpu_init();
@@ -176,8 +198,8 @@ void loop() {
   p.seq = seq++;
   p.ms = now;
   if (mpu_ok && !mpu_read(p)) mpu_errors++;  // accel et gyro restent à 0
-  p.joy_x = analogRead(PIN_JOY_X);
-  p.joy_y = analogRead(PIN_JOY_Y);
+  p.joy_x = read_joy(PIN_JOY_X, joy_center_x);
+  p.joy_y = read_joy(PIN_JOY_Y, joy_center_y);
   p.button = (digitalRead(PIN_JOY_BTN) == LOW) ? 1 : 0;
   p.sound = take_sound_amplitude();
 

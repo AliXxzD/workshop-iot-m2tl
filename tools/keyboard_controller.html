@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!-- Manette clavier : remplace le contrôleur par le clavier, à ouvrir dans Chrome (Web Serial). -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vengeance of the Goon : manette clavier</title>
+<style>
+  body { max-width: 720px; margin: 24px auto; padding: 0 16px; font: 16px system-ui; background: #fff3d6; color: #111; }
+  button { padding: 10px 20px; font: inherit; font-weight: bold; color: #fff; background: #d81e1e; border: 3px solid #000; border-radius: 8px; cursor: pointer; }
+  ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+  li { padding: 8px 12px; background: #fff; border: 2px solid #000; border-radius: 6px; }
+  li.pressed { background: #ffd24a; }
+  #log { height: 300px; padding: 8px; overflow: auto; white-space: pre-wrap; background: #111; color: #9f9; }
+</style>
+</head>
+<body>
+<h1>Manette clavier</h1>
+<p><button id="connect">Connecter</button> <span id="status">Non connecté</span></p>
+<ul>
+  <li data-code="ArrowLeft">← joystick</li>
+  <li data-code="ArrowUp">↑ joystick</li>
+  <li data-code="ArrowDown">↓ joystick</li>
+  <li data-code="ArrowRight">→ joystick</li>
+  <li data-code="Enter">Entrée : Start</li>
+  <li data-code="Space">Espace : coup sec, lancer</li>
+  <li data-code="KeyC">C : cri, souffle</li>
+  <li data-code="KeyF">F : secousse à gauche</li>
+  <li data-code="KeyG">G : secousse à droite</li>
+  <li data-code="KeyV">V : secousse vers le haut</li>
+  <li data-code="KeyB">B : secousse vers le bas</li>
+  <li data-code="KeyT">T : banane inclinée</li>
+</ul>
+<p>Raccourcis de test : aller directement à un gardien, ou avec Maj à l'échafaudage qui y mène.</p>
+<ul>
+  <li data-code="Digit1">1 : charpentier</li>
+  <li data-code="Digit2">2 : ramoneur</li>
+  <li data-code="Digit3">3 : clown</li>
+  <li data-code="Digit4">4 : fermier</li>
+  <li data-code="Digit5">5 : génie</li>
+  <li data-code="Digit6">6 : Maître Goon</li>
+  <li data-code="Digit7">7 : champagne</li>
+</ul>
+<p>Garder cette page au premier plan pendant la partie.</p>
+<pre id="log"></pre>
+
+<script>
+"use strict";
+
+const SEND_PERIOD_MS = 20;
+const LOG_MAX_CHARS = 20000;
+const ARROW_HOLD_MS = 150;   // un cercle flèche par flèche ne repasse pas par le centre
+
+const connectButton = document.getElementById("connect");
+const statusText = document.getElementById("status");
+const log = document.getElementById("log");
+const keyItems = new Map([...document.querySelectorAll("li")].map((item) => [item.dataset.code, item]));
+
+const pressed = new Set();   // touches enfoncées
+const releaseTimes = new Map();   // heure à laquelle chaque touche a été lâchée
+let strikePending = false;   // coup sec à envoyer une seule fois
+let shortcutPending = "";    // ligne de raccourci à envoyer une seule fois
+
+let port = null;
+let reader = null;
+let sendTimer = null;
+
+// ---- Clavier ----------------------------------------------------------------
+
+function setPressed(code, isPressed) {
+  if (isPressed) pressed.add(code);
+  else pressed.delete(code);
+  keyItems.get(code).classList.toggle("pressed", isPressed);
+}
+
+function releaseAll() {
+  for (const code of [...pressed]) setPressed(code, false);
+  releaseTimes.clear();
+  strikePending = false;
+  shortcutPending = "";
+}
+
+// Gardien (g), ou échafaudage avec Maj (k) ; le champagne n'a pas d'échafaudage.
+function shortcutLine(digit, withShift) {
+  return withShift && digit !== "7" ? `k ${digit}\n` : `g ${digit}\n`;
+}
+
+addEventListener("keydown", (event) => {
+  if (!keyItems.has(event.code) || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (!port && event.target === connectButton) return;   // Entrée ou Espace sur « Connecter »
+  event.preventDefault();
+  if (event.repeat) return;
+  setPressed(event.code, true);
+  if (event.code === "Space") strikePending = true;
+  if (event.code.startsWith("Digit")) shortcutPending = shortcutLine(event.code.slice(-1), event.shiftKey);
+});
+
+addEventListener("keyup", (event) => {
+  if (event.key === "Meta") releaseAll();   // macOS n'envoie pas keyup pour les touches lâchées avec Cmd
+  if (!pressed.has(event.code)) return;
+  event.preventDefault();
+  setPressed(event.code, false);
+  releaseTimes.set(event.code, performance.now());
+});
+
+addEventListener("blur", releaseAll);
+
+// ---- Envoi ------------------------------------------------------------------
+
+function wasJustReleased(code) {
+  return performance.now() - (releaseTimes.get(code) ?? -Infinity) < ARROW_HOLD_MS;
+}
+
+// Position d'un axe du joystick : 0, 2048 (centre) ou 4095.
+// Une flèche lâchée compte encore un instant, sauf si la flèche opposée est enfoncée.
+function axis(lowCode, highCode) {
+  let low = pressed.has(lowCode);
+  let high = pressed.has(highCode);
+  if (!low && !high) {
+    low = wasJustReleased(lowCode);
+    high = wasJustReleased(highCode);
+  }
+  if (low === high) return 2048;
+  return high ? 4095 : 0;
+}
+
+// Accélération simulée, 4096 = 1 g ; seuils des gestes dans firmware/game/gestures.h.
+function acceleration() {
+  if (strikePending) return [16000, 16000, 4096];
+  if (pressed.has("KeyT")) return [4096, 0, 0];
+  if (pressed.has("KeyF")) return [-7000, 0, 4096];
+  if (pressed.has("KeyG")) return [7000, 0, 4096];
+  if (pressed.has("KeyV")) return [0, 0, 11000];
+  if (pressed.has("KeyB")) return [0, 0, -3000];
+  return [0, 0, 4096];
+}
+
+// Lignes lues par firmware/game/controller_input.cpp : j joy_x joy_y button ax ay az sound,
+// précédée de g <étage> ou k <étage> pour un raccourci.
+function nextLines() {
+  const joyX = axis("ArrowLeft", "ArrowRight");
+  const joyY = axis("ArrowDown", "ArrowUp");
+  const button = pressed.has("Enter") ? 1 : 0;
+  const [ax, ay, az] = acceleration();
+  const sound = pressed.has("KeyC") ? 3000 : 0;
+  const lines = `${shortcutPending}j ${joyX} ${joyY} ${button} ${ax} ${ay} ${az} ${sound}\n`;
+  strikePending = false;
+  shortcutPending = "";
+  return lines;
+}
+
+function startSending() {
+  const writer = port.writable.getWriter();
+  const encoder = new TextEncoder();
+  let busy = false;
+  sendTimer = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      await writer.write(encoder.encode(nextLines()));
+    } catch (error) {
+      clearInterval(sendTimer);
+      appendLog(`\n[envoi interrompu : ${error.message}]\n`);
+    }
+    busy = false;
+  }, SEND_PERIOD_MS);
+  return writer;
+}
+
+// ---- Réception --------------------------------------------------------------
+
+function appendLog(text) {
+  log.textContent = (log.textContent + text).slice(-LOG_MAX_CHARS);
+  log.scrollTop = log.scrollHeight;
+}
+
+// Affiche ce que la carte écrit, jusqu'à la déconnexion.
+async function readUntilDisconnected() {
+  const decoder = new TextDecoder();
+  // Après une erreur passagère (redémarrage de la carte), readable est remplacé : on reprend.
+  while (port.readable) {
+    reader = port.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        appendLog(decoder.decode(value, { stream: true }));
+      }
+    } catch (error) {
+      appendLog(`\n[réception interrompue : ${error.message}]\n`);
+    } finally {
+      reader.releaseLock();
+      reader = null;
+    }
+  }
+}
+
+// ---- Connexion --------------------------------------------------------------
+
+function showConnection(isConnected) {
+  connectButton.textContent = isConnected ? "Déconnecter" : "Connecter";
+  statusText.textContent = isConnected ? "Connecté" : "Non connecté";
+}
+
+async function connect() {
+  const selectedPort = await navigator.serial.requestPort();
+  await selectedPort.open({ baudRate: 115200 });
+  port = selectedPort;
+  connectButton.blur();
+  showConnection(true);
+  let writer = null;
+  try {
+    // DTR et RTS pilotent le redémarrage de la carte : les relâcher la laisse tourner.
+    await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+    writer = startSending();
+    await readUntilDisconnected();
+  } finally {
+    await closePort(writer);
+  }
+}
+
+async function closePort(writer) {
+  clearInterval(sendTimer);
+  const closingPort = port;
+  port = null;
+  releaseAll();
+  showConnection(false);
+  if (writer) {
+    await writer.abort().catch((error) => appendLog(`\n[${error.message}]\n`));   // port débranché
+    writer.releaseLock();
+  }
+  await closingPort.close();
+}
+
+connectButton.addEventListener("click", async () => {
+  if (reader) {
+    await reader.cancel();
+    return;
+  }
+  try {
+    await connect();
+  } catch (error) {
+    statusText.textContent = `Connexion impossible ou perdue : ${error.message}`;
+  }
+});
+
+if (!("serial" in navigator)) {
+  connectButton.disabled = true;
+  statusText.textContent = "Web Serial absent : ouvrir cette page dans Chrome.";
+}
+</script>
+</body>
+</html>

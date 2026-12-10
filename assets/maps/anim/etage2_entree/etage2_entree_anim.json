@@ -1,0 +1,52 @@
+{
+ "screen": "etage2_entree",
+ "fps": 12,
+ "loop_frames": 48,
+ "note": "Positions en px écran 800x480, boucle de loop_frames à fps. Sprites dessinés par-dessus <écran>_base.png. contenu généré à l'aide de l'IA",
+ "door_glow": {
+  "sprite": "../commun/lueur_foyer.png",
+  "center": [
+   700,
+   340
+  ],
+  "alpha": "0.7 + 0.2 sin(3u) + 0.1 sin(5u + 2)"
+ },
+ "door_smoke": {
+  "sheet": "../commun/fumee_suie_24f.png",
+  "anchors_bottom": [
+   [
+    660,
+    170
+   ],
+   [
+    710,
+    170
+   ],
+   [
+    750,
+    170
+   ]
+  ],
+  "offset_frames": 8
+ },
+ "lanterns": {
+  "sheet": "../commun/lanterne_12f.png",
+  "frame_w": 48,
+  "frame_h": 64,
+  "frames": 12,
+  "pivot": [
+   24,
+   4
+  ],
+  "pos": [
+   [
+    230,
+    83.4
+   ],
+   [
+    420,
+    83.4
+   ]
+  ]
+ }
+}
