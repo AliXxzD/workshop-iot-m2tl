@@ -15,11 +15,21 @@ LV_FONT_DECLARE(font_game_48);
 #define COLOR_WHITE 0xFFFFFF
 #define COLOR_CREAM 0xFFF3D6
 #define COLOR_YELLOW 0xFFD24A
+#define COLOR_ORANGE 0xF08A1C
 #define COLOR_RED   0xD81E1E
 #define COLOR_GREEN 0x2E9E3E
 
 // Rectangle plein à bord noir, insensible au toucher.
 lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int border);
+
+// Boîte de texte : crème, bord noir, coins arrondis.
+lv_obj_t *createPanel(lv_obj_t *parent, int x, int y, int w, int h);
+
+// Calque invisible de la taille de l'écran.
+lv_obj_t *createLayer(lv_obj_t *parent);
+
+// Fait tomber un objet à sa place depuis height pixels au-dessus, avec un rebond.
+void dropIn(lv_obj_t *obj, int height);
 
 // Affiche ou cache un objet ; sans effet s'il est déjà dans cet état.
 void setVisible(lv_obj_t *obj, bool visible);

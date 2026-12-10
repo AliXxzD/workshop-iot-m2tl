@@ -10,7 +10,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -290,8 +290,14 @@ def make_small_kevin():
     return sprites
 
 
+def guardian_height(name):
+    return CLOWN_HEIGHT if name == "clown" else GUARDIAN_HEIGHT
+
+
 def make_guardian(name, height):
-    guardian = ImageOps.mirror(crop(load(ASSETS / f"characters/{name}_ref.png")))   # vers Kevin
+    guardian = crop(load(ASSETS / f"characters/{name}_ref.png"))
+    if name != "genie":   # tourné vers Kevin, sauf le génie : sa lampe changerait de côté
+        guardian = ImageOps.mirror(guardian)
     return scale(guardian, height / guardian.height)
 
 
@@ -318,6 +324,137 @@ def make_climb_sprites():
         sprites[f"small_{name}"] = add_outline(guardian)
     for name in THROWN_OBJECTS:
         sprites[name] = make_thrown(name)
+    return sprites
+
+
+# ---- Personnages des épreuves (actors.cpp) ---
+
+KEVIN_ACTS = ["hammer", "sweep", "blow", "shout", "milk", "rub", "throw", "shake"]
+KEVIN_ACT_HEIGHT = 175
+GOON_POSES = ["laugh", "1", "2", "hurt", "throw"]
+
+
+def find_feet(image):
+    """Abscisse du milieu des pieds d'un personnage."""
+    _, top, _, bottom = visible_box(image)
+    alpha = np.asarray(image.getchannel("A"))[bottom - (bottom - top) // 12:bottom]
+    return round(np.average(np.arange(image.width), weights=alpha.sum(axis=0, dtype=float) + 1e-9))
+
+
+def center_on(image, x):
+    """Recadre l'image en gardant l'abscisse x au milieu : le jeu place les personnages par ce point."""
+    left, top, right, bottom = visible_box(image)
+    half = max(x - left, right - x)
+    return image.crop((x - half, top, x + half, bottom))
+
+
+def make_poses(names, height):
+    """Poses d'un personnage, dessinées au même endroit et à la même échelle ; la première, haute
+    de height, sert de repère."""
+    images = [load(ASSETS / f"acts/{name}.png") for name in names]
+    feet = find_feet(images[0])
+    centered = [center_on(image, feet) for image in images]
+    factor = height / centered[0].height
+    return {name: scale(image, factor) for name, image in zip(names, centered)}
+
+
+def make_actors():
+    sprites = {}
+    for act in KEVIN_ACTS:
+        sprites.update(make_poses([f"act_{act}_1", f"act_{act}_2"], KEVIN_ACT_HEIGHT))
+    for name in GUARDIANS[:-1]:
+        sprites.update(make_poses([f"{name}_hurt", f"{name}_laugh"], guardian_height(name)))
+    sprites.update(make_poses([f"goon_big_{pose}" for pose in GOON_POSES], GOON_BIG_HEIGHT))
+    return sprites
+
+
+# ---- Bandeau (hud.cpp, trial.cpp) ---
+
+# Milieu et rayon du visage dans un portrait, en fraction de sa largeur.
+FACES = {
+    "kevin": (0.53, 0.30, 0.34),
+    "carpenter": (0.49, 0.37, 0.35),
+    "sweep": (0.53, 0.46, 0.33),
+    "clown": (0.50, 0.44, 0.35),
+    "farmer": (0.48, 0.39, 0.36),
+    "genie": (0.52, 0.39, 0.33),
+    "master_goon": (0.48, 0.32, 0.34),
+}
+FACE_SIZE = 78
+KEVIN_FACE_COLOR = (240, 128, 24)
+GUARDIAN_FACE_COLOR = (20, 110, 110)
+GOLD = (236, 184, 64)
+HEART_SIZE = 28
+HEART_COLOR = (224, 36, 44)
+HEART_EMPTY_COLOR = (70, 60, 64)
+BIG_FONT = Path.home() / "Documents/Arduino/libraries/lvgl/tests/src/test_files/fonts/Montserrat-Bold.ttf"
+BIG_WORDS = {"count_3": ("3", 150), "count_2": ("2", 150), "count_1": ("1", 150),
+             "count_goon": ("GOON !", 100), "versus": ("VS", 90)}
+
+
+def make_face(portrait, face, color):
+    """Visage dans un rond, cerné de noir et d'or."""
+    size = 4 * FACE_SIZE   # dessiné en grand puis réduit, pour des bords lisses
+    image = load(PORTRAITS / f"{portrait}.png")
+    x, y, radius = (round(value * image.width) for value in face)
+    head = image.crop((x - radius, y - radius, x + radius, y + radius)).resize((size, size))
+
+    medal = Image.new("RGBA", (size, size))
+    draw = ImageDraw.Draw(medal)
+    draw.ellipse((0, 0, size - 1, size - 1), fill="black")
+    draw.ellipse((12, 12, size - 13, size - 13), fill=GOLD)
+    draw.ellipse((22, 22, size - 23, size - 23), fill="black")
+    inside = Image.new("L", (size, size))
+    ImageDraw.Draw(inside).ellipse((30, 30, size - 31, size - 31), fill=255)
+    background = Image.new("RGBA", (size, size), color)
+    background.alpha_composite(head)
+    medal.paste(background, mask=inside)
+    return medal.resize((FACE_SIZE, FACE_SIZE), Image.Resampling.LANCZOS)
+
+
+def make_faces():
+    faces = {
+        "kevin_face": make_face("kevin_angry", FACES["kevin"], KEVIN_FACE_COLOR),
+        "kevin_face_glad": make_face("kevin_neutral", FACES["kevin"], KEVIN_FACE_COLOR),
+        "kevin_face_drunk": make_face("kevin_drunk", FACES["kevin"], KEVIN_FACE_COLOR),
+    }
+    for name in GUARDIANS:   # tournés vers Kevin
+        for suffix, mood in (("face", "confident"), ("face_hurt", "defeated")):
+            face = make_face(f"{name}_{mood}", FACES[name], GUARDIAN_FACE_COLOR)
+            faces[f"{name}_{suffix}"] = ImageOps.mirror(face)
+    return faces
+
+
+def make_heart(color):
+    size = 8 * HEART_SIZE
+    heart = Image.new("RGBA", (size, size))
+    draw = ImageDraw.Draw(heart)
+    for margin, fill in ((4, "black"), (24, color)):   # contour, puis intérieur
+        left, right, middle = margin, size - margin, size // 2
+        lobe = (right - left) * 0.54
+        draw.ellipse((left, margin, left + lobe, margin + lobe), fill=fill)
+        draw.ellipse((right - lobe, margin, right, margin + lobe), fill=fill)
+        draw.polygon([(left + lobe * 0.08, margin + lobe * 0.72), (right - lobe * 0.08, margin + lobe * 0.72),
+                      (middle, size - margin)], fill=fill)
+        draw.rectangle((middle - lobe * 0.4, margin + lobe * 0.4, middle + lobe * 0.4, margin + lobe * 0.8), fill=fill)
+    return heart.resize((HEART_SIZE, HEART_SIZE), Image.Resampling.LANCZOS)
+
+
+def make_big_word(text, size):
+    font = ImageFont.truetype(BIG_FONT, size)
+    stroke = size // 12
+    left, top, right, bottom = font.getbbox(text, stroke_width=stroke)
+    word = Image.new("RGBA", (right - left, bottom - top))
+    ImageDraw.Draw(word).text((-left, -top), text, font=font, fill=(255, 210, 74),
+                              stroke_width=stroke, stroke_fill="black")
+    return word
+
+
+def make_hud():
+    sprites = make_faces()
+    sprites["heart_full"] = make_heart(HEART_COLOR)
+    sprites["heart_empty"] = make_heart(HEART_EMPTY_COLOR)
+    sprites.update({name: make_big_word(*word) for name, word in BIG_WORDS.items()})
     return sprites
 
 
@@ -349,7 +486,8 @@ def make_sake_jet():
 def make_sprites():
     sprites = make_kevin()
     for name in GUARDIANS:
-        sprites[name] = make_guardian(name, CLOWN_HEIGHT if name == "clown" else GUARDIAN_HEIGHT)
+        guardian = make_guardian(name, guardian_height(name))
+        sprites[name] = center_on(guardian, find_feet(guardian))
     sprites["goon_big"] = make_guardian("master_goon", GOON_BIG_HEIGHT)
     for names, size in PROP_GROUPS:
         sprites.update(make_group(names, **size))
@@ -360,6 +498,8 @@ def make_sprites():
     sprites["sake_jet"] = make_sake_jet()
     sprites.update(make_animations())
     sprites.update(make_climb_sprites())
+    sprites.update(make_actors())
+    sprites.update(make_hud())
     return sprites
 
 

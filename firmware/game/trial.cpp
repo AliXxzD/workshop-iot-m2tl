@@ -1,6 +1,8 @@
 #include "trial.h"
 
 #include <Arduino.h>
+#include "actors.h"
+#include "hud.h"
 #include "trial_runner.h"
 #include "ui.h"
 
@@ -8,6 +10,7 @@
 static const uint32_t CALIBRATION_MAX_MS = 1500;   // sans contrôleur, on n'attend pas plus
 static const int COUNTDOWN_FROM = 3;
 static const uint32_t COUNTDOWN_STEP_MS = 1000;
+static const uint32_t COUNT_GOON_MS = 600;         // « GOON ! » au début du jeu
 static const uint32_t MESSAGE_MS = 1000;
 static const uint32_t WON_PAUSE_MS = 800;          // laisse voir le résultat
 
@@ -28,7 +31,9 @@ static lv_obj_t *overlay;     // consigne et réplique d'échec
 static lv_obj_t *banner;      // statut, vies et temps : cachés par la consigne et la réplique
 static lv_obj_t *statusBox;
 static lv_obj_t *statusLabel;
+static lv_obj_t *timeFill;
 static lv_obj_t *timeLabel;
+static lv_obj_t *count;       // 3, 2, 1, GOON !
 static lv_obj_t *messageBox;
 static lv_obj_t *messageLabel;
 
@@ -47,7 +52,8 @@ void setTrialStatus(const char *text) {
 void showTrialMessage(const char *text, uint32_t color) {
   lv_label_set_text(messageLabel, text);
   lv_obj_set_style_text_color(messageLabel, lv_color_hex(color), 0);
-  lv_obj_remove_flag(messageBox, LV_OBJ_FLAG_HIDDEN);
+  setVisible(messageBox, true);
+  dropIn(messageBox, 40);
   messageStart = millis();
 }
 
@@ -64,43 +70,63 @@ lv_obj_t *createSprite(lv_obj_t *parent, const char *name, int x, int y) {
 
 // ---- Dessin ------------------------------------------------------------------
 
-// Calque invisible de la taille de l'écran.
-static lv_obj_t *createLayer(lv_obj_t *parent) {
-  lv_obj_t *layer = createBox(parent, 0, 0, 800, 480, COLOR_BLACK, 0);
-  lv_obj_set_style_bg_opa(layer, LV_OPA_TRANSP, 0);
-  return layer;
-}
+// La barre de temps se vide, verte puis orange puis rouge.
+static void showTimeLeft(uint32_t leftMs) {
+  const int percent = 100 * leftMs / trial->durationMs;
+  lv_obj_set_width(timeFill, lv_pct(percent));
 
-static void showSecondsLeft(uint32_t seconds) {
+  const uint32_t seconds = (leftMs + 999) / 1000;
+  if (seconds == shownSeconds) return;
   shownSeconds = seconds;
-  lv_label_set_text_fmt(timeLabel, "Temps : %u", (unsigned)seconds);
+  lv_label_set_text_fmt(timeLabel, "%u s", (unsigned)seconds);
+  const uint32_t color = percent > 50 ? COLOR_GREEN : percent > 25 ? COLOR_ORANGE : COLOR_RED;
+  lv_obj_set_style_bg_color(timeFill, lv_color_hex(color), 0);
 }
 
-static void createBanner(lv_obj_t *parent, int lives) {
+static void createTimeBar(lv_obj_t *parent) {
+  lv_obj_t *bar = createPanel(parent, 454, 8, 252, 36);
+  timeFill = createGaugeFill(bar, COLOR_GREEN);
+  lv_obj_set_style_radius(timeFill, 9, 0);
+  timeLabel = createLabel(bar, "", FONT_TEXT, COLOR_BLACK);
+  shownSeconds = 0;
+  showTimeLeft(trial->durationMs);
+}
+
+static void createBanner(lv_obj_t *parent, int lives, const char *guardian, bool isDrunk) {
   banner = createLayer(parent);
-  statusBox = createBox(banner, 12, 12, 360, 40, COLOR_CREAM, 3);
+  createAvatars(banner, guardian, isDrunk);
+  createHearts(banner, 96, 10, lives);
+  statusBox = createPanel(banner, 200, 8, 246, 36);
   statusLabel = createLabel(statusBox, "", FONT_TEXT, COLOR_BLACK);
-  lv_obj_add_flag(statusBox, LV_OBJ_FLAG_HIDDEN);
-
-  lv_obj_t *livesLabel =
-      createLabel(createBox(banner, 500, 12, 128, 40, COLOR_CREAM, 3), "", FONT_TEXT, COLOR_BLACK);
-  lv_label_set_text_fmt(livesLabel, "Vies : %d", lives);
-
-  lv_obj_t *timeBox = createBox(banner, 640, 12, 148, 40, COLOR_CREAM, 3);
-  timeLabel = createLabel(timeBox, "", FONT_TEXT, COLOR_BLACK);
-  showSecondsLeft(trial->durationMs / 1000);
-  if (trial->durationMs == 0) lv_obj_add_flag(timeBox, LV_OBJ_FLAG_HIDDEN);
+  setVisible(statusBox, false);
+  if (trial->durationMs > 0) createTimeBar(banner);
 }
 
 static void createMessage(lv_obj_t *parent) {
-  messageBox = createBox(parent, 0, 0, LV_SIZE_CONTENT, 60, COLOR_CREAM, 3);
+  messageBox = createPanel(parent, 0, 0, LV_SIZE_CONTENT, 60);
   lv_obj_set_style_pad_hor(messageBox, 24, 0);
   lv_obj_align(messageBox, LV_ALIGN_TOP_MID, 0, 70);
   messageLabel = createLabel(messageBox, "", FONT_BOLD, COLOR_BLACK);
-  lv_obj_add_flag(messageBox, LV_OBJ_FLAG_HIDDEN);
+  setVisible(messageBox, false);
 }
 
 static void hideMessage() { setVisible(messageBox, false); }
+
+// ---- Décompte ----------------------------------------------------------------
+
+static void createCount(lv_obj_t *parent) {
+  preloadSprites({"count_3", "count_2", "count_1", "count_goon"});
+  count = createSprite(parent, "count_3", 0, 0);
+  lv_obj_center(count);
+  setVisible(count, false);
+}
+
+// Grand chiffre ou mot au milieu de l'écran, qui tombe avec un rebond.
+static void showCount(const char *spriteName) {
+  lv_image_set_src(count, sprite(spriteName));
+  setVisible(count, true);
+  dropIn(count, 160);
+}
 
 // ---- Consigne ----------------------------------------------------------------
 
@@ -110,15 +136,16 @@ static void showOverlayLine(const Line &line) {
   showLine(overlay, line);
 }
 
-void showTrial(lv_obj_t *parent, const Trial &newTrial, int lives) {
+void showTrial(lv_obj_t *parent, const Trial &newTrial, int lives, const char *guardian, bool isDrunk) {
   trial = &newTrial;
   startRequested = false;
   calibration = gestures::NoiseCalibration();
 
   lv_obj_clean(parent);
   scene = createLayer(parent);
-  createBanner(parent, lives);
+  createBanner(parent, lives, guardian, isDrunk);
   createMessage(parent);
+  createCount(parent);
   overlay = createLayer(parent);
   trial->show(scene);
   showOverlayLine(trial->instructions);
@@ -131,8 +158,8 @@ static bool usesMicrophone() { return trial == &SHEEP_TRIAL || trial == &BALLOON
 static void warnIfTooNoisy() {
   using namespace gestures;
   if (!usesMicrophone() || !soundThreshold(roomNoise(), SHOUT_FACTOR_PCT, SHOUT_MARGIN).tooNoisy) return;
-  lv_obj_t *box = createBox(overlay, 220, 200, 360, 60, COLOR_CREAM, 3);
-  createLabel(box, "Salle trop bruyante !", FONT_BOLD, COLOR_RED);
+  lv_obj_t *panel = createPanel(overlay, 220, 200, 360, 60);
+  createLabel(panel, "Salle trop bruyante !", FONT_BOLD, COLOR_RED);
 }
 
 static void startCountdown(uint32_t now) {
@@ -152,7 +179,7 @@ static void updateInstructions(bool startPressed, uint32_t now) {
 
 static void startPlaying(uint32_t now) {
   Serial.printf("TRIAL %s start, bruit %d\n", trial->name, (int)roomNoise());
-  hideMessage();
+  showCount("count_goon");
   trial->start(now);
   enterPhase(Phase::Playing, now);
 }
@@ -165,18 +192,20 @@ static void updateCountdown(uint32_t now) {
   }
   if (digit == shownDigit) return;
   shownDigit = digit;
-  char text[12];
-  snprintf(text, sizeof(text), "%d", digit);
-  showTrialMessage(text, COLOR_RED);
+  char spriteName[24];
+  snprintf(spriteName, sizeof(spriteName), "count_%d", digit);
+  showCount(spriteName);
 }
 
 static void win(uint32_t now) {
   Serial.printf("TRIAL %s win\n", trial->name);
+  guardianSuffers(now);
   enterPhase(Phase::Won, now);
 }
 
 static void lose(uint32_t now) {
   Serial.printf("TRIAL %s lose\n", trial->name);
+  guardianLaughs(now);
   hideMessage();
   showOverlayLine(trial->failure);
   enterPhase(Phase::Failed, now);
@@ -186,15 +215,9 @@ static bool isTimeUp(uint32_t now) {
   return trial->durationMs > 0 && now - phaseStart >= trial->durationMs;
 }
 
-static void updateTimeLabel(uint32_t now) {
-  if (trial->durationMs == 0) return;
-  const uint32_t elapsed = LV_MIN(now - phaseStart, trial->durationMs);
-  const uint32_t seconds = (trial->durationMs - elapsed + 999) / 1000;
-  if (seconds != shownSeconds) showSecondsLeft(seconds);
-}
-
 static void updateTimer(uint32_t now) {
-  updateTimeLabel(now);
+  if (trial->durationMs == 0) return;
+  showTimeLeft(trial->durationMs - LV_MIN(now - phaseStart, trial->durationMs));
   if (!isTimeUp(now)) return;
   if (trial->timeoutWins) win(now);
   else lose(now);
@@ -202,6 +225,7 @@ static void updateTimer(uint32_t now) {
 
 static void updatePlaying(uint32_t now) {
   if (now - messageStart >= MESSAGE_MS) hideMessage();
+  if (now - phaseStart >= COUNT_GOON_MS) setVisible(count, false);
   switch (trial->update(now)) {
     case TrialStatus::Playing: updateTimer(now); break;
     case TrialStatus::Winning: break;
@@ -216,6 +240,7 @@ void feedTrial(const gestures::ControllerSample &sample, uint32_t now) {
 }
 
 TrialEvent updateTrial(bool startPressed, uint32_t now) {
+  updateActors(now);
   switch (phase) {
     case Phase::Instructions:
       updateInstructions(startPressed, now);

@@ -4,7 +4,7 @@
 #include "trial.h"   // createSprite()
 
 // ---- Réglages ----------------------------------------------------------------
-static const int OBJECT_COUNT = 4;           // objets à l'écran au plus
+static const int OBJECT_COUNT = 7;           // assez pour lancer régulièrement à tous les étages
 static const int FALL_SPEED = 250;           // pixels par seconde
 static const int LADDER_ODDS = 4;            // un objet sur 4 descend par l'échelle
 static const int OBJECT_SIZE = 36;

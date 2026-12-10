@@ -3,6 +3,7 @@
 const Floor FLOORS[FLOOR_COUNT] = {
   // 1. Le charpentier
   {
+    .guardian = "carpenter",
     .sceneCount = 4,
     .scenes = {
       {"courtyard", 392,  60, 768, 0, nullptr, "Joystick : marcher"},
@@ -23,6 +24,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
   },
   // 2. Le ramoneur
   {
+    .guardian = "sweep",
     .sceneCount = 2,
     .scenes = {
       {"landing_2", 398, 140, 700},
@@ -41,6 +43,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
   },
   // 3. Le clown dépressif
   {
+    .guardian = "clown",
     .sceneCount = 2,
     .scenes = {
       {"landing_3", 398, 140, 695},
@@ -59,6 +62,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
   },
   // 4. Le fermier
   {
+    .guardian = "farmer",
     .sceneCount = 2,
     .scenes = {
       {"landing_4", 398, 140, 710},
@@ -77,6 +81,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
   },
   // 5. Le génie
   {
+    .guardian = "genie",
     .sceneCount = 2,
     .scenes = {
       {"landing_5", 398, 140, 690},
@@ -97,6 +102,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
   },
   // 6. Maître Goon
   {
+    .guardian = "master_goon",
     .sceneCount = 2,
     .scenes = {
       {"landing_6", 398, 140, 685},

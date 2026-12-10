@@ -5,7 +5,7 @@
 
 enum class SakeChoice { None, Drink, StaySober };
 
-void showSake(lv_obj_t *parent, int lives, int maxLives);
+void showSake(lv_obj_t *parent, int lives);
 
 // Choix au joystick, validé par Start ; None tant que le joueur n'a pas décidé.
 SakeChoice updateSake(uint16_t joyX, bool startPressed);

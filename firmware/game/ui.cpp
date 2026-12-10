@@ -14,6 +14,31 @@ lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color
   return box;
 }
 
+lv_obj_t *createPanel(lv_obj_t *parent, int x, int y, int w, int h) {
+  lv_obj_t *panel = createBox(parent, x, y, w, h, COLOR_CREAM, 3);
+  lv_obj_set_style_radius(panel, 12, 0);
+  return panel;
+}
+
+lv_obj_t *createLayer(lv_obj_t *parent) {
+  lv_obj_t *layer = createBox(parent, 0, 0, 800, 480, COLOR_BLACK, 0);
+  lv_obj_set_style_bg_opa(layer, LV_OPA_TRANSP, 0);
+  return layer;
+}
+
+static void setDropOffset(void *obj, int32_t offset) { lv_obj_set_style_translate_y((lv_obj_t *)obj, offset, 0); }
+
+void dropIn(lv_obj_t *obj, int height) {
+  lv_anim_t anim;
+  lv_anim_init(&anim);
+  lv_anim_set_var(&anim, obj);
+  lv_anim_set_exec_cb(&anim, setDropOffset);
+  lv_anim_set_values(&anim, -height, 0);
+  lv_anim_set_duration(&anim, 300);
+  lv_anim_set_path_cb(&anim, lv_anim_path_overshoot);
+  lv_anim_start(&anim);
+}
+
 void setVisible(lv_obj_t *obj, bool visible) {
   if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) == visible) lv_obj_set_flag(obj, LV_OBJ_FLAG_HIDDEN, !visible);
 }
@@ -40,11 +65,11 @@ lv_obj_t *createGaugeFill(lv_obj_t *gauge, uint32_t color) {
 }
 
 void createTitle(lv_obj_t *parent, const char *text) {
-  lv_obj_t *banner = createBox(parent, 40, 8, 720, 64, COLOR_CREAM, 4);
+  lv_obj_t *banner = createPanel(parent, 40, 8, 720, 64);
   createLabel(banner, text, FONT_TITLE, COLOR_RED);
 }
 
 void createStartHint(lv_obj_t *parent, int y) {
-  lv_obj_t *box = createBox(parent, 696, y, 92, 34, COLOR_CREAM, 2);
-  createLabel(box, "Start >", FONT_TEXT, COLOR_BLACK);
+  lv_obj_t *panel = createPanel(parent, 696, y, 92, 34);
+  createLabel(panel, "Start >", FONT_TEXT, COLOR_BLACK);
 }

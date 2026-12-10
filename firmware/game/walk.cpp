@@ -84,14 +84,12 @@ static void createGuardian(lv_obj_t *parent) {
 }
 
 static void createHint(lv_obj_t *parent, const char *text) {
-  lv_obj_t *box = createBox(parent, 20, 214, 220, 40, COLOR_CREAM, 3);
-  lv_obj_set_style_radius(box, 12, 0);
-  createLabel(box, text, FONT_TEXT, COLOR_BLACK);
+  lv_obj_t *panel = createPanel(parent, 20, 214, 220, 40);
+  createLabel(panel, text, FONT_TEXT, COLOR_BLACK);
 }
 
 static void createHiccupBox(lv_obj_t *parent) {
-  hiccupBox = createBox(parent, 0, 0, 80, 34, COLOR_CREAM, 3);
-  lv_obj_set_style_radius(hiccupBox, 12, 0);
+  hiccupBox = createPanel(parent, 0, 0, 80, 34);
   createLabel(hiccupBox, "*hic*", FONT_TEXT, COLOR_BLACK);
   setVisible(hiccupBox, false);
 }

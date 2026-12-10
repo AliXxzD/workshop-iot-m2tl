@@ -18,6 +18,7 @@ struct Scene {
 };
 
 struct Floor {
+  const char *guardian;     // nom de ses sprites
   int sceneCount;
   Scene scenes[4];
   const char *versusImage;

@@ -11,7 +11,8 @@ static const int HINT_ABOVE_BOX_Y = 344;   // boîte en bas : le rappel passe au
 
 // Boîte de texte aussi haute que son contenu.
 static lv_obj_t *createTextBox(lv_obj_t *parent, BoxPlace place, uint32_t color) {
-  lv_obj_t *box = createBox(parent, 0, 0, BOX_W, LV_SIZE_CONTENT, color, 3);
+  lv_obj_t *box = createPanel(parent, 0, 0, BOX_W, LV_SIZE_CONTENT);
+  lv_obj_set_style_bg_color(box, lv_color_hex(color), 0);
   lv_obj_set_style_pad_hor(box, (BOX_W - TEXT_W) / 2 - 3, 0);
   lv_obj_set_style_pad_ver(box, 8, 0);
   if (place == BoxPlace::Top) lv_obj_align(box, LV_ALIGN_TOP_MID, 0, 12);

@@ -1,6 +1,8 @@
 #include "climb.h"
 
 #include <Arduino.h>
+#include "floors.h"
+#include "hud.h"
 #include "scaffold.h"
 #include "trial.h"   // sprite(), createSprite()
 #include "ui.h"
@@ -49,9 +51,9 @@ static const int FRAME_COUNT = 8;
 // ---- Placement (pixels) ------------------------------------------------------
 static const int START_X = 60;
 static const int BEAM_MARGIN = 18;     // Kevin s'arrête à cette distance du bout d'une poutre
-static const int GUARDIAN_X = 70;      // milieu du gardien, sur la poutre du haut
-static const int THROW_X = 110;
-static const int REACHED_X = 130;      // Kevin touche le gardien
+static const int GUARDIAN_X = 130;     // milieu du gardien, sur la poutre du haut
+static const int THROW_X = 170;
+static const int REACHED_X = 190;      // Kevin touche le gardien
 static const int NO_THROW_X = 300;     // sur la poutre du haut, plus de lancer à bout portant
 
 // ---- État --------------------------------------------------------------------
@@ -84,7 +86,7 @@ static uint32_t jumpRequestTime;
 static gestures::StrikeDetector strikeDetector;
 
 static lv_obj_t *kevin;
-static lv_obj_t *livesLabel;
+static lv_obj_t *hearts;
 static int shownLives;
 static lv_obj_t *messageBox;
 static lv_obj_t *messageLabel;
@@ -252,14 +254,16 @@ static void drawMessage(uint32_t now) {
   const char *message = currentMessage(now);
   if (message == shownMessage) return;
   shownMessage = message;
-  if (message) lv_label_set_text(messageLabel, message);
   setVisible(messageBox, message != nullptr);
+  if (!message) return;
+  lv_label_set_text(messageLabel, message);
+  dropIn(messageBox, 40);
 }
 
 static void drawLives(int lives) {
   if (lives == shownLives) return;
   shownLives = lives;
-  lv_label_set_text_fmt(livesLabel, "Vies : %d", lives);
+  showHearts(hearts, lives);
 }
 
 // ---- Déroulement -------------------------------------------------------------
@@ -290,15 +294,14 @@ void showClimb(lv_obj_t *parent, int floorIndex, int lives, bool isDrunk) {
   placeAtStart();
   drawKevin();
 
-  messageBox = createBox(parent, 250, 8, 300, 36, COLOR_CREAM, 3);
+  messageBox = createPanel(parent, 250, 8, 300, 36);
   messageLabel = createLabel(messageBox, "", FONT_TEXT, COLOR_BLACK);
   shownMessage = nullptr;
   setVisible(messageBox, false);
 
-  lv_obj_t *livesBox = createBox(parent, 660, 8, 128, 36, COLOR_CREAM, 3);
-  livesLabel = createLabel(livesBox, "", FONT_TEXT, COLOR_BLACK);
-  shownLives = -1;
-  drawLives(lives);
+  createAvatars(parent, FLOORS[floorIndex].guardian, isDrunk);
+  hearts = createHearts(parent, 600, 10, lives);
+  shownLives = lives;
 }
 
 static void start(uint32_t now) {
@@ -320,6 +323,7 @@ static void updateThrows(uint32_t now) {
 static void hitKevin(uint32_t now) {
   Serial.println("CLIMB hit");
   clearRollingObjects();
+  showKevinMissed();
   standOn(level);
   walkDirection = 0;
   lastThrow = now;
@@ -333,6 +337,7 @@ static ClimbEvent checkKevin(uint32_t now) {
   }
   if (level == TOP_LEVEL && kevinX <= REACHED_X) {
     Serial.println("CLIMB reached");
+    showKevinScored(now);
     return ClimbEvent::Reached;
   }
   return ClimbEvent::None;
@@ -350,6 +355,7 @@ ClimbEvent updateClimb(int lives, uint32_t now) {
   const ClimbEvent event = checkKevin(now);
 
   drawLives(lives);
+  updateAvatars(now);
   drawKevin();
   blinkKevin(now);
   drawMessage(now);

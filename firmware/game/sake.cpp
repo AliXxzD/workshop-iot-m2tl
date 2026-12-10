@@ -2,6 +2,7 @@
 
 #include "dialogue.h"
 #include "gestures.h"
+#include "hud.h"
 #include "trial.h"
 #include "ui.h"
 
@@ -24,7 +25,7 @@ static bool isDrinkSelected;
 
 static Choice createChoice(lv_obj_t *parent, int x, const char *title, const char *detail) {
   Choice choice;
-  choice.box = createBox(parent, x, CHOICE_Y, CHOICE_W, CHOICE_H, COLOR_CREAM, 4);
+  choice.box = createPanel(parent, x, CHOICE_Y, CHOICE_W, CHOICE_H);
   choice.title = createLabel(choice.box, title, FONT_BOLD, COLOR_RED);
   lv_obj_align(choice.title, LV_ALIGN_TOP_MID, 0, 14);
   choice.detail = createLabel(choice.box, detail, FONT_TEXT, COLOR_BLACK);
@@ -39,15 +40,10 @@ static void select(bool selectDrink) {
   lv_obj_set_style_bg_color(sober.box, lv_color_hex(selectDrink ? COLOR_CREAM : COLOR_YELLOW), 0);
 }
 
-static void showLives(lv_obj_t *parent, int lives) {
-  lv_obj_t *label = createLabel(createBox(parent, 640, 92, 148, 40, COLOR_CREAM, 3), "", FONT_TEXT, COLOR_BLACK);
-  lv_label_set_text_fmt(label, "Vies : %d", lives);
-}
-
-void showSake(lv_obj_t *parent, int lives, int maxLives) {
-  canDrink = lives < maxLives;
+void showSake(lv_obj_t *parent, int lives) {
+  canDrink = lives < MAX_LIVES;
   showLine(parent, dialogue(KEVIN, "Une gorgée de saké ?"));
-  showLives(parent, lives);
+  createHearts(parent, 690, 100, lives);
   createSprite(parent, "gourd", 400, 110);
   drink = createChoice(parent, 284, "BOIRE", canDrink ? "+1 vie, mais Kevin\nsera ivre" : "Vies déjà pleines");
   sober = createChoice(parent, 540, "RESTER SOBRE", "et marcher droit");

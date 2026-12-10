@@ -6,6 +6,7 @@
 // Les images sont à flasher à part : voir tools/README.md.
 // Sans contrôleur, jouer avec tools/keyboard_controller.html (Chrome).
 
+#include <esp_heap_caps.h>
 #include <lvgl.h>
 #include "climb.h"
 #include "comic.h"
@@ -14,6 +15,7 @@
 #include "dialogue.h"
 #include "display.h"
 #include "floors.h"
+#include "hud.h"
 #include "image_pack.h"
 #include "sake.h"
 #include "trial_runner.h"
@@ -24,7 +26,7 @@ enum class Screen { Home, Comic, Walk, Climb, Versus, Trial, Victory, Sake, Game
 enum class Transition { None, Closing, Opening };
 
 static const uint32_t SKIP_HOLD_MS = 1500;   // Start maintenu : passe la BD
-static const int MAX_LIVES = 3;
+static const uint32_t GAME_OVER_LOCK_MS = 500;   // Start ignoré au début de l'écran GAME OVER
 
 static const Line ENDING_LINE =
     dialogue(KEVIN, "Tu m'as fait sauter du temple. Moi, je fais sauter le bouchon.");
@@ -39,6 +41,7 @@ static bool drunk = false;  // Kevin a bu avant cet étage
 static Transition transition;
 static Screen nextScreen;
 static int nextStep;
+static uint32_t screenStart = 0;   // fin de l'ouverture du rideau
 
 static lv_obj_t *background;    // image de fond
 static lv_obj_t *content;       // éléments de l'écran en cours
@@ -51,6 +54,14 @@ static uint32_t skipHoldStart = 0;
 static const Floor &currentFloor() { return FLOORS[floorIndex]; }
 static bool isChampagne() { return floorIndex == FLOOR_COUNT; }
 static const Trial &currentTrial() { return isChampagne() ? CHAMPAGNE_TRIAL : *currentFloor().trials[step]; }
+
+// Gardien de l'épreuve en cours ; nullptr s'il ne s'est pas encore montré, ou au champagne.
+static const char *trialGuardian() {
+  if (isChampagne() || step < currentFloor().trialsBeforeVersus) return nullptr;
+  return currentFloor().guardian;
+}
+
+static void startTrial() { showTrial(content, currentTrial(), lives, trialGuardian(), drunk); }
 
 // ---- Écrans -----------------------------------------------------------------
 
@@ -114,10 +125,18 @@ static void showEnding() {
   createTitle(content, "GOON KING");
 }
 
+// Le « VS » tombe entre Kevin et le gardien à la première réplique.
+static void showVersusLine() {
+  showOnlyLine(currentFloor().versusLines[lineIndex]);
+  const lv_image_dsc_t *image = sprite("versus");
+  lv_obj_t *versus = createSprite(content, "versus", 400 - image->header.w / 2, 190);
+  if (lineIndex == 0) dropIn(versus, 200);
+}
+
 // Affiche la réplique en cours de l'écran, s'il en a.
 static void showCurrentLine() {
   if (screen == Screen::Comic) showOnlyLine(comicLine(step, lineIndex), comicBoxPlace(step));
-  if (screen == Screen::Versus) showOnlyLine(currentFloor().versusLines[lineIndex]);
+  if (screen == Screen::Versus) showVersusLine();
   if (screen == Screen::Victory) showOnlyLine(currentFloor().victoryLine);
   if (screen == Screen::GoonKing) showEnding();
 }
@@ -160,8 +179,9 @@ static void showScreen(Screen s) {
   if (screen == Screen::Home) showHome();
   if (screen == Screen::Walk) showWalk(content, currentFloor().scenes[step], drunk);
   if (screen == Screen::Climb) showClimb(content, floorIndex, lives, drunk);
-  if (screen == Screen::Trial) showTrial(content, currentTrial(), lives);
-  if (screen == Screen::Sake) showSake(content, lives, MAX_LIVES);
+  if (screen == Screen::Versus) sprite("versus");   // chargé rideau fermé
+  if (screen == Screen::Trial) startTrial();
+  if (screen == Screen::Sake) showSake(content, lives);
   if (screen == Screen::GameOver) showGameOver();
   if (screen == Screen::Error) showError();
 }
@@ -190,6 +210,7 @@ static void updateTransition() {
   }
 
   transition = Transition::None;
+  screenStart = millis();
   showCurrentLine();
 }
 
@@ -282,7 +303,7 @@ static void updateTrialScreen(bool startPressed) {
       winTrial();
       break;
     case TrialEvent::Lost:
-      if (loseLife()) showTrial(content, currentTrial(), lives);
+      if (loseLife()) startTrial();
       break;
     case TrialEvent::None:
       break;
@@ -335,6 +356,8 @@ static void updateScreen(bool startPressed) {
       updateSakeScreen(startPressed);
       break;
     case Screen::GameOver:
+      if (startPressed && millis() - screenStart >= GAME_OVER_LOCK_MS) goTo(Screen::Home);
+      break;
     case Screen::GoonKing:
       if (startPressed) goTo(Screen::Home);
       break;
@@ -364,6 +387,7 @@ void setup() {
   showScreen(Screen::Home);
   lv_timer_handler();   // premier dessin avant d'allumer
   turnOnBacklight();
+  Serial.printf("RAM interne libre : %u octets\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
   openCurtain();
   transition = Transition::Opening;
 }
