@@ -22,13 +22,13 @@ struct Scene {
 
 static const Scene SCENES[WALK_SCENE_COUNT] = {
   {"courtyard", 392,  60, 768, "Joystick : marcher", false},
-  {"hall",      400, 130, 470, nullptr, false},
+  {"entrance",  386,  40, 462, nullptr, false},   // sortie : le portail, au milieu
+  {"hall",      400, 130, 670, nullptr, false},   // sortie : le pied de l'escalier
   {"workshop",  400, 140, CARPENTER_X - 110, nullptr, true},
 };
 
 // ---- Kevin -------------------------------------------------------------------
 static const int FRAME_COUNT = 8;
-static const int IDLE_FRAME = 4;   // pieds joints
 
 static const lv_image_dsc_t *const WALK_RIGHT[FRAME_COUNT] = {
   &sprite_kevin_right_1, &sprite_kevin_right_2, &sprite_kevin_right_3, &sprite_kevin_right_4,
@@ -48,10 +48,19 @@ static uint32_t lastUpdate;
 
 const char *walkImage(int sceneIndex) { return SCENES[sceneIndex].image; }
 
-static void drawKevin(int frame) {
-  const lv_image_dsc_t *image = facingLeft ? WALK_LEFT[frame] : WALK_RIGHT[frame];
+static void drawKevin(const lv_image_dsc_t *image) {
   if (lv_image_get_src(kevin) != image) lv_image_set_src(kevin, image);
   lv_obj_set_pos(kevin, (int)kevinX - image->header.w / 2, scene->groundY - image->header.h);
+}
+
+static void drawKevinIdle() {
+  walked = 0;   // la marche repartira du premier pas
+  drawKevin(facingLeft ? &sprite_kevin_left_idle : &sprite_kevin_right_idle);
+}
+
+static void drawKevinWalking() {
+  const int frame = (int)(walked / PIXELS_PER_FRAME) % FRAME_COUNT;
+  drawKevin(facingLeft ? WALK_LEFT[frame] : WALK_RIGHT[frame]);
 }
 
 static void breathe(void *character, int32_t offset) {
@@ -88,9 +97,8 @@ void showWalk(lv_obj_t *parent, int sceneIndex) {
 
   kevin = lv_image_create(parent);
   kevinX = scene->startX;
-  walked = 0;
   facingLeft = false;
-  drawKevin(IDLE_FRAME);
+  drawKevinIdle();
 }
 
 // -1 vers la gauche, 1 vers la droite, 0 à l'arrêt.
@@ -107,13 +115,13 @@ bool updateWalk(uint16_t joyX, uint32_t now) {
 
   const int direction = walkDirection(joyX);
   if (direction == 0) {
-    drawKevin(IDLE_FRAME);
+    drawKevinIdle();
     return false;
   }
   facingLeft = direction < 0;
   kevinX += direction * WALK_SPEED * elapsed;
   walked += WALK_SPEED * elapsed;
   if (kevinX < scene->startX) kevinX = scene->startX;
-  drawKevin((int)(walked / PIXELS_PER_FRAME) % FRAME_COUNT);
+  drawKevinWalking();
   return kevinX >= scene->exitX;
 }

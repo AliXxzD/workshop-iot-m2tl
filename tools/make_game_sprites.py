@@ -48,6 +48,11 @@ def make_sprites():
             kevin = load(WALK / f"{side}_{frame}.png")   # même boîte pour toutes : pas de recadrage
             sprites[f"kevin_{side}_{frame}"] = scale(kevin, KEVIN_HEIGHT / kevin.height)
 
+    idle = crop(load(CHARACTERS / "kevin_side_neutral.png"))
+    idle = scale(idle, KEVIN_HEIGHT / idle.height)
+    sprites["kevin_right_idle"] = idle
+    sprites["kevin_left_idle"] = ImageOps.mirror(idle)
+
     carpenter = ImageOps.mirror(crop(load(CHARACTERS / "carpenter_ref.png")))   # tourné vers Kevin
     sprites["carpenter"] = scale(carpenter, CARPENTER_HEIGHT / carpenter.height)
     nail = crop(load(PROPS / "nail.png"))

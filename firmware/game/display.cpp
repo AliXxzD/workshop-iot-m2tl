@@ -84,8 +84,34 @@ static void touch_init() {
 
 // ---- Pont entre le matériel et LVGL -----------------------------------------
 
-// LVGL prépare l'image par bandes ; on copie chaque bande dans l'écran.
+static SemaphoreHandle_t vsync;   // donné à chaque fois que l'écran recommence à s'afficher en haut
+
+static bool IRAM_ATTR on_vsync(esp_lcd_panel_handle_t, const esp_lcd_rgb_panel_event_data_t *, void *) {
+  BaseType_t woken = pdFALSE;
+  xSemaphoreGiveFromISR(vsync, &woken);
+  return woken == pdTRUE;
+}
+
+static void vsync_init() {
+  vsync = xSemaphoreCreateBinary();
+  if (!vsync) {
+    Serial.println("Memoire insuffisante pour la synchronisation de l'ecran");
+    while (true) delay(1000);
+  }
+  esp_lcd_rgb_panel_event_callbacks_t callbacks = {};
+  callbacks.on_vsync = on_vsync;
+  ESP_ERROR_CHECK(esp_lcd_rgb_panel_register_event_callbacks(panel, &callbacks, NULL));
+}
+
+// LVGL prépare l'image par bandes ; on copie chaque bande dans l'écran. La première attend
+// le début d'un affichage, sinon un objet en mouvement apparaît coupé en deux.
 static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *pixels) {
+  static bool first = true;
+  if (first) {
+    xSemaphoreTake(vsync, 0);   // oublie un signal déjà passé
+    xSemaphoreTake(vsync, pdMS_TO_TICKS(50));
+  }
+  first = lv_display_flush_is_last(disp);
   esp_lcd_panel_draw_bitmap(panel, area->x1, area->y1, area->x2 + 1, area->y2 + 1, pixels);
   lv_display_flush_ready(disp);
 }
@@ -154,6 +180,7 @@ void initDisplay() {
   exio_set(EXIO_LCD_RST, true);
   delay(100);
   lcd_init();
+  vsync_init();
   touch_init();
   lvgl_init();
 }

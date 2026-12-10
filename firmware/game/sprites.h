@@ -3,6 +3,8 @@
 
 #include <lvgl.h>
 
+LV_IMAGE_DECLARE(sprite_kevin_right_idle);
+LV_IMAGE_DECLARE(sprite_kevin_left_idle);
 LV_IMAGE_DECLARE(sprite_kevin_right_1);
 LV_IMAGE_DECLARE(sprite_kevin_right_2);
 LV_IMAGE_DECLARE(sprite_kevin_right_3);

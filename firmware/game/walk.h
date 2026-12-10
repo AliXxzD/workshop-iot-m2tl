@@ -3,7 +3,7 @@
 
 #include <lvgl.h>
 
-const int WALK_SCENE_COUNT = 3;
+const int WALK_SCENE_COUNT = 4;
 
 // Nom de l'image de la scène dans le pack.
 const char *walkImage(int scene);

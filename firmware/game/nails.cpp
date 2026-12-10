@@ -205,7 +205,8 @@ static void hitNail(uint32_t now) {
 }
 
 void feedNails(const gestures::ControllerSample &sample, uint32_t now) {
-  if (phase != Phase::Playing || !detector.update(sample, now)) return;
+  if (phase != Phase::Playing || now - trialStart >= TRIAL_MS) return;
+  if (!detector.update(sample, now)) return;
   messageStart = now;
   if (isCursorInGreen(now)) {
     hitNail(now);
@@ -227,6 +228,7 @@ static void updatePlaying(uint32_t now) {
   }
   Serial.println("TRIAL lose");
   showSecondsLeft(0);
+  lv_obj_add_flag(messageBox, LV_OBJ_FLAG_HIDDEN);
   showLine(root, FAILURE);
   enterPhase(Phase::Failed, now);
 }
