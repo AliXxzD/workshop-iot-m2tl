@@ -16,7 +16,7 @@
 
 // ---- Réglages ----------------------------------------------------------------
 static const uint32_t TRIAL_MS = 130000;
-static const int GOON_HP = 11;
+static const int GOON_HP = 8;
 
 // Une manche : toucher Goon jusqu'à hpAtEnd, puis contrer son coup spécial.
 struct Round {
@@ -28,11 +28,12 @@ struct Round {
 
 static const int ROUND_COUNT = 3;
 static const Round ROUNDS[ROUND_COUNT] = {
-  {5000, 5000, 7, SHIELD_ATTACK},
-  {4200, 4200, 4, BEARD_ATTACK},
-  {3400, 3500, 1, GIANT_ROCKET_ATTACK},
+  {6500, 5000, 5, SHIELD_ATTACK},
+  {5500, 4200, 3, BEARD_ATTACK},
+  {4500, 3500, 1, GIANT_ROCKET_ATTACK},
 };
 
+static const uint32_t EARLY_STRIKE_MS = 200;   // coup donné juste avant que la fusée soit prête : gardé
 static const int BOMB_RANGE = 45;              // Kevin est touché à moins de 45 px de la bombe
 static const uint32_t LAUGH_EVERY_MS = 6000;   // Goon s'arrête pour rire
 static const uint32_t RESULT_MS = 1400;        // pause après un coup spécial
@@ -57,6 +58,11 @@ static uint32_t lastLaugh;
 static uint32_t shownSeconds;
 static int finaleShots;
 static gestures::StrikeDetector strikes;
+static bool hasStruck;           // coup donné, dont la fusée n'est pas encore partie
+static uint32_t strikeTime;
+static uint32_t lastAligned;     // dernière fois que le viseur était sur Goon
+static uint32_t lastGreen;       // dernière fois qu'il était vert
+static bool isRocketGuided;      // tirée viseur sur Goon : elle le touchera
 
 static const Round &currentRound() { return ROUNDS[roundIndex]; }
 
@@ -83,6 +89,8 @@ static void hurtKevin(const char *message, uint32_t now) {
 
 static void startRound(int index, uint32_t now) {
   roundIndex = index;
+  hasStruck = false;
+  lastAligned = lastGreen = now - 2 * INPUT_LATENCY_MS;   // pas encore visé
   lastBomb = now - currentRound().bombMs / 2;   // la première bombe arrive plus tôt
   lastLaugh = now;
   startStrut(currentRound().crossingMs, now);
@@ -144,9 +152,35 @@ static void updateGoonMood(uint32_t now) {
   }
 }
 
+// Vert quand le viseur est sur Goon et la fusée prête : c'est le moment de lancer.
+static void updateAim(uint32_t now) {
+  const bool isAligned = abs(goonX() - aimX()) <= HIT_RANGE;
+  const bool isGreen = isAligned && isRocketReady(now);
+  if (isAligned) lastAligned = now;
+  if (isGreen) lastGreen = now;
+  showAim(isGreen);
+}
+
+// Vrai si le joueur voyait encore l'écran de cet instant quand il a donné son coup.
+static bool wasSeen(uint32_t time) { return (int32_t)(time + INPUT_LATENCY_MS - strikeTime) >= 0; }
+
+// Lance la fusée demandée par un coup sec. Donné au vert, il part et touche toujours.
+static void launchIfAsked(uint32_t now) {
+  if (!hasStruck) return;
+  if (isRocketReady(now) || wasSeen(lastGreen)) {
+    hasStruck = false;
+    isRocketGuided = wasSeen(lastAligned);
+    fireRocket(now);
+    kevinActs(now);
+  } else if (now - strikeTime >= EARLY_STRIKE_MS) {
+    hasStruck = false;
+  }
+}
+
 static void updateRockets(uint32_t now) {
-  const bool aligned = abs(goonXAt(now + ROCKET_MS) - aimX()) <= HIT_RANGE;
-  showAim(aligned && isRocketReady(now));   // vert : c'est le moment de lancer
+  updateAim(now);
+  launchIfAsked(now);
+  if (isRocketFlying() && isRocketGuided) guideRocketTo(goonX());
   if (updateBomb(now)) resolveBomb(now);
   updateGoonMood(now);
   if (hasRocketLanded(now)) resolveRocket(now);
@@ -230,7 +264,9 @@ static void feed(const gestures::ControllerSample &sample, uint32_t now) {
   if (phase == Phase::Attack) attack->feed(sample, now);
   if (phase != Phase::Rockets) return;
   steerKevin(gestures::joyOffset(sample.joy_x));
-  if (strikes.update(sample, now) && launchRocket(now)) kevinActs(now);
+  if (!strikes.update(sample, now)) return;
+  hasStruck = true;
+  strikeTime = now;
 }
 
 static TrialStatus update(uint32_t now) {
@@ -251,7 +287,7 @@ const Trial BOSS_TRIAL = {
   .name = "boss",
   .background = "boss",
   .goal = "Vide la barre de vie de Maître Goon en 130 secondes, malgré ses 3 coups spéciaux.",
-  .gesture = "Joystick : viser.\nCoup sec quand le viseur est vert : la fusée part.",
+  .gesture = "Joystick : viser.\nCoup sec quand le viseur est vert : touché !",
   .warning = "Esquive les bombes : chaque coup reçu rend de la vie à Goon.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(GOON, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
   .durationMs = TRIAL_MS,
