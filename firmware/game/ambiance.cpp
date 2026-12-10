@@ -15,6 +15,7 @@ struct Effect {
   int restMs;        // pause entre deux cycles, sur la première image
   int fall;          // descente pendant un cycle, en pixels (négatif : monte)
   int sway;          // balancement de gauche à droite, en pixels
+  int drift;         // déplacement vers la gauche pendant un cycle, en pixels
 };
 
 struct Ambiance {
@@ -54,6 +55,12 @@ static constexpr Effect petal(int x, int y, int startMs) {
           .stepMs = 110, .stepCount = 72, .startMs = startMs, .fall = 480 - y, .sway = 16};
 }
 
+// Entre par le haut de l'écran et le traverse en diagonale.
+static constexpr Effect windyPetal(int x, int startMs) {
+  return {.sheet = "petal", .frameCount = 6, .x = x, .y = -12,
+          .stepMs = 80, .stepCount = 96, .startMs = startMs, .fall = 492, .sway = 12, .drift = 240};
+}
+
 static constexpr Effect straw(int x, int top, int bottom, int startMs) {
   return {.sheet = "straw", .frameCount = 4, .x = x, .y = top,
           .stepMs = 110, .stepCount = 48, .startMs = startMs, .fall = bottom - top, .sway = 6};
@@ -84,6 +91,10 @@ static constexpr Effect burst(int x, int y, int startMs) {
 // ---- Scènes ------------------------------------------------------------------
 
 static const Ambiance AMBIANCES[] = {
+  {"home", {
+    windyPetal(150, 2900), windyPetal(290, 0), windyPetal(410, 4800), windyPetal(520, 1900),
+    windyPetal(630, 5800), windyPetal(740, 900), windyPetal(850, 3800), windyPetal(960, 6700),
+  }},
   {"courtyard", {
     petal(90, 130, 1200), petal(255, 170, 0), petal(230, 60, 3600),
     petal(330, 110, 2400), petal(385, 130, 600), petal(450, 70, 4800),
@@ -148,7 +159,8 @@ static void showStep(void *object, int32_t step) {
 
   showFrame(image, step % effect.frameCount);
   const int sway = effect.sway * lv_trigo_sin(360 * (step % SWAY_STEPS) / SWAY_STEPS) / LV_TRIGO_SIN_MAX;
-  lv_obj_set_pos(image, effect.x + sway, effect.y + effect.fall * step / effect.stepCount);
+  lv_obj_set_pos(image, effect.x + sway - effect.drift * step / effect.stepCount,
+                 effect.y + effect.fall * step / effect.stepCount);
 }
 
 static void createEffect(lv_obj_t *parent, const Effect &effect) {

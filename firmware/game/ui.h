@@ -34,6 +34,9 @@ lv_obj_t *createLayer(lv_obj_t *parent);
 // Fait tomber un objet à sa place depuis height pixels au-dessus, avec un rebond.
 void dropIn(lv_obj_t *obj, int height, uint32_t durationMs = 300);
 
+// Fait monter et descendre un objet de height pixels, sans fin.
+void bob(lv_obj_t *obj, int height, uint32_t halfPeriodMs);
+
 // Affiche ou cache un objet ; sans effet s'il est déjà dans cet état.
 void setVisible(lv_obj_t *obj, bool visible);
 

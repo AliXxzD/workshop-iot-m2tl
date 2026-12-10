@@ -50,6 +50,19 @@ void dropIn(lv_obj_t *obj, int height, uint32_t durationMs) {
   lv_anim_start(&anim);
 }
 
+void bob(lv_obj_t *obj, int height, uint32_t halfPeriodMs) {
+  lv_anim_t anim;
+  lv_anim_init(&anim);
+  lv_anim_set_var(&anim, obj);
+  lv_anim_set_exec_cb(&anim, setDropOffset);
+  lv_anim_set_values(&anim, 0, -height);
+  lv_anim_set_duration(&anim, halfPeriodMs);
+  lv_anim_set_reverse_duration(&anim, halfPeriodMs);
+  lv_anim_set_path_cb(&anim, lv_anim_path_ease_out);
+  lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
+  lv_anim_start(&anim);
+}
+
 void setVisible(lv_obj_t *obj, bool visible) {
   if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) == visible) lv_obj_set_flag(obj, LV_OBJ_FLAG_HIDDEN, !visible);
 }
@@ -84,15 +97,5 @@ void createStartHint(lv_obj_t *parent, int y, int x) {
   lv_obj_t *pill = createBox(parent, x, y, START_HINT_W, START_HINT_H, COLOR_RED, 4);
   lv_obj_set_style_radius(pill, LV_RADIUS_CIRCLE, 0);
   createLabel(pill, "Start", FONT_BOLD, COLOR_WHITE);
-
-  lv_anim_t anim;   // petit rebond sans fin
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, pill);
-  lv_anim_set_exec_cb(&anim, setDropOffset);
-  lv_anim_set_values(&anim, 0, -6);
-  lv_anim_set_duration(&anim, 300);
-  lv_anim_set_reverse_duration(&anim, 300);
-  lv_anim_set_path_cb(&anim, lv_anim_path_ease_out);
-  lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
-  lv_anim_start(&anim);
+  bob(pill, 6, 300);
 }

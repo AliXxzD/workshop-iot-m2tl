@@ -62,7 +62,6 @@ ERASED_ZONES = {
 
 # Dessins à aplats : réduits à 256 couleurs, ils se compressent mieux.
 FLAT_SOURCES = {
-    "home": "screens/home_3.png",
     **{f"comic_{i}": f"comic/panel_{i}.png" for i in range(1, 8)},
     **{name: f"fights/{name}.png" for name in (
         "nails", "sweep", "clown", "sheep", "cow", "lamp", "flower", "boss", "champagne",
@@ -92,12 +91,13 @@ LADDERS = [640, 160, 640]   # milieu ; l'échelle i relie les poutres i et i + 1
 LADDER_WIDTH = 44
 
 
-def load_background(source):
-    """Met l'image en 800x480, en coupant le haut si elle est trop haute."""
+def load_background(source, top_cut=1):
+    """Met l'image en 800x480. Si elle est trop haute, top_cut est la part coupée en haut, le reste en bas."""
     with Image.open(ASSETS / source) as image:
-        top = image.height - image.width * HEIGHT / WIDTH
+        height = image.width * HEIGHT / WIDTH
+        top = (image.height - height) * top_cut
         return image.convert("RGB").resize(
-            (WIDTH, HEIGHT), Image.Resampling.LANCZOS, box=(0, top, image.width, image.height)
+            (WIDTH, HEIGHT), Image.Resampling.LANCZOS, box=(0, top, image.width, top + height)
         )
 
 
@@ -158,6 +158,7 @@ def reduce_colors(image):
 
 def make_backgrounds():
     images = {name: load_background(source) for name, source in FLAT_SOURCES.items()}
+    images["home"] = load_background("screens/home_new_a.png", top_cut=0.5)
     ImageDraw.floodfill(images["sweep"], FLUE_POINT, FLUE_COLOR, thresh=FLUE_TOLERANCE)
     for guardian in GUARDIANS:
         images[f"vs_{guardian}"] = compose_versus("kevin_angry", f"{guardian}_confident")
@@ -534,6 +535,8 @@ TITLES = {"VENGEANCE OF THE GOON": 76, "GAME OVER": 100, "GOON KING": 100}   # t
 TITLE_ARC = 16       # hauteur de l'arc
 TITLE_SHADOW = 7
 TITLE_SHADOW_COLOR = (176, 24, 24)
+PLAY_WIDTH = 244
+PLAY_TEXT_SIZE = 46
 CREAM = (255, 243, 214)
 TAIL_SIZE = (30, 32)
 SHOUT_SIZES = {"shout_small": (330, 190), "shout_large": (740, 210)}
@@ -591,8 +594,17 @@ def make_shout(size):
     return burst.resize(size, Image.Resampling.LANCZOS)
 
 
+def make_play_button():
+    plate = crop(load(ROOT / "assets/maps/ui/menu/bouton_jouer_normal.png"))
+    button = scale(plate, PLAY_WIDTH / plate.width)
+    word = make_big_word("JOUER", PLAY_TEXT_SIZE)
+    button.alpha_composite(word, ((button.width - word.width) // 2, (button.height - word.height) // 2))
+    return button
+
+
 def make_comic_style():
     sprites = {text: make_title(text, size) for text, size in TITLES.items()}
+    sprites["play_button"] = make_play_button()
     sprites["bubble_tail"] = make_bubble_tail()
     sprites.update({name: make_shout(size) for name, size in SHOUT_SIZES.items()})
     return sprites
