@@ -7,7 +7,7 @@
 
 // ---- Réglages ----------------------------------------------------------------
 static const uint32_t TRIAL_MS = 20000;
-static const float WATER_NEEDED = 36;   // allers-retours du joystick pour faire éclore la fleur
+static const float WATER_NEEDED = 30;   // allers-retours du joystick pour faire éclore la fleur
 static const float MIN_SPEED = 1.5;     // allers-retours par seconde : en dessous, la fleur sèche
 static const float MAX_SPEED = 3;       // au-dessus, l'arrosage ne va pas plus vite
 static const float DRY_PER_S = 1;       // allers-retours perdus par seconde quand elle sèche
