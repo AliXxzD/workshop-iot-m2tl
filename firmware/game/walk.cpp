@@ -1,6 +1,7 @@
 #include "walk.h"
 
 #include <stdio.h>
+#include "ambiance.h"
 #include "gestures.h"
 #include "ui.h"
 
@@ -69,6 +70,7 @@ static void createHint(lv_obj_t *parent, const char *text) {
 
 void showWalk(lv_obj_t *parent, const Scene &newScene) {
   scene = &newScene;
+  showAmbiance(parent, scene->image);
   if (scene->hint) createHint(parent, scene->hint);
   if (scene->guardian) createGuardian(parent);
 
