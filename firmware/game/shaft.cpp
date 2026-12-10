@@ -1,6 +1,7 @@
 #include "shaft.h"
 
 #include <Arduino.h>
+#include "pause.h"
 #include "shaft_ropes.h"
 #include "trial.h"   // sprite(), createSprite(), showTrialMessage()
 #include "ui.h"
@@ -225,8 +226,8 @@ void showShaft(lv_obj_t *parent, const ShaftTheme &newTheme) {
   createFallingObjects(parent);
   createHeightGauge(parent);
   kevin = lv_image_create(parent);
-  hitTime = millis() - INVULNERABLE_MS;
-  drawAll(millis());
+  hitTime = gameTime() - INVULNERABLE_MS;
+  drawAll(gameTime());
 }
 
 static void start(uint32_t now) {

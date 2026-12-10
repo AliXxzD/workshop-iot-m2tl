@@ -6,6 +6,8 @@
 #include "boss_goon.h"
 #include "boss_kevin.h"
 #include "boss_scene.h"
+#include "effects.h"
+#include "pause.h"
 #include "trial.h"
 #include "ui.h"
 
@@ -70,7 +72,7 @@ static void flyBack(void *, int32_t percent) {
                  ROCKET_Y + (IMPACT_Y - ROCKET_Y) * percent / 100);
   if (percent < 100) return;
   setVisible(rocket, false);
-  explodeAt(ATTACK_GOON_X, IMPACT_Y, millis());
+  explodeAt(ATTACK_GOON_X, IMPACT_Y, gameTime());
 }
 
 // ---- Déroulement -------------------------------------------------------------

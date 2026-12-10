@@ -291,7 +291,6 @@ const Trial LAMP_TRIAL = {
   .warning = "Trop fort, la lampe brûle. Si tu t'arrêtes, la jauge redescend.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(KEVIN, "J'ai frotté, frotté... et rien n'est sorti. Comme d'habitude."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = show,
   .start = start,
   .feed = feed,

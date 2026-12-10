@@ -1,17 +1,20 @@
 #include "curtain.h"
 
 #include <Arduino.h>
+#include <core/lv_refr_private.h>   // lv_inv_area()
 #include <esp_heap_caps.h>
 #include <utility>   // std::swap()
-#include "effects.h"
 #include "trial.h"   // sprite()
 #include "ui.h"
 
 static const int STEP_COUNT = 10;   // images de la gourde : spin_1 à spin_10 dans le pack
-static const int FULL_STEP = 7;     // étape où la carte couvre tout l'écran
+static const int FULL_STEP = 8;     // étape où la carte couvre tout l'écran
 static const int BORDER = 8;        // bord noir de la carte, hors de l'écran quand elle le couvre
-static const uint32_t CLOSE_MS = 450;
-static const uint32_t OPEN_MS = 400;
+static const uint32_t STEP_MS = 45;
+
+static int step;         // 0 = ouvert, STEP_COUNT = fermé
+static int targetStep;   // étape où le rideau s'arrête
+static lv_timer_t *stepTimer;
 
 static lv_image_dsc_t raysImage;
 static lv_image_dsc_t gourdImages[STEP_COUNT];
@@ -31,12 +34,12 @@ static lv_image_dsc_t keepImage(const char *name) {
   return image;
 }
 
-// Change la taille de la carte sans la redessiner.
-static void resizeCard(int step) {
-  const int size = LV_MIN(step, FULL_STEP);
+// Donne à la carte la taille de l'étape, sans la redessiner. Chaque étape ajoute la même surface.
+static void resizeCard() {
+  const float scale = sqrtf(LV_MIN(step, FULL_STEP) / (float)FULL_STEP);
   lv_obj_update_layout(card);   // rien d'autre ne doit bouger pendant que le dessin est coupé
   lv_display_enable_invalidation(nullptr, false);
-  lv_obj_set_size(card, (800 + 2 * BORDER) * size / FULL_STEP, (480 + 2 * BORDER) * size / FULL_STEP);
+  lv_obj_set_size(card, 2 * lroundf((400 + BORDER) * scale), 2 * lroundf((240 + BORDER) * scale));
   setVisible(card, step > 0);
   lv_obj_update_layout(card);
   lv_display_enable_invalidation(nullptr, true);
@@ -53,17 +56,33 @@ static void redrawRing(const lv_area_t &outer, const lv_area_t &inner) {
   for (const lv_area_t &side : sides) lv_obj_invalidate_area(lv_screen_active(), &side);
 }
 
-// step : 0 = ouvert, STEP_COUNT = fermé. Redessiner toute la carte à chaque étape serait trop lent :
-// seul le tour qui apparaît ou disparaît l'est, avec le bord noir.
-static void showStep(void *, int32_t step) {
+// Redessiner toute la carte à chaque étape serait trop lent : seul le tour qui apparaît ou disparaît
+// l'est, avec le bord noir.
+static void showCard() {
   lv_area_t small, large;
   lv_obj_get_coords(card, &small);
-  resizeCard(step);
+  resizeCard();
   lv_obj_get_coords(card, &large);
   if (lv_area_get_width(&small) > lv_area_get_width(&large)) std::swap(small, large);
   lv_area_increase(&small, -BORDER, -BORDER);
   redrawRing(large, small);
-  if (step > 0) lv_image_set_src(gourd, &gourdImages[step - 1]);
+}
+
+// Passe à l'étape suivante. Une image lente retarde les étapes sans en sauter.
+static void advance(lv_timer_t *) {
+  step += step < targetStep ? 1 : -1;
+  showCard();
+  if (targetStep == STEP_COUNT) lv_image_set_src(gourd, &gourdImages[step - 1]);
+  if (step != targetStep) return;
+  lv_timer_pause(stepTimer);
+  if (step == 0) lv_timer_resume(lv_anim_get_timer());
+}
+
+// Les animations de l'écran s'arrêtent jusqu'à la fin de l'ouverture : elles ralentiraient le rideau.
+static void moveTo(int target) {
+  targetStep = target;
+  lv_timer_pause(lv_anim_get_timer());
+  lv_timer_resume(stepTimer);
 }
 
 void createCurtain() {
@@ -84,11 +103,21 @@ void createCurtain() {
   lv_obj_center(rays);
   gourd = lv_image_create(card);
   lv_obj_center(gourd);
-  showStep(nullptr, STEP_COUNT);
+  lv_image_set_src(gourd, &gourdImages[STEP_COUNT - 1]);
+  step = targetStep = STEP_COUNT;
+  showCard();
+
+  stepTimer = lv_timer_create(advance, STEP_MS, nullptr);
+  lv_timer_pause(stepTimer);
 }
 
-void closeCurtain() { animate(card, showStep, 0, STEP_COUNT, CLOSE_MS); }
+void closeCurtain() { moveTo(STEP_COUNT); }
 
-void openCurtain() { animate(card, showStep, STEP_COUNT, 0, OPEN_MS); }
+void openCurtain() {
+  lv_obj_update_layout(card);
+  lv_inv_area(nullptr, nullptr);   // la carte, déjà à l'écran, cache tout : rien à redessiner
+  step = FULL_STEP;                // la gourde reste immobile
+  moveTo(0);
+}
 
-bool isCurtainMoving() { return lv_anim_get(card, showStep) != nullptr; }
+bool isCurtainMoving() { return step != targetStep; }

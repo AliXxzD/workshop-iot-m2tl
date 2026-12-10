@@ -17,8 +17,7 @@ struct Trial {
   const char *gesture;
   const char *warning;
   Line failure;             // réplique du gardien en cas d'échec
-  uint32_t durationMs;      // chrono ; 0 = sans limite
-  bool timeoutWins;         // chrono à 0 : victoire au lieu d'un échec
+  uint32_t durationMs;      // chrono, perdu à la fin ; 0 = sans limite
 
   // Crée les objets de l'épreuve dans un parent vide et la remet à son état de départ.
   // Rappelée à chaque essai : les pointeurs LVGL d'avant ne sont plus valables.

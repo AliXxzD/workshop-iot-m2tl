@@ -190,7 +190,6 @@ const Trial CHAMPAGNE_TRIAL = {
   .warning = "Plus rien à craindre : pas de chrono, tu es le Goon King !",
   .failure = narration("Le bouchon est resté coincé."),
   .durationMs = 0,
-  .timeoutWins = false,
   .show = show,
   .start = start,
   .feed = feed,

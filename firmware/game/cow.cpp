@@ -194,7 +194,6 @@ const Trial COW_TRIAL = {
   .warning = "Ne t'arrête pas !\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = showCow,
   .start = startCow,
   .feed = feedCow,

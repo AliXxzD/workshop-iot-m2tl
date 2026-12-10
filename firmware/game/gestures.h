@@ -32,6 +32,7 @@ enum class Axis : uint8_t { X = 0, Y = 1, Z = 2, Strongest };
 // durées en ms.
 
 constexpr int32_t ONE_G = 4096;        // gravité au repos
+constexpr float CALM_TOLERANCE = 0.25f;   // écart à 1 g accepté d'une banane tenue sans secousse
 constexpr int32_t ADC_MAX = 4095;      // valeur maximale du joystick et du son
 constexpr int32_t JOY_CENTER = 2048;   // joystick relâché
 
@@ -147,6 +148,12 @@ class GravityFilter {
   bool hasValue_ = false;
   Vector value_ = {0, 0, float(ONE_G)};
 };
+
+// Vrai si l'accélération est proche de 1 g : la banane n'est pas secouée.
+inline bool isCalm(const ControllerSample& s) {
+  float norm = std::hypot(float(s.accel[0]), float(s.accel[1]), float(s.accel[2]));
+  return std::fabs(norm - ONE_G) <= ONE_G * CALM_TOLERANCE;
+}
 
 // Angle entre deux directions, en degrés.
 inline float angleBetween(const Vector& a, const Vector& b) {
@@ -463,14 +470,15 @@ class ChampagneDetector {
  public:
   ChampagneState update(const ControllerSample& s, uint32_t nowMs) {
     if (!clock_.accept(nowMs)) return state_;
-    updateGravity(s);
+    bool calm = isCalm(s);
+    if (calm) updateGravity(s);   // une secousse fausserait la gravité
     if (state_ == ChampagneState::Shaking) {
       shakes_.update(s, nowMs);
       if (shakes_.swings() >= CHAMPAGNE_SHAKES) state_ = ChampagneState::Ready;
       return state_;
     }
     if (state_ == ChampagneState::Popped) return state_;
-    if (angleBetween(startGravity_, gravity_.value()) < CHAMPAGNE_TILT_DEG) {
+    if (!calm || angleBetween(startGravity_, gravity_.value()) < CHAMPAGNE_TILT_DEG) {
       tilting_ = false;
       return state_;
     }
@@ -487,7 +495,7 @@ class ChampagneDetector {
  private:
   void updateGravity(const ControllerSample& s) {
     gravity_.update(s);
-    if (poseSamples_ >= CHAMPAGNE_POSE_SAMPLES) return;
+    if (state_ != ChampagneState::Shaking || poseSamples_ >= CHAMPAGNE_POSE_SAMPLES) return;
     poseSamples_++;
     startGravity_ = gravity_.value();
   }
@@ -496,7 +504,7 @@ class ChampagneDetector {
   SwingDetector shakes_{VERTICAL_AXIS, SHAKE_DEADBAND, 0, INT32_MAX};
   SampleClock clock_;
   GravityFilter gravity_;
-  Vector startGravity_ = {0, 0, 0};
+  Vector startGravity_ = {0, 0, float(ONE_G)};
   int poseSamples_ = 0;
   ChampagneState state_ = ChampagneState::Shaking;
   bool tilting_ = false;

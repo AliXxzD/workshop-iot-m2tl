@@ -1,7 +1,8 @@
 #include "hud.h"
 
-#include <Arduino.h>
+#include <stdio.h>
 #include "character.h"
+#include "pause.h"
 #include "trial.h"   // sprite(), createSprite()
 #include "ui.h"
 
@@ -50,7 +51,7 @@ void showTrialMessage(const char *text, uint32_t color) {
   lv_obj_set_style_text_color(messageLabel, lv_color_hex(color), 0);
   setVisible(messageBox, true);
   dropIn(messageBox, 40);
-  messageStart = millis();
+  messageStart = gameTime();
 }
 
 void updateMessage(uint32_t now) {

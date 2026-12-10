@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include "actors.h"
 #include "effects.h"
+#include "pause.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
@@ -142,7 +143,7 @@ static void showNails(lv_obj_t *parent) {
   createKevin(parent, "hammer", KEVIN_X, GROUND_Y);
   createBurst(parent, sparks);
   createStrikeGauge(parent);
-  startNail(0, millis());
+  startNail(0, gameTime());
 }
 
 static void startNails(uint32_t now) {
@@ -207,7 +208,6 @@ const Trial NAILS_TRIAL = {
   .warning = "Un coup raté coûte 2 secondes.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(CARPENTER, "Trop mou, petit. Reviens quand tu seras dur."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = showNails,
   .start = startNails,
   .feed = feedNails,

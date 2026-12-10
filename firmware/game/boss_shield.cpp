@@ -6,6 +6,7 @@
 #include "boss_goon.h"
 #include "boss_kevin.h"
 #include "boss_scene.h"
+#include "effects.h"
 #include "trial.h"
 #include "ui.h"
 

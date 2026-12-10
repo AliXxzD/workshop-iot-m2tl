@@ -275,7 +275,6 @@ const Trial FLOWER_TRIAL = {
   .warning = "Trop lent, ou en pleine canicule, la fleur sèche. Temps écoulé : 1 cœur perdu.",
   .failure = dialogue(GENIE, "Trois mille ans de sécheresse, et tu t'essouffles avant la fin. Typique."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = show,
   .start = start,
   .feed = feed,

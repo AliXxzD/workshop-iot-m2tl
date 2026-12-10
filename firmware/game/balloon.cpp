@@ -212,7 +212,6 @@ const Trial BALLOON_TRIAL = {
   .warning = "Trop gonflé, il éclate : 3 secondes perdues et tout à refaire.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(CLOWN, "Laisse... Avec moi, ça finit toujours par retomber."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = createBalloonScene,
   .start = startBalloon,
   .feed = feedBalloon,

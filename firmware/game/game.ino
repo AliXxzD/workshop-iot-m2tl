@@ -21,6 +21,7 @@
 #include "image_pack.h"
 #include "level_runner.h"
 #include "level_select.h"
+#include "pause.h"
 #include "sake.h"
 #include "trial_runner.h"
 #include "ui.h"
@@ -40,7 +41,7 @@ static const Line ENDING_LINE =
 
 static Screen screen;
 static int floorIndex = 0;  // étage, de 0 à FLOOR_COUNT - 1 ; FLOOR_COUNT pour le champagne
-static int step = 0;        // case de la BD, scène du chemin ou épreuve de l'étage
+static int step = 0;        // case de la BD ou épreuve de l'étage
 static int lineIndex = 0;   // réplique affichée
 static int checkpoint = NO_CHECKPOINT;   // étage du dernier gardien rencontré
 static int lives = MAX_LIVES;
@@ -125,7 +126,8 @@ static void showError() {
 
 // Affiche une réplique à la place de la précédente.
 static void showOnlyLine(const Line &line, BoxPlace place = BoxPlace::Top) {
-  lv_obj_clean(content);
+  // Vider un écran déjà vide le redessinerait en entier.
+  if (lv_obj_get_child_count(content) > 0) lv_obj_clean(content);
   showLine(content, line, place);
 }
 
@@ -165,7 +167,7 @@ static const char *backgroundName(Screen s) {
     case Screen::Home:     return "home";
     case Screen::LevelSelect: return nullptr;
     case Screen::Comic:    return comicImage(step);
-    case Screen::Intro:    return INTRO_SCENES[step].image;
+    case Screen::Intro:    return INTRO_SCENE.image;
     case Screen::Level:    return currentFloor().level->background;
     case Screen::Walk:     return currentFloor().room.image;
     case Screen::Versus:   return currentFloor().versusImage;
@@ -189,7 +191,7 @@ static void showScreen(Screen s) {
 
   if (screen == Screen::Home) showHome();
   if (screen == Screen::LevelSelect) showLevels();
-  if (screen == Screen::Intro) showWalk(content, INTRO_SCENES[step], drunk);
+  if (screen == Screen::Intro) showWalk(content, INTRO_SCENE, drunk);
   if (screen == Screen::Level) showLevel(content, *currentFloor().level, lives, drunk);
   if (screen == Screen::Walk) showWalk(content, currentFloor().room, drunk);
   if (screen == Screen::Versus) sprite("versus");   // chargé rideau fermé
@@ -286,14 +288,8 @@ static void updateComic(bool startPressed) {
 
 // Vrai quand Kevin a atteint la sortie de la scène.
 static bool hasWalkedOut() {
-  const uint32_t now = millis();
+  const uint32_t now = gameTime();
   return updateWalk(feltInLevel(controllerSample(), now).joy_x, now);
-}
-
-static void updateIntro() {
-  if (!hasWalkedOut()) return;
-  if (step + 1 < INTRO_SCENE_COUNT) goTo(Screen::Intro, step + 1);
-  else goTo(Screen::Level);
 }
 
 // Retire une vie ; faux s'il n'en reste plus, la partie est alors finie.
@@ -324,7 +320,7 @@ static void updateGameOver(bool startPressed) {
 }
 
 static void updateLevelScreen(bool startPressed) {
-  switch (updateLevel(startPressed, lives, millis())) {
+  switch (updateLevel(startPressed, lives, gameTime())) {
     case LevelEvent::Hit:  loseLife(); break;
     case LevelEvent::Done: enterGuardianRoom(); break;
     case LevelEvent::None: break;
@@ -346,7 +342,7 @@ static void winTrial() {
 }
 
 static void updateTrialScreen(bool startPressed) {
-  switch (updateTrial(startPressed, millis())) {
+  switch (updateTrial(startPressed, gameTime())) {
     case TrialEvent::Won:
       winTrial();
       break;
@@ -358,8 +354,10 @@ static void updateTrialScreen(bool startPressed) {
   }
 }
 
+// Après Maître Goon, Kevin a dessaoulé.
 static void climbToNextFloor() {
   floorIndex++;
+  if (isChampagne()) drunk = false;
   goTo(isChampagne() ? Screen::Trial : Screen::Level);
 }
 
@@ -389,7 +387,7 @@ static void updateScreen(bool startPressed) {
       updateComic(startPressed);
       break;
     case Screen::Intro:
-      updateIntro();
+      if (hasWalkedOut()) goTo(Screen::Level);
       break;
     case Screen::Level:
       updateLevelScreen(startPressed);
@@ -446,6 +444,7 @@ static void createLayers() {
   lv_obj_set_style_bg_opa(content, LV_OPA_TRANSP, 0);
   lv_obj_add_flag(content, LV_OBJ_FLAG_CLICKABLE);
   createCurtain();
+  createPausePanel();
 }
 
 void setup() {
@@ -469,13 +468,14 @@ void loop() {
   bool startPressed = updateStart();
   while (readControllerSample()) {
     startPressed |= updateStart();
-    feedScreen(controllerSample(), millis());
+    feedScreen(controllerSample(), gameTime());
   }
-  updateHiccup(drunk && isPlaying(), millis());
+  setPaused(isPlaying() && !isControllerConnected());
+  if (!isPaused()) updateHiccup(drunk && isPlaying(), gameTime());
   const Shortcut shortcut = takeShortcut();
   if (shortcut.kind) jumpTo(shortcut);
   // Start termine d'abord la réplique en train de s'écrire.
-  if (transition == Transition::None) updateScreen(startPressed && !finishLine());
+  if (transition == Transition::None && !isPaused()) updateScreen(startPressed && !finishLine());
 
   delay(1);
 }

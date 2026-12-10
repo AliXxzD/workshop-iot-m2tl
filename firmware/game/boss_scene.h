@@ -30,9 +30,5 @@ lv_obj_t *createCentered(lv_obj_t *parent, const char *name, int x, int y);
 // Rond de couleur, placé de la même façon.
 lv_obj_t *createDot(lv_obj_t *parent, int diameter, uint32_t color);
 
-// Animation d'une valeur ; elle s'arrête d'elle-même si l'objet est détruit.
-void animate(lv_obj_t *obj, lv_anim_exec_xcb_t apply, int from, int to, uint32_t durationMs,
-             lv_anim_path_cb_t path);
-
 // Hauteur d'un rebond qui se répète, pour une démarche.
 int hopHeight(int height, uint32_t periodMs, uint32_t now);

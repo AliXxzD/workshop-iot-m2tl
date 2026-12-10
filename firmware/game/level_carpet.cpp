@@ -1,5 +1,6 @@
 // Étage 5 : Kevin, sur un tapis volant, esquive les vases et les chauves-souris.
 #include <Arduino.h>
+#include "hiccup.h"
 #include "level.h"
 #include "trial.h"   // sprite(), createSprite(), showTrialMessage()
 #include "ui.h"
@@ -89,6 +90,7 @@ static void readTilt(int32_t value, uint32_t now) {
     return;
   }
   tilt = value - restSum / restCount;
+  if (isHiccupingInLevel(now)) tilt = -tilt;
 }
 
 static void feed(const gestures::ControllerSample &sample, uint32_t now) {

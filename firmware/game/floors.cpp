@@ -1,10 +1,7 @@
 #include "floors.h"
 
-const Scene INTRO_SCENES[INTRO_SCENE_COUNT] = {
-  {"courtyard", 392,  60, 768, 0, nullptr, "Joystick : marcher"},
-  {"entrance",  386,  40, 462},   // sortie : le portail, au milieu
-  {"hall",      400, 130, 670},   // sortie : le pied de l'escalier
-};
+// Sortie : la porte du temple.
+const Scene INTRO_SCENE = {"courtyard", 400, 60, 622, 0, nullptr, "Joystick : marcher"};
 
 const Floor FLOORS[FLOOR_COUNT] = {
   // 1. Le charpentier

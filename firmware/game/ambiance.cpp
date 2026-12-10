@@ -40,11 +40,7 @@ static constexpr Effect flame(int x, int y, int startMs) {
           .stepMs = 110, .stepCount = 6, .startMs = startMs};
 }
 
-// (x, y) : point d'où sort la fumée.
-static constexpr Effect smoke(int x, int y) {
-  return {.sheet = "smoke", .frameCount = 6, .x = x - 20, .y = y - 137, .stepMs = 200, .stepCount = 6};
-}
-
+// (x, y) : point d'où sort la vapeur.
 static constexpr Effect steam(int x, int y) {
   return {.sheet = "steam", .frameCount = 6, .x = x - 18, .y = y - 80, .stepMs = 200, .stepCount = 6};
 }
@@ -80,12 +76,9 @@ static const Ambiance AMBIANCES[] = {
     windyPetal(630, 5800), windyPetal(740, 900), windyPetal(850, 3800), windyPetal(960, 6700),
   }},
   {"courtyard", {
-    petal(90, 130, 1200), petal(255, 170, 0), petal(230, 60, 3600),
-    petal(330, 110, 2400), petal(385, 130, 600), petal(450, 70, 4800),
-    {.sheet = "crow", .frameCount = 4, .x = 166, .y = 171, .stepMs = 900, .stepCount = 4},
-    {.sheet = "koi", .frameCount = 4, .x = 748, .y = 428, .stepMs = 200, .stepCount = SWAY_STEPS, .sway = 5},
+    petal(60, 110, 1200), petal(280, 170, 0), petal(180, 90, 3600),
+    petal(230, 210, 2400), petal(120, 140, 600), petal(300, 150, 4800),
   }},
-  {"hall", {lantern(230, 83, 0), lantern(360, 83, 300), lantern(600, 83, 600), smoke(300, 334)}},
   {"workshop", {lantern(100, 83, 0), lantern(410, 83, 300), lantern(600, 83, 600)}},
   {"room_2", {
     lantern(120, 83, 0), lantern(620, 83, 300),

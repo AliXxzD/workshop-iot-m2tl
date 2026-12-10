@@ -2,7 +2,9 @@
 #include "level.h"
 
 #include <Arduino.h>
+#include "jump_request.h"
 #include "level_balloons_supports.h"
+#include "pause.h"
 #include "trial.h"   // sprite(), createSprite(), preloadSprites(), showTrialMessage()
 #include "ui.h"
 
@@ -11,7 +13,6 @@ static const float RUN_SPEED = 0.21f;           // pixels par ms
 static const float JUMP_SPEED = 0.422f;         // saut de 95 px de haut et 190 px de long
 static const float GRAVITY = 0.00094f;          // pixels par ms, par ms
 static const uint32_t COYOTE_MS = 120;          // saut encore possible juste après avoir quitté un appui
-static const uint32_t JUMP_REQUEST_MS = 150;    // saut demandé juste avant d'atterrir : gardé
 static const int JOY_DEADZONE = 800;            // écart au centre ignoré
 static const int JOY_FULL = 1600;               // écart donnant la pleine vitesse
 
@@ -70,22 +71,13 @@ static uint32_t groundedTime;    // dernier instant sur un appui
 
 static int joyX;                 // écart au centre
 static uint32_t lastSample;
-static bool buttonHeld;
-static bool jumpRequested;
-static uint32_t jumpRequestTime;
-static gestures::StrikeDetector strikeDetector;
 
 // ---- Commandes ---------------------------------------------------------------
 
 static void feedBalloons(const gestures::ControllerSample &sample, uint32_t now) {
   joyX = gestures::joyOffset(sample.joy_x);
   lastSample = now;
-  const bool pressed = sample.button && !buttonHeld;
-  buttonHeld = sample.button;
-  if (strikeDetector.update(sample, now) || pressed) {
-    jumpRequested = true;
-    jumpRequestTime = now;
-  }
+  feedJumpRequest(sample, now);
 }
 
 // De -1 (à fond à gauche) à 1 (à fond à droite).
@@ -142,7 +134,7 @@ static void restart(uint32_t now) {
   kevinX = supportX(restartSupport);
   feetY = supportTop(restartSupport, now);
   facingLeft = false;
-  jumpRequested = false;
+  resetJumpRequest();
   standOn(restartSupport, now);
 }
 
@@ -163,10 +155,8 @@ static void run(uint32_t elapsed) {
 }
 
 static void jumpIfAsked(uint32_t now) {
-  if (now - jumpRequestTime >= JUMP_REQUEST_MS) jumpRequested = false;
   const bool canJump = support != IN_THE_AIR || (fallSpeed >= 0 && now - groundedTime < COYOTE_MS);
-  if (!jumpRequested || !canJump) return;
-  jumpRequested = false;
+  if (!canJump || !takeJumpRequest(now)) return;
   support = IN_THE_AIR;
   fallSpeed = -JUMP_SPEED;
 }
@@ -225,18 +215,16 @@ static void showBalloons(lv_obj_t *parent) {
   isInvulnerable = false;
   joyX = 0;
   walked = 0;
-  buttonHeld = true;   // l'appui qui a amené ici n'est pas un saut
-  strikeDetector = gestures::StrikeDetector();
 
   loadKevin();
-  createSupports(parent, millis());
+  createSupports(parent, gameTime());
   kevin = lv_image_create(parent);
   for (Ball &ball : balls) {
     ball = {createSprite(parent, "throw_ball", 0, 0), false, 0};
     setVisible(ball.image, false);
   }
-  startAct(0, millis());
-  drawKevin(millis());
+  startAct(0, gameTime());
+  drawKevin(gameTime());
 }
 
 static void start(uint32_t now) {

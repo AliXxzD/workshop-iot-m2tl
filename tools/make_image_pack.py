@@ -35,14 +35,9 @@ RGB565A8 = 0x14   # plan RGB565, puis plan alpha
 
 # ---- Fonds -------------------------------------------------------------------
 
-CLIMB_SCENE = "props/hall_stairs_right.png"   # hall du temple, aussi décor de l'échafaudage
-
 # Scènes à dégradés fins, gardées telles quelles. Les fonds *_base.png n'ont pas les éléments
 # animés, que firmware/game/ambiance.cpp dessine par-dessus.
 DETAILED_SOURCES = {
-    "courtyard": ANIM / "floor1/floor1_courtyard_base.png",
-    "entrance": "props/temple_entree_hd.png",
-    "hall": CLIMB_SCENE,
     "workshop": ANIM / "etage1_atelier/etage1_atelier_base.png",
     "room_2": ANIM / "etage2_cuisine/etage2_cuisine_base.png",
     "room_3": "props/etage3_clown_hd.png",
@@ -51,10 +46,8 @@ DETAILED_SOURCES = {
     "room_6": ANIM / "etage6_sommet/etage6_sommet_base.png",
 }
 
-# Fonds complets dont on efface seulement les lanternes et la fumée, avec ces zones du *_base.png.
+# Fonds complets dont on efface seulement les lanternes, avec ces zones du *_base.png.
 ERASED_ZONES = {
-    "hall": (ANIM / "etage1_hall/etage1_hall_base.png",
-             [(210, 80, 250, 136), (340, 80, 380, 136), (580, 80, 620, 136), (290, 245, 320, 336)]),
     "room_3": (ANIM / "etage3_clown/etage3_clown_base.png",
                [(130, 80, 170, 136), (680, 80, 720, 136)]),
     "room_5": (ANIM / "etage5_jardin/etage5_jardin_base.png",
@@ -83,6 +76,7 @@ FLUE_TOLERANCE = 14
 
 # Échafaudage du niveau de l'étage 1, dessiné sur le hall du temple.
 # Garder les mêmes coordonnées dans firmware/game/scaffold.h.
+CLIMB_SCENE = "props/hall_stairs_right.png"
 CLIMB_BRIGHTNESS = 0.45
 BEAMS = [(0, 800, 450), (0, 700, 340), (100, 800, 230), (0, 700, 120)]   # gauche, droite, dessus
 BEAM_HEIGHT = 20
@@ -190,6 +184,7 @@ def reduce_colors(image):
 def make_backgrounds():
     images = {name: load_background(source) for name, source in FLAT_SOURCES.items()}
     images["home"] = load_background("screens/home_new_a.png", top_cut=0.5)
+    images["courtyard"] = load_background("levels/path_to_temple.png", top_cut=0.5)
     ImageDraw.floodfill(images["sweep"], FLUE_POINT, FLUE_COLOR, thresh=FLUE_TOLERANCE)
     images["balloons"] = soften(images["balloons"], BALLOONS_COLOR, BALLOONS_BRIGHTNESS)
     for guardian in GUARDIANS:

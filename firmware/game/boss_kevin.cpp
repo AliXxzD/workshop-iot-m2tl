@@ -4,6 +4,7 @@
 #include "actors.h"
 #include "boss_scene.h"
 #include "gestures.h"
+#include "pause.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
@@ -79,8 +80,8 @@ void createBossKevin(lv_obj_t *parent) {
   joystick = 0;
   playing = false;
   rocketFlying = false;
-  rocketStart = millis() - ROCKET_MS - PUFF_MS;   // aucune fumée en cours
-  stunStart = millis() - STUN_MS;
+  rocketStart = gameTime() - ROCKET_MS - PUFF_MS;   // aucune fumée en cours
+  stunStart = gameTime() - STUN_MS;
 
   createAim(parent);
   box = createBox(parent, KEVIN_LEFT_X, FEET_Y - BOX_H, BOX_W, BOX_H, COLOR_BLACK, 0);

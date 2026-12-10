@@ -6,6 +6,7 @@
 using gestures::ControllerSample;
 
 static const uint32_t SILENCE_MS = 500;        // sans ligne valide depuis ce délai : retour au repos
+static const uint32_t LOST_MS = 1000;          // ... puis contrôleur perdu
 static const size_t RX_BUFFER_BYTES = 2048;    // ~1,5 s de lignes : rien ne se perd pendant un chargement
 
 static const ControllerSample NEUTRAL = {
@@ -98,5 +99,7 @@ bool readControllerSample() {
   if (millis() - lastSampleMs >= SILENCE_MS) sample = NEUTRAL;
   return false;
 }
+
+bool isControllerConnected() { return millis() - lastSampleMs < LOST_MS; }
 
 const ControllerSample &controllerSample() { return sample; }

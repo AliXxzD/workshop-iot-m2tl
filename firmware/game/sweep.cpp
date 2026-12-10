@@ -223,7 +223,6 @@ const Trial SWEEP_TRIAL = {
   .warning = "De la suie retombe en cours de route !\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(SWEEP, "Trois petits coups et puis s'en va ? Mon conduit mérite mieux que ça."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = showSweep,
   .start = startSweep,
   .feed = feedSweep,

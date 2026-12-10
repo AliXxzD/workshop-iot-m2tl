@@ -291,7 +291,6 @@ const Trial BOSS_TRIAL = {
   .warning = "Esquive les bombes : chaque coup reçu rend de la vie à Goon.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(GOON, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = show,
   .start = start,
   .feed = feed,

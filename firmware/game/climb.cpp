@@ -2,6 +2,7 @@
 #include "level.h"
 
 #include <Arduino.h>
+#include "jump_request.h"
 #include "scaffold.h"
 #include "trial.h"   // sprite(), createSprite(), showTrialMessage()
 #include "ui.h"
@@ -15,7 +16,6 @@ static const float WALK_SPEED = 0.135f;         // pixels par ms (135 px/s)
 static const float CLIMB_SPEED = 0.09f;
 static const int JUMP_HEIGHT = 45;
 static const uint32_t JUMP_MS = 550;
-static const uint32_t JUMP_REQUEST_MS = 150;    // saut demandé juste avant de pouvoir sauter : gardé
 static const int JOY_X_DEADZONE = 800;          // écart au centre ignoré
 static const int JOY_Y_DEADZONE = 1200;
 static const int LADDER_REACH = 24;             // distance à laquelle Kevin attrape une échelle
@@ -66,10 +66,6 @@ static uint32_t jumpStart;
 static int joyX;              // écarts au centre
 static int joyY;
 static uint32_t lastSample;
-static bool buttonHeld;
-static bool jumpRequested;
-static uint32_t jumpRequestTime;
-static gestures::StrikeDetector strikeDetector;
 
 static lv_obj_t *kevin;
 
@@ -79,14 +75,7 @@ static void feedClimb(const gestures::ControllerSample &sample, uint32_t now) {
   joyX = gestures::joyOffset(sample.joy_x);
   joyY = gestures::joyOffset(sample.joy_y);
   lastSample = now;
-
-  const bool pressed = sample.button && !buttonHeld;
-  buttonHeld = sample.button;
-  const bool struck = strikeDetector.update(sample, now);
-  if (pressed || struck) {
-    jumpRequested = true;
-    jumpRequestTime = now;
-  }
+  feedJumpRequest(sample, now);
 }
 
 // -1, 0 ou 1 selon l'écart du joystick au centre.
@@ -98,12 +87,6 @@ static int joyDirection(int offset, int deadzone) {
 
 static int horizontalDirection() { return joyDirection(joyX, JOY_X_DEADZONE); }
 static int verticalDirection() { return joyDirection(joyY, JOY_Y_DEADZONE); }   // 1 vers le haut
-
-static bool takeJumpRequest(uint32_t now) {
-  const bool jump = jumpRequested && now - jumpRequestTime < JUMP_REQUEST_MS;
-  jumpRequested = false;
-  return jump;
-}
 
 // ---- Kevin -------------------------------------------------------------------
 
@@ -227,9 +210,7 @@ static void showClimb(lv_obj_t *parent) {
   started = false;
   joyX = 0;
   joyY = 0;
-  buttonHeld = true;   // l'appui sur Start qui a amené ici n'est pas un saut
-  jumpRequested = false;
-  strikeDetector = gestures::StrikeDetector();
+  resetJumpRequest();
   walked = 0;
 
   loadKevin();

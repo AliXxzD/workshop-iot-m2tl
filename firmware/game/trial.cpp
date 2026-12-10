@@ -5,6 +5,7 @@
 #include "blow_calibration.h"
 #include "guide.h"
 #include "hud.h"
+#include "pause.h"
 #include "trial_runner.h"
 #include "ui.h"
 
@@ -121,7 +122,7 @@ void showTrial(lv_obj_t *parent, const Trial &newTrial, int lives, const char *g
   trial->show(scene);
   setVisible(banner, false);
   showGuide(overlay, trial->goal, trial->gesture, trial->warning);
-  enterPhase(Phase::Guide, millis());
+  enterPhase(Phase::Guide, gameTime());
 }
 
 static bool usesMicrophone() { return trial == &BALLOON_TRIAL || trial == &BOSS_TRIAL; }
@@ -195,9 +196,7 @@ static bool isTimeUp(uint32_t now) {
 static void updateTimer(uint32_t now) {
   if (trial->durationMs == 0) return;
   showTimeLeft(trial->durationMs - LV_MIN(now - phaseStart, trial->durationMs));
-  if (!isTimeUp(now)) return;
-  if (trial->timeoutWins) win(now);
-  else lose(now);
+  if (isTimeUp(now)) lose(now);
 }
 
 static void updatePlaying(uint32_t now) {

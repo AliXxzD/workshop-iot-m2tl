@@ -1,6 +1,7 @@
 #include "boss_scene.h"
 
 #include <Arduino.h>
+#include "effects.h"
 #include "trial.h"
 #include "ui.h"
 
@@ -63,18 +64,6 @@ lv_obj_t *createDot(lv_obj_t *parent, int diameter, uint32_t color) {
 int hopHeight(int height, uint32_t periodMs, uint32_t now) {
   const float progress = (float)(now % periodMs) / periodMs;   // de 0 à 1
   return height * 4 * progress * (1 - progress);
-}
-
-void animate(lv_obj_t *obj, lv_anim_exec_xcb_t apply, int from, int to, uint32_t durationMs,
-             lv_anim_path_cb_t path) {
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, obj);
-  lv_anim_set_exec_cb(&anim, apply);
-  lv_anim_set_values(&anim, from, to);
-  lv_anim_set_path_cb(&anim, path);
-  lv_anim_set_duration(&anim, durationMs);
-  lv_anim_start(&anim);
 }
 
 void createBossLife(lv_obj_t *parent) {

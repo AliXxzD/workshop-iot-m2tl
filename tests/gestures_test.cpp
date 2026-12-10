@@ -339,6 +339,28 @@ static void test_champagne_ignores_how_it_is_held() {
   }
 }
 
+// Des secousses plus fortes d'un côté, comme sur la vraie banane, tirent la moyenne loin de la
+// gravité : le bouchon ne doit sauter ni pendant, ni juste après.
+static void test_champagne_does_not_pop_while_shaken() {
+  ChampagneDetector champagne;
+  uint32_t now = 0;
+  ControllerSample pose = heldAlong(Axis::Y, -3900);
+  for (int i = 0; i < 30; i++, now += SAMPLE_PERIOD_MS) champagne.update(pose, now);
+  ControllerSample s = pose;
+  for (int i = 0; i < 200; i++, now += SAMPLE_PERIOD_MS) {
+    s.accel[VERTICAL] = i % 6 < 3 ? 32767 : -12000;
+    CHECK(champagne.update(s, now) != ChampagneState::Popped);
+  }
+  for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) {
+    CHECK(champagne.update(pose, now) == ChampagneState::Ready);
+  }
+  // Penchée, mais secouée avant la fin de la tenue.
+  for (int i = 0; i < 18; i++, now += SAMPLE_PERIOD_MS) champagne.update(lyingDown(), now);
+  for (int i = 0; i < 20; i++, now += SAMPLE_PERIOD_MS) {
+    CHECK(champagne.update(s, now) == ChampagneState::Ready);
+  }
+}
+
 static void test_angle_between() {
   CHECK(angleBetween({0, 0, 4096}, {0, 0, 3000}) < 1.0f);
   float side = angleBetween({0, 0, 4096}, {-4096, 0, 0});
@@ -393,6 +415,7 @@ int main() {
   test_blow_rejects_background_noise();
   test_angle_between();
   test_champagne_ignores_how_it_is_held();
+  test_champagne_does_not_pop_while_shaken();
   test_champagne_shake_then_tilt();
   test_champagne_rejects_tilt_without_shakes_or_too_short();
 

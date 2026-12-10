@@ -19,6 +19,7 @@ static const Choice CHOICES[] = {
   {"Fin", 5, 2, {'t', 7}},
 };
 static const int CHOICE_COUNT = sizeof(CHOICES) / sizeof(CHOICES[0]);
+static const int NONE = -1;
 
 // ---- Placement (pixels) ------------------------------------------------------
 static const int LEFT = 16;
@@ -34,6 +35,7 @@ static const int JOY_RELEASED = 700;
 static lv_obj_t *buttons[CHOICE_COUNT];
 static int selected;
 static bool isJoystickFree;   // revenu au centre depuis le dernier déplacement
+static bool isTouchFree;      // le doigt qui a ouvert cet écran s'est levé
 
 static void select(int index) {
   lv_obj_set_style_bg_color(buttons[selected], lv_color_hex(COLOR_CREAM), 0);
@@ -52,6 +54,7 @@ void showLevelSelect(lv_obj_t *parent) {
   selected = 0;
   select(0);
   isJoystickFree = false;
+  isTouchFree = false;
 }
 
 // Va au bouton le plus proche dans cette direction, s'il y en a un.
@@ -78,11 +81,17 @@ static void readJoystick(int right, int up) {
   else moveSelection(0, up > 0 ? -1 : 1);
 }
 
+static int touchedButton() {
+  for (int i = 0; i < CHOICE_COUNT; i++) {
+    if (lv_obj_has_state(buttons[i], LV_STATE_PRESSED)) return i;
+  }
+  return NONE;
+}
+
 const Shortcut *updateLevelSelect(const gestures::ControllerSample &sample, bool startPressed) {
   readJoystick(gestures::joyOffset(sample.joy_x), gestures::joyOffset(sample.joy_y));
   if (startPressed) return &CHOICES[selected].shortcut;
-  for (int i = 0; i < CHOICE_COUNT; i++) {
-    if (lv_obj_has_state(buttons[i], LV_STATE_PRESSED)) return &CHOICES[i].shortcut;
-  }
-  return nullptr;
+  const int touched = touchedButton();
+  if (touched == NONE) isTouchFree = true;
+  return touched != NONE && isTouchFree ? &CHOICES[touched].shortcut : nullptr;
 }

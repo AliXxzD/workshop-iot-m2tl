@@ -2,13 +2,13 @@
 
 #include <Arduino.h>
 #include "effects.h"
+#include "jump_request.h"
 #include "trial.h"   // sprite(), createSprite(), showTrialMessage()
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
 static const float MOVE_SPEED = 0.18f;          // avancer ou reculer au joystick, en pixels par ms
 static const int JOY_DEADZONE = 800;
-static const uint32_t JUMP_REQUEST_MS = 150;    // saut demandé juste avant l'atterrissage : gardé
 static const uint32_t INVULNERABLE_MS = 1500;   // après un choc
 static const uint32_t BLINK_MS = 100;
 static const float HIT_RATIO = 0.55f;           // part de l'image d'un obstacle qui compte
@@ -47,10 +47,6 @@ static uint32_t jumpStart;             // en temps de jeu
 static uint32_t invulnerableMsLeft;
 
 static int joyX;                // écart au centre
-static bool buttonHeld;
-static bool jumpRequested;
-static uint32_t jumpRequestTime;
-static gestures::StrikeDetector strikeDetector;
 
 static const int MAX_OBSTACLES = 4;
 static Obstacle obstacles[MAX_OBSTACLES];
@@ -63,13 +59,7 @@ static lv_obj_t *shadow;
 
 void feedRunner(const gestures::ControllerSample &sample, uint32_t now) {
   joyX = gestures::joyOffset(sample.joy_x);
-  const bool pressed = sample.button && !buttonHeld;
-  buttonHeld = sample.button;
-  const bool struck = strikeDetector.update(sample, now);
-  if (pressed || struck) {
-    jumpRequested = true;
-    jumpRequestTime = now;
-  }
+  feedJumpRequest(sample, now);
 }
 
 // ---- Dessin ------------------------------------------------------------------
@@ -131,9 +121,7 @@ void showRunner(lv_obj_t *parent, const Runner &newRunner) {
   isJumping = false;
   invulnerableMsLeft = 0;
   joyX = 0;
-  buttonHeld = true;   // l'appui sur Start qui a amené ici n'est pas un saut
-  jumpRequested = false;
-  strikeDetector = gestures::StrikeDetector();
+  resetJumpRequest();
 
   loadSprites();
   createStreaks(parent);
@@ -147,12 +135,6 @@ void showRunner(lv_obj_t *parent, const Runner &newRunner) {
 }
 
 // ---- Déroulement -------------------------------------------------------------
-
-static bool takeJumpRequest(uint32_t now) {
-  const bool jump = jumpRequested && now - jumpRequestTime < JUMP_REQUEST_MS;
-  jumpRequested = false;
-  return jump;
-}
 
 static void moveSideways(uint32_t stepMs) {
   if (isFinishing) {
