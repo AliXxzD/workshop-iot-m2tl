@@ -29,4 +29,4 @@ extern const Level CHIMNEY_LEVEL;    // étage 2 : la vue monte, sauts entre des
 extern const Level BALLOONS_LEVEL;   // étage 3 : sauts de ballon en ballon
 extern const Level SHEEP_RIDE_LEVEL; // étage 4 : course à dos de mouton
 extern const Level CARPET_LEVEL;     // étage 5 : tapis volant
-extern const Level VINES_LEVEL;      // étage 6 : la vue monte, sauts entre des lianes
+extern const Level TOWER_LEVEL;      // étage 6 : la vue monte, sauts entre des chaînes dorées

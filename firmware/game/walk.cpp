@@ -83,11 +83,6 @@ static void createGuardian(lv_obj_t *parent) {
   lv_anim_start(&anim);
 }
 
-static void createHint(lv_obj_t *parent, const char *text) {
-  lv_obj_t *panel = createPanel(parent, 20, 214, 220, 40);
-  createLabel(panel, text, FONT_TEXT, COLOR_BLACK);
-}
-
 static void createHiccupBox(lv_obj_t *parent) {
   hiccupBox = createPanel(parent, 0, 0, 80, 34);
   createLabel(hiccupBox, "*hic*", FONT_TEXT, COLOR_BLACK);
@@ -102,7 +97,6 @@ void showWalk(lv_obj_t *parent, const Scene &newScene, bool drunk) {
   sceneStart = millis();
   loadKevin();
   showAmbiance(parent, scene->image);
-  if (scene->hint) createHint(parent, scene->hint);
   if (scene->guardian) createGuardian(parent);
 
   kevin = lv_image_create(parent);

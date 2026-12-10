@@ -30,8 +30,9 @@
   <li data-code="KeyB">B : secousse vers le bas</li>
   <li data-code="KeyT">T : banane inclinée</li>
 </ul>
-<p>Raccourcis de test : aller directement à un gardien, ou avec Maj à l'échafaudage qui y mène.</p>
+<p>Raccourcis de test : aller directement à un gardien, ou avec Maj au niveau d'action qui y mène.</p>
 <ul>
+  <li data-code="Digit0">0 : course du début</li>
   <li data-code="Digit1">1 : charpentier</li>
   <li data-code="Digit2">2 : ramoneur</li>
   <li data-code="Digit3">3 : clown</li>
@@ -79,9 +80,10 @@ function releaseAll() {
   shortcutPending = "";
 }
 
-// Gardien (g), ou échafaudage avec Maj (k) ; le champagne n'a pas d'échafaudage.
+// Gardien (g), ou niveau d'action avec Maj (k) ; 0 est la course du début, le champagne n'a pas de niveau.
 function shortcutLine(digit, withShift) {
-  return withShift && digit !== "7" ? `k ${digit}\n` : `g ${digit}\n`;
+  const isLevel = digit === "0" || (withShift && digit !== "7");
+  return isLevel ? `k ${digit}\n` : `g ${digit}\n`;
 }
 
 addEventListener("keydown", (event) => {

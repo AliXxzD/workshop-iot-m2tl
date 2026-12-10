@@ -4,13 +4,8 @@ const Floor FLOORS[FLOOR_COUNT] = {
   // 1. Le charpentier
   {
     .guardian = "carpenter",
-    .sceneCount = 4,
-    .scenes = {
-      {"courtyard", 392,  60, 768, 0, nullptr, "Joystick : marcher"},
-      {"entrance",  386,  40, 462},   // sortie : le portail, au milieu
-      {"hall",      400, 130, 670},   // sortie : le pied de l'escalier
-      {"workshop",  400, 140, 510, 620, "carpenter"},
-    },
+    .level = &KONG_LEVEL,
+    .room = {"workshop", 400, 140, 510, 620, "carpenter"},
     .versusImage = "vs_carpenter",
     .versusLineCount = 2,
     .versusLines = {
@@ -25,11 +20,8 @@ const Floor FLOORS[FLOOR_COUNT] = {
   // 2. Le ramoneur
   {
     .guardian = "sweep",
-    .sceneCount = 2,
-    .scenes = {
-      {"landing_2", 398, 140, 700},
-      {"room_2",    398,  60, 370, 480, "sweep"},
-    },
+    .level = &CHIMNEY_LEVEL,
+    .room = {"room_2", 398, 60, 370, 480, "sweep"},
     .versusImage = "vs_sweep",
     .versusLineCount = 2,
     .versusLines = {
@@ -44,11 +36,8 @@ const Floor FLOORS[FLOOR_COUNT] = {
   // 3. Le clown dépressif
   {
     .guardian = "clown",
-    .sceneCount = 2,
-    .scenes = {
-      {"landing_3", 398, 140, 695},
-      {"room_3",    398,  60, 370, 480, "clown"},
-    },
+    .level = &BALLOONS_LEVEL,
+    .room = {"room_3", 398, 60, 370, 480, "clown"},
     .versusImage = "vs_clown",
     .versusLineCount = 2,
     .versusLines = {
@@ -63,11 +52,8 @@ const Floor FLOORS[FLOOR_COUNT] = {
   // 4. Le fermier
   {
     .guardian = "farmer",
-    .sceneCount = 2,
-    .scenes = {
-      {"landing_4", 398, 140, 710},
-      {"room_4",    398,  60, 485, 595, "farmer"},
-    },
+    .level = &SHEEP_RIDE_LEVEL,
+    .room = {"room_4", 398, 60, 485, 595, "farmer"},
     .versusImage = "vs_farmer",
     .versusLineCount = 2,
     .versusLines = {
@@ -82,11 +68,8 @@ const Floor FLOORS[FLOOR_COUNT] = {
   // 5. Le génie
   {
     .guardian = "genie",
-    .sceneCount = 2,
-    .scenes = {
-      {"landing_5", 398, 140, 690},
-      {"room_5",    398,  60, 385},   // sortie : la lampe, sur son socle
-    },
+    .level = &CARPET_LEVEL,
+    .room = {"room_5", 398, 60, 385},   // sortie : la lampe, sur son socle
     .versusImage = "vs_genie",
     .versusLineCount = 3,
     .versusLines = {
@@ -103,11 +86,8 @@ const Floor FLOORS[FLOOR_COUNT] = {
   // 6. Maître Goon
   {
     .guardian = "master_goon",
-    .sceneCount = 2,
-    .scenes = {
-      {"landing_6", 398, 140, 685},
-      {"room_6",    398,  60, 460, 570, "master_goon"},
-    },
+    .level = &TOWER_LEVEL,
+    .room = {"room_6", 398, 60, 460, 570, "master_goon"},
     .versusImage = "vs_master_goon",
     .versusLineCount = 2,
     .versusLines = {
