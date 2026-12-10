@@ -1,5 +1,7 @@
 #include "ui.h"
 
+#include "trial.h"   // createSprite()
+
 lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int border) {
   lv_obj_t *box = lv_obj_create(parent);
   lv_obj_remove_style_all(box);
@@ -20,6 +22,15 @@ lv_obj_t *createPanel(lv_obj_t *parent, int x, int y, int w, int h) {
   return panel;
 }
 
+lv_obj_t *createComicBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int radius) {
+  const int shadowOffset = 5;
+  lv_obj_t *shadow = createBox(parent, x + shadowOffset, y + shadowOffset, w, h, COLOR_BLACK, 0);
+  lv_obj_set_style_radius(shadow, radius, 0);
+  lv_obj_t *box = createBox(parent, x, y, w, h, color, 4);
+  lv_obj_set_style_radius(box, radius, 0);
+  return box;
+}
+
 lv_obj_t *createLayer(lv_obj_t *parent) {
   lv_obj_t *layer = createBox(parent, 0, 0, 800, 480, COLOR_BLACK, 0);
   lv_obj_set_style_bg_opa(layer, LV_OPA_TRANSP, 0);
@@ -28,13 +39,13 @@ lv_obj_t *createLayer(lv_obj_t *parent) {
 
 static void setDropOffset(void *obj, int32_t offset) { lv_obj_set_style_translate_y((lv_obj_t *)obj, offset, 0); }
 
-void dropIn(lv_obj_t *obj, int height) {
+void dropIn(lv_obj_t *obj, int height, uint32_t durationMs) {
   lv_anim_t anim;
   lv_anim_init(&anim);
   lv_anim_set_var(&anim, obj);
   lv_anim_set_exec_cb(&anim, setDropOffset);
   lv_anim_set_values(&anim, -height, 0);
-  lv_anim_set_duration(&anim, 300);
+  lv_anim_set_duration(&anim, durationMs);
   lv_anim_set_path_cb(&anim, lv_anim_path_overshoot);
   lv_anim_start(&anim);
 }
@@ -65,11 +76,23 @@ lv_obj_t *createGaugeFill(lv_obj_t *gauge, uint32_t color) {
 }
 
 void createTitle(lv_obj_t *parent, const char *text) {
-  lv_obj_t *banner = createPanel(parent, 40, 8, 720, 64);
-  createLabel(banner, text, FONT_TITLE, COLOR_RED);
+  lv_obj_t *title = createSprite(parent, text, 0, 0);
+  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 2);
 }
 
-void createStartHint(lv_obj_t *parent, int y) {
-  lv_obj_t *panel = createPanel(parent, 696, y, 92, 34);
-  createLabel(panel, "Start >", FONT_TEXT, COLOR_BLACK);
+void createStartHint(lv_obj_t *parent, int y, int x) {
+  lv_obj_t *pill = createBox(parent, x, y, START_HINT_W, START_HINT_H, COLOR_RED, 4);
+  lv_obj_set_style_radius(pill, LV_RADIUS_CIRCLE, 0);
+  createLabel(pill, "Start", FONT_BOLD, COLOR_WHITE);
+
+  lv_anim_t anim;   // petit rebond sans fin
+  lv_anim_init(&anim);
+  lv_anim_set_var(&anim, pill);
+  lv_anim_set_exec_cb(&anim, setDropOffset);
+  lv_anim_set_values(&anim, 0, -6);
+  lv_anim_set_duration(&anim, 300);
+  lv_anim_set_reverse_duration(&anim, 300);
+  lv_anim_set_path_cb(&anim, lv_anim_path_ease_out);
+  lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
+  lv_anim_start(&anim);
 }

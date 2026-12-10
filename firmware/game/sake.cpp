@@ -25,7 +25,7 @@ static bool isDrinkSelected;
 
 static Choice createChoice(lv_obj_t *parent, int x, const char *title, const char *detail) {
   Choice choice;
-  choice.box = createPanel(parent, x, CHOICE_Y, CHOICE_W, CHOICE_H);
+  choice.box = createComicBox(parent, x, CHOICE_Y, CHOICE_W, CHOICE_H, COLOR_CREAM, 18);
   choice.title = createLabel(choice.box, title, FONT_BOLD, COLOR_RED);
   lv_obj_align(choice.title, LV_ALIGN_TOP_MID, 0, 14);
   choice.detail = createLabel(choice.box, detail, FONT_TEXT, COLOR_BLACK);
@@ -43,8 +43,8 @@ static void select(bool selectDrink) {
 void showSake(lv_obj_t *parent, int lives) {
   canDrink = lives < MAX_LIVES;
   showLine(parent, dialogue(KEVIN, "Une gorgée de saké ?"));
-  createHearts(parent, 690, 100, lives);
-  createSprite(parent, "gourd", 400, 110);
+  createHearts(parent, 684, 180, lives);
+  createSprite(parent, "gourd", 400, 132);
   drink = createChoice(parent, 284, "BOIRE", canDrink ? "+1 vie, mais Kevin\nsera ivre" : "Vies déjà pleines");
   sober = createChoice(parent, 540, "RESTER SOBRE", "et marcher droit");
   if (!canDrink) lv_obj_set_style_text_color(drink.title, lv_color_hex(COLOR_GREY), 0);

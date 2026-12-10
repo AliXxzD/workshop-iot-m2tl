@@ -25,11 +25,14 @@ lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color
 // Boîte de texte : crème, bord noir, coins arrondis.
 lv_obj_t *createPanel(lv_obj_t *parent, int x, int y, int w, int h);
 
+// Case de bande dessinée : gros contour noir et ombre dure en bas à droite.
+lv_obj_t *createComicBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int radius);
+
 // Calque invisible de la taille de l'écran.
 lv_obj_t *createLayer(lv_obj_t *parent);
 
 // Fait tomber un objet à sa place depuis height pixels au-dessus, avec un rebond.
-void dropIn(lv_obj_t *obj, int height);
+void dropIn(lv_obj_t *obj, int height, uint32_t durationMs = 300);
 
 // Affiche ou cache un objet ; sans effet s'il est déjà dans cet état.
 void setVisible(lv_obj_t *obj, bool visible);
@@ -44,8 +47,10 @@ lv_obj_t *createGauge(lv_obj_t *parent, int x, int y, int w, int h);
 // lv_pct(). Redonner la même valeur ne redessine rien.
 lv_obj_t *createGaugeFill(lv_obj_t *gauge, uint32_t color);
 
-// Bandeau de titre en haut de l'écran.
+// Titre en haut de l'écran : le sprite qui a pour nom le texte du titre.
 void createTitle(lv_obj_t *parent, const char *text);
 
-// Rappel « Start » à droite de l'écran, à la hauteur y.
-void createStartHint(lv_obj_t *parent, int y);
+// Pastille « Start » qui rebondit, à droite de l'écran par défaut.
+const int START_HINT_W = 108;
+const int START_HINT_H = 46;
+void createStartHint(lv_obj_t *parent, int y, int x = 672);
