@@ -1,23 +1,20 @@
-// Décor du combat final : barre de vie, défis, feux d'artifice. Règles : boss.cpp.
+// Habillage du combat final : jauges, consignes, feux d'artifice. Règles : boss.cpp.
 #pragma once
 
 #include <lvgl.h>
 
-// Barre de vie et objets des défis, derrière les personnages.
-void createChallenge(lv_obj_t *parent);
-// Explosions et consigne du défi, devant les personnages.
+// Barre de vie, derrière les personnages.
+void createBossLife(lv_obj_t *parent);
+// Explosions et consigne, devant les personnages.
 void createForeground(lv_obj_t *parent);
 
-// Défi : consigne, jauge, et l'objet prop (nullptr = aucun).
-void showChallenge(const char *prop, const char *order);
+// Consigne d'un coup spécial, avec sa jauge vide.
+void showOrder(const char *order);
 void hideOrder();
-void hideChallenge();
-void setProp(const char *name);
-void shiftProp(int dx, int dy);
 
 // Jauges, qui glissent vers leur valeur.
 void showBossLife(int hp, int maxHp);
-void showChallengeGauge(int value, int goal);
+void showAttackGauge(int value, int goal);
 
 // Feux d'artifice ; x et y partent du centre de l'écran.
 void explodeAt(int x, int y, uint32_t now);
@@ -32,6 +29,10 @@ lv_obj_t *createCentered(lv_obj_t *parent, const char *name, int x, int y);
 
 // Rond de couleur, placé de la même façon.
 lv_obj_t *createDot(lv_obj_t *parent, int diameter, uint32_t color);
+
+// Animation d'une valeur ; elle s'arrête d'elle-même si l'objet est détruit.
+void animate(lv_obj_t *obj, lv_anim_exec_xcb_t apply, int from, int to, uint32_t durationMs,
+             lv_anim_path_cb_t path);
 
 // Hauteur d'un rebond qui se répète, pour une démarche.
 int hopHeight(int height, uint32_t periodMs, uint32_t now);

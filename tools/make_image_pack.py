@@ -220,7 +220,8 @@ PROP_GROUPS = [
     (["flower_1", "flower_2", "flower_3"], {"height": 300}),
     (["rocket"], {"height": 90}),
     (["firework_1", "firework_2"], {"width": 220}),
-    (["staff_dull", "staff_shiny"], {"width": 500}),
+    (["shield_dull", "shield_shiny"], {"width": 175}),
+    (["giant_rocket"], {"width": 360}),
     (["champagne_1", "champagne_2", "champagne_3"], {"height": 380}),
 ]
 
@@ -331,7 +332,7 @@ def make_climb_sprites():
 
 KEVIN_ACTS = ["hammer", "sweep", "blow", "shout", "milk", "rub", "throw", "shake"]
 KEVIN_ACT_HEIGHT = 175
-GOON_POSES = ["laugh", "1", "2", "hurt", "throw"]
+GOON_POSES = ["laugh", "1", "2", "hurt", "throw", "shield", "beard"]
 
 
 def find_feet(image):
@@ -483,14 +484,37 @@ def make_sake_jet():
     return scale(jet, SAKE_JET_WIDTH / jet.width)
 
 
+TORNADO_SIZE = (170, 170)
+TORNADO_RINGS = 9
+
+
+def make_tornado(phase):
+    """Tornade de barbe : des anneaux empilés, du plus étroit en bas au plus large en haut."""
+    zoom = 4   # dessinée en grand puis réduite, pour des bords lisses
+    width, height = (zoom * side for side in TORNADO_SIZE)
+    tornado = Image.new("RGBA", (width, height))
+    draw = ImageDraw.Draw(tornado)
+    for i in range(TORNADO_RINGS):
+        progress = i / (TORNADO_RINGS - 1)   # 0 en bas, 1 en haut
+        x = width / 2 + 10 * zoom * np.sin(phase + 1.1 * i)
+        y = height * (0.94 - 0.8 * progress)
+        half_width = width * (0.08 + 0.32 * progress)
+        half_height = height * (0.04 + 0.07 * progress)
+        ring = (x - half_width, y - half_height, x + half_width, y + half_height)
+        draw.ellipse(ring, fill="white" if i % 2 else (222, 214, 198), outline="black", width=3 * zoom)
+    return tornado.resize(TORNADO_SIZE, Image.Resampling.LANCZOS)
+
+
 def make_sprites():
     sprites = make_kevin()
     for name in GUARDIANS:
         guardian = make_guardian(name, guardian_height(name))
         sprites[name] = center_on(guardian, find_feet(guardian))
-    sprites["goon_big"] = make_guardian("master_goon", GOON_BIG_HEIGHT)
     for names, size in PROP_GROUPS:
         sprites.update(make_group(names, **size))
+    sprites["tornado_1"] = make_tornado(0)
+    sprites["tornado_2"] = make_tornado(np.pi)
+    sprites["giant_rocket_back"] = ImageOps.mirror(sprites["giant_rocket"])
     for pose in ("1", "2", "scared"):
         sprites[f"sheep_right_{pose}"] = ImageOps.mirror(sprites[f"sheep_{pose}"])
     sprites["plank"] = make_plank()

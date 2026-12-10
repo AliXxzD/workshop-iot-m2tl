@@ -21,9 +21,8 @@ static const uint32_t GAUGE_SLIDE_MS = 250;
 // ---- Placement (pixels, à partir du centre de l'écran) -----------------------
 struct Place { int x, y; };
 
-static const Place PROP = {-5, 90};
-static const int BURST_COUNT = 6;
-static const Place BURSTS[BURST_COUNT] = {{-200, -60}, {170, 70}, {0, -60}, {-110, 60}, {220, -60}, {70, 20}};
+static const int BURST_COUNT = 6;   // autour de Goon, à sa place du bouquet
+static const Place BURSTS[BURST_COUNT] = {{60, -60}, {260, 80}, {160, -60}, {70, 80}, {280, -60}, {170, 30}};
 
 struct Firework {
   lv_obj_t *image;
@@ -31,7 +30,6 @@ struct Firework {
   bool burning;
 };
 
-static lv_obj_t *challengeProp;
 static lv_obj_t *lifeFill;
 static lv_obj_t *gauge;
 static lv_obj_t *gaugeFill;
@@ -67,12 +65,28 @@ int hopHeight(int height, uint32_t periodMs, uint32_t now) {
   return height * 4 * progress * (1 - progress);
 }
 
-void createChallenge(lv_obj_t *parent) {
-  preloadSprites({"staff_shiny", "sweep_brush"});
+void animate(lv_obj_t *obj, lv_anim_exec_xcb_t apply, int from, int to, uint32_t durationMs,
+             lv_anim_path_cb_t path) {
+  lv_anim_t anim;
+  lv_anim_init(&anim);
+  lv_anim_set_var(&anim, obj);
+  lv_anim_set_exec_cb(&anim, apply);
+  lv_anim_set_values(&anim, from, to);
+  lv_anim_set_path_cb(&anim, path);
+  lv_anim_set_duration(&anim, durationMs);
+  lv_anim_start(&anim);
+}
+
+void createBossLife(lv_obj_t *parent) {
   lifeFill = createGaugeFill(createGauge(parent, 104, 66, 250, 14), COLOR_RED);
-  gauge = createGauge(parent, 200, 452, 400, 18);
+}
+
+static void createOrder(lv_obj_t *parent) {
+  orderBox = createPanel(parent, 20, 134, 390, 118);
+  orderLabel = createLabel(orderBox, "", FONT_TEXT, COLOR_BLACK);
+  gauge = createGauge(parent, 30, 270, 370, 16);
   gaugeFill = createGaugeFill(gauge, COLOR_GREEN);
-  challengeProp = createCentered(parent, "staff_dull", PROP.x, PROP.y);
+  hideOrder();
 }
 
 static void createFireworks(lv_obj_t *parent) {
@@ -92,51 +106,33 @@ void createForeground(lv_obj_t *parent) {
     setVisible(sparks[i], false);
   }
   sparkling = false;
-  orderBox = createBox(parent, 20, 96, 515, 72, COLOR_CREAM, 3);
-  orderLabel = createLabel(orderBox, "", FONT_TEXT, COLOR_BLACK);
-  hideChallenge();
+  createOrder(parent);
 }
 
-// ---- Défi --------------------------------------------------------------------
+// ---- Consigne ----------------------------------------------------------------
 
-void showChallenge(const char *prop, const char *order) {
-  if (prop) {
-    setProp(prop);
-    shiftProp(0, 0);
-    setVisible(challengeProp, true);
-  }
+void showOrder(const char *order) {
   lv_label_set_text(orderLabel, order);
+  showAttackGauge(0, 1);
   for (lv_obj_t *visible : {orderBox, gauge}) setVisible(visible, true);
 }
 
-void hideOrder() { setVisible(orderBox, false); }
-
-void hideChallenge() {
-  for (lv_obj_t *hidden : {challengeProp, gauge, orderBox}) setVisible(hidden, false);
+void hideOrder() {
+  for (lv_obj_t *hidden : {orderBox, gauge}) setVisible(hidden, false);
 }
-
-void setProp(const char *name) { lv_image_set_src(challengeProp, sprite(name)); }
-
-void shiftProp(int dx, int dy) { lv_obj_set_pos(challengeProp, PROP.x + dx, PROP.y + dy); }
 
 // ---- Jauges ------------------------------------------------------------------
 
 static void setWidthPct(void *fill, int32_t percent) { lv_obj_set_width((lv_obj_t *)fill, lv_pct(percent)); }
 
 static void slideGauge(lv_obj_t *fill, int percent) {
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, fill);
-  lv_anim_set_exec_cb(&anim, setWidthPct);
-  lv_anim_set_values(&anim, LV_COORD_GET_PCT(lv_obj_get_style_width(fill, LV_PART_MAIN)), percent);
-  lv_anim_set_path_cb(&anim, lv_anim_path_ease_out);
-  lv_anim_set_duration(&anim, GAUGE_SLIDE_MS);
-  lv_anim_start(&anim);
+  const int current = LV_COORD_GET_PCT(lv_obj_get_style_width(fill, LV_PART_MAIN));
+  animate(fill, setWidthPct, current, percent, GAUGE_SLIDE_MS, lv_anim_path_ease_out);
 }
 
 void showBossLife(int hp, int maxHp) { slideGauge(lifeFill, 100 * hp / maxHp); }
 
-void showChallengeGauge(int value, int goal) { slideGauge(gaugeFill, 100 * value / goal); }
+void showAttackGauge(int value, int goal) { slideGauge(gaugeFill, 100 * value / goal); }
 
 // ---- Feux d'artifice ---------------------------------------------------------
 
