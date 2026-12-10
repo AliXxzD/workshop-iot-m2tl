@@ -181,7 +181,6 @@ static void test_agitation_rejects_still_or_small_moves() {
 // ---- 5. Frotter la lampe ----------------------------------------------------
 
 static const int LATERAL = static_cast<int>(LATERAL_AXIS);
-static const int VERTICAL = static_cast<int>(VERTICAL_AXIS);
 
 // Oscillation latérale carrée : 5 échantillons à +amplitude, 5 à -amplitude.
 static uint16_t rub(SwingDetector& lamp, int32_t amplitude, int halfSwings, SwingStrength& last) {
@@ -303,94 +302,6 @@ static void test_blow_rejects_background_noise() {
   for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) CHECK(!blow.update(withSound(900), now));
 }
 
-// ---- 8. Champagne -----------------------------------------------------------
-
-// Banane immobile, gravité sur un seul axe.
-static ControllerSample heldAlong(Axis axis, int16_t gravity) {
-  ControllerSample s = resting();
-  s.accel[2] = 0;
-  s.accel[static_cast<int>(axis)] = gravity;
-  return s;
-}
-
-static ControllerSample lyingDown() { return heldAlong(Axis::X, ONE_G); }
-
-// Banane tenue comme pose pendant 10 échantillons, puis secouée (3 échantillons par mouvement).
-static void shakeVertically(ChampagneDetector& champagne, const ControllerSample& pose, int halfShakes,
-                            uint32_t& now) {
-  for (int i = 0; i < 10; i++, now += SAMPLE_PERIOD_MS) champagne.update(pose, now);
-  ControllerSample s = pose;
-  for (int i = 0; i < halfShakes * 3; i++, now += SAMPLE_PERIOD_MS) {
-    int32_t jolt = (i / 3) % 2 == 0 ? 10000 : -10000;
-    s.accel[VERTICAL] = static_cast<int16_t>(pose.accel[VERTICAL] + jolt);
-    champagne.update(s, now);
-  }
-}
-
-// Pas de bouchon sans changer de pose, quelle que soit la prise en main.
-static void test_champagne_ignores_how_it_is_held() {
-  for (ControllerSample pose : {heldAlong(Axis::Y, -3900), heldAlong(Axis::X, ONE_G), resting()}) {
-    ChampagneDetector champagne;
-    uint32_t now = 0;
-    shakeVertically(champagne, pose, CHAMPAGNE_SHAKES + 2, now);
-    ChampagneState state = ChampagneState::Shaking;
-    for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) state = champagne.update(pose, now);
-    CHECK(state == ChampagneState::Ready);
-  }
-}
-
-// Des secousses plus fortes d'un côté, comme sur la vraie banane, tirent la moyenne loin de la
-// gravité : le bouchon ne doit sauter ni pendant, ni juste après.
-static void test_champagne_does_not_pop_while_shaken() {
-  ChampagneDetector champagne;
-  uint32_t now = 0;
-  ControllerSample pose = heldAlong(Axis::Y, -3900);
-  for (int i = 0; i < 30; i++, now += SAMPLE_PERIOD_MS) champagne.update(pose, now);
-  ControllerSample s = pose;
-  for (int i = 0; i < 200; i++, now += SAMPLE_PERIOD_MS) {
-    s.accel[VERTICAL] = i % 6 < 3 ? 32767 : -12000;
-    CHECK(champagne.update(s, now) != ChampagneState::Popped);
-  }
-  for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) {
-    CHECK(champagne.update(pose, now) == ChampagneState::Ready);
-  }
-  // Penchée, mais secouée avant la fin de la tenue.
-  for (int i = 0; i < 18; i++, now += SAMPLE_PERIOD_MS) champagne.update(lyingDown(), now);
-  for (int i = 0; i < 20; i++, now += SAMPLE_PERIOD_MS) {
-    CHECK(champagne.update(s, now) == ChampagneState::Ready);
-  }
-}
-
-static void test_angle_between() {
-  CHECK(angleBetween({0, 0, 4096}, {0, 0, 3000}) < 1.0f);
-  float side = angleBetween({0, 0, 4096}, {-4096, 0, 0});
-  CHECK(side > 89.0f && side < 91.0f);
-}
-
-static void test_champagne_shake_then_tilt() {
-  ChampagneDetector champagne;
-  uint32_t now = 0;
-  shakeVertically(champagne, resting(), CHAMPAGNE_SHAKES + 2, now);
-  CHECK(champagne.shakes() >= CHAMPAGNE_SHAKES);
-  ChampagneState state = ChampagneState::Shaking;
-  for (int i = 0; i < 40; i++, now += SAMPLE_PERIOD_MS) state = champagne.update(lyingDown(), now);
-  CHECK(state == ChampagneState::Popped);
-}
-
-static void test_champagne_rejects_tilt_without_shakes_or_too_short() {
-  ChampagneDetector noShake;
-  uint32_t now = 0;
-  for (int i = 0; i < 50; i++, now += SAMPLE_PERIOD_MS) noShake.update(lyingDown(), now);
-  CHECK(noShake.update(lyingDown(), now) == ChampagneState::Shaking);
-
-  ChampagneDetector shortTilt;
-  shakeVertically(shortTilt, resting(), CHAMPAGNE_SHAKES + 2, now);
-  ChampagneState state = ChampagneState::Shaking;
-  for (int i = 0; i < 5; i++, now += SAMPLE_PERIOD_MS) state = shortTilt.update(lyingDown(), now);
-  state = shortTilt.update(resting(), now);
-  CHECK(state == ChampagneState::Ready);
-}
-
 int main() {
   test_strike_detected_once_with_refractory();
   test_strike_rejects_weak_peak();
@@ -413,11 +324,6 @@ int main() {
   test_blow_ignores_brief_noise();
   test_blow_ignores_speech_peaks();
   test_blow_rejects_background_noise();
-  test_angle_between();
-  test_champagne_ignores_how_it_is_held();
-  test_champagne_does_not_pop_while_shaken();
-  test_champagne_shake_then_tilt();
-  test_champagne_rejects_tilt_without_shakes_or_too_short();
 
   if (failures > 0) {
     std::printf("%d verification(s) en echec\n", failures);

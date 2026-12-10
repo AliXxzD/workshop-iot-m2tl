@@ -21,11 +21,10 @@ static const char *hintName(Hint hint) {
     case Hint::Strike:         return "strike";
     case Hint::AimThenStrike:  return "aim_strike";
     case Hint::UpDown:         return "up_down";
-    case Hint::UpDownThenTilt: return "up_down_tilt";
     case Hint::LeftRight:      return "left_right";
-    case Hint::Tilt:           return "tilt";
     case Hint::Blow:           return "blow";
     case Hint::ShakeJoystick:  return "shake_joystick";
+    case Hint::JoystickUpDown: return "joystick_up_down";
     case Hint::RunAndJump:     return "run_jump";
     case Hint::Climb:          return "climb";
     case Hint::SpinJoystick:   return "spin";

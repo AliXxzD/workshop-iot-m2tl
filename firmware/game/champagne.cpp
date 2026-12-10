@@ -1,4 +1,4 @@
-// Victoire : secouer la bouteille de champagne, puis l'incliner pour faire sauter le bouchon.
+// Victoire : secouer la bouteille de champagne jusqu'à ce que le bouchon saute.
 #include "trial.h"
 
 #include <Arduino.h>
@@ -7,12 +7,12 @@
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
+static const int SHAKE_GOAL = 10;             // secousses, vers le haut ou vers le bas, avant le bouchon
+static const int32_t SHAKE_DEADBAND = 5000;   // mouvement minimal pour une secousse
 static const uint32_t PARTY_MS = 3200;        // confettis, avant la victoire
-static const uint32_t TREMBLE_STEP_MS = 100;
 static const uint32_t JUMP_MS = 220;
 static const uint32_t GAUGE_SLIDE_MS = 250;
 static const int JUMP = 22;                   // saut de la bouteille à chaque secousse
-static const int TREMBLE = 4;
 
 // ---- Placement (pixels) ------------------------------------------------------
 static const int KEVIN_X = 170;
@@ -37,9 +37,9 @@ static const int CONFETTI_FALL = 520;         // puis il repart d'en haut
 static const uint32_t CONFETTI_COLORS[] = {COLOR_GREEN, COLOR_CREAM, 0x2F7F9E, 0xE86FC0};
 
 // ---- État --------------------------------------------------------------------
-static gestures::ChampagneDetector detector;
-static gestures::ChampagneState state;
-static uint16_t shakes;
+static gestures::SwingDetector detector;
+static int shakes;
+static bool isPopped;
 static uint32_t popStart;
 
 static lv_obj_t *bottle;
@@ -65,7 +65,7 @@ static void createConfetti(lv_obj_t *parent) {
 }
 
 static void show(lv_obj_t *parent) {
-  preloadSprites({"champagne_2", "champagne_3"});
+  preloadSprites({"champagne_3"});
   bottle = createSprite(parent, "champagne_1", 0, BOTTLE_Y);
   lv_obj_set_align(bottle, LV_ALIGN_TOP_MID);
   createKevin(parent, "shake", KEVIN_X, GROUND_Y);
@@ -86,28 +86,24 @@ static void setBottleY(void *, int32_t y) { lv_obj_set_y(bottle, y); }
 
 static void setPressure(void *, int32_t percent) { lv_obj_set_height(pressureFill, lv_pct(percent)); }
 
-static int pressurePct(int shakeCount) { return 100 * shakeCount / gestures::CHAMPAGNE_SHAKES; }
+static int pressurePct(int shakeCount) { return 100 * shakeCount / SHAKE_GOAL; }
 
 static void showPressureText() {
   char text[24];
-  snprintf(text, sizeof(text), "Pression %d/%d", shakes, gestures::CHAMPAGNE_SHAKES);
+  snprintf(text, sizeof(text), "Pression %d/%d", shakes, SHAKE_GOAL);
   setTrialStatus(text);
 }
 
 // Les bulles montent du goulot, de plus en plus nombreuses.
 static void updateBubbles(uint32_t now) {
   for (int i = 0; i < BUBBLE_COUNT; i++) {
-    const bool visible = state != gestures::ChampagneState::Popped && shakes >= 2 * (i + 1);
+    const bool visible = !isPopped && shakes >= 2 * (i + 1);
     setVisible(bubbles[i], visible);
     if (!visible) continue;
     const float progress = (float)((now + i * 190) % BUBBLE_MS) / BUBBLE_MS;
     const int sway = 10 * sinf(TWO_PI * progress + i);
     lv_obj_set_pos(bubbles[i], 355 + 18 * i + sway, BUBBLE_Y - BUBBLE_RISE * progress);
   }
-}
-
-static void tremble(uint32_t now) {
-  lv_obj_set_x(bottle, now / TREMBLE_STEP_MS % 2 ? TREMBLE : -TREMBLE);
 }
 
 static void updateCork(uint32_t elapsed) {
@@ -130,15 +126,15 @@ static void updateConfetti(uint32_t elapsed) {
 // ---- Déroulement -------------------------------------------------------------
 
 static void start(uint32_t) {
-  detector = gestures::ChampagneDetector();
-  state = gestures::ChampagneState::Shaking;
+  detector = gestures::SwingDetector(gestures::VERTICAL_AXIS, SHAKE_DEADBAND);
   shakes = 0;
+  isPopped = false;
   showPressureText();
 }
 
 static void showShake(uint32_t now) {
   const int previous = shakes;
-  shakes = detector.shakes();
+  shakes++;
   if (shakes % 2) kevinActs(now);   // un geste par aller-retour, sinon il reste figé
   animate(bottle, setBottleY, BOTTLE_Y - JUMP, BOTTLE_Y, JUMP_MS, lv_anim_path_ease_out);
   animate(pressureFill, setPressure, pressurePct(previous), pressurePct(shakes), GAUGE_SLIDE_MS,
@@ -146,36 +142,26 @@ static void showShake(uint32_t now) {
   showPressureText();
 }
 
-static void getReady() {
-  Serial.println("TRIAL_CHAMPAGNE ready");
-  lv_image_set_src(bottle, sprite("champagne_2"));
-  lv_label_set_text(orderLabel, "INCLINE LA\nBANANE !");
-}
-
 static void pop(uint32_t now) {
   Serial.println("TRIAL_CHAMPAGNE pop");
+  isPopped = true;
   popStart = now;
   kevinActs(now);
   lv_image_set_src(bottle, sprite("champagne_3"));
-  lv_obj_set_x(bottle, 0);
   lv_label_set_text(orderLabel, "VIVE LE\nGOON KING !");
   showTrialMessage("POP !", COLOR_RED);
 }
 
 static void feed(const gestures::ControllerSample &sample, uint32_t now) {
-  const gestures::ChampagneState previous = state;
-  state = detector.update(sample, now);
-  if (detector.shakes() != shakes) showShake(now);
-  if (state == previous) return;
-  if (state == gestures::ChampagneState::Ready) getReady();
-  else pop(now);
+  if (isPopped || detector.update(sample, now) == gestures::SwingStrength::None) return;
+  showShake(now);
+  if (shakes == SHAKE_GOAL) pop(now);
 }
 
 static TrialStatus update(uint32_t now) {
   updateActors(now);
   updateBubbles(now);
-  if (state == gestures::ChampagneState::Ready) tremble(now);
-  if (state != gestures::ChampagneState::Popped) return TrialStatus::Playing;
+  if (!isPopped) return TrialStatus::Playing;
   updateCork(now - popStart);
   updateConfetti(now - popStart);
   return now - popStart >= PARTY_MS ? TrialStatus::Won : TrialStatus::Winning;
@@ -186,8 +172,8 @@ const Trial CHAMPAGNE_TRIAL = {
   .name = "champagne",
   .background = "champagne",
   .goal = "Fais sauter le bouchon du champagne.",
-  .gesture = "Secoue la banane de haut en bas, 10 fois.\nPuis incline-la.",
-  .hint = Hint::UpDownThenTilt,
+  .gesture = "Secoue la banane de haut en bas, 10 fois.",
+  .hint = Hint::UpDown,
   .warning = "Plus rien à craindre : pas de chrono, tu es le Goon King !",
   .failure = narration("Le bouchon est resté coincé."),
   .durationMs = 0,

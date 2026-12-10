@@ -38,10 +38,8 @@ void updateHiccup(bool isAtRisk, uint32_t now) {
 
 static bool isHiccuping(uint32_t durationMs, uint32_t now) { return hasHiccuped && now - lastHiccup < durationMs; }
 
-bool isHiccupingInLevel(uint32_t now) { return isHiccuping(LEVEL_HICCUP_MS, now); }
-
 gestures::ControllerSample feltInLevel(gestures::ControllerSample sample, uint32_t now) {
-  if (!isHiccupingInLevel(now)) return sample;
+  if (!isHiccuping(LEVEL_HICCUP_MS, now)) return sample;
   sample.joy_x = gestures::JOY_CENTER - gestures::joyOffset(sample.joy_x);
   sample.joy_y = gestures::JOY_CENTER - gestures::joyOffset(sample.joy_y);
   return sample;

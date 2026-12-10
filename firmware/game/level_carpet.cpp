@@ -1,6 +1,5 @@
 // Étage 5 : Kevin, sur un tapis volant, esquive les vases et les chauves-souris.
 #include <Arduino.h>
-#include "hiccup.h"
 #include "level.h"
 #include "trial.h"   // sprite(), createSprite(), showTrialMessage()
 #include "ui.h"
@@ -20,13 +19,8 @@ static const float HIT_RATIO = 0.55f;          // part des images qui compte dan
 static const uint32_t INVULNERABLE_MS = 1500;
 static const uint32_t BLINK_MS = 100;
 
-// Commande : joystick, ou inclinaison de la manette par rapport à sa position de départ.
-static const int JOY_DEADZONE = 800;
-static const int JOY_FULL = 2000;
-static const gestures::Axis TILT_AXIS = gestures::Axis::X;   // augmente quand le bout de la banane monte
-static const int TILT_DEADZONE = 500;
-static const int TILT_FULL = 2000;
-static const uint32_t TILT_REST_MS = 1000;     // mesure de la position de départ
+static const int JOY_DEADZONE = 800;           // écart au centre ignoré
+static const int JOY_FULL = 2000;              // écart donnant la pleine vitesse
 static const uint32_t SILENCE_MS = 500;        // sans échantillon : commande au repos
 static const uint32_t MAX_STEP_MS = 50;        // après une pause, rien ne fait de bond
 
@@ -73,44 +67,20 @@ static bool gagShown;
 static float carpetY;       // milieu
 static float carpetSpeed;   // positive vers le bas
 static int joyY;            // écart au centre, positif vers le haut
-static int tilt;            // écart à la position de départ
-static int32_t restSum;
-static int restCount;
-static uint32_t firstSample;
 static uint32_t lastSample;
 
 // ---- Commandes ---------------------------------------------------------------
 
-// Mesure la position de départ pendant la première seconde, puis l'écart à cette position.
-static void readTilt(int32_t value, uint32_t now) {
-  if (restCount == 0) firstSample = now;
-  if (now - firstSample < TILT_REST_MS) {
-    restSum += value;
-    restCount++;
-    return;
-  }
-  tilt = value - restSum / restCount;
-  if (isHiccupingInLevel(now)) tilt = -tilt;
-}
-
 static void feed(const gestures::ControllerSample &sample, uint32_t now) {
   joyY = gestures::joyOffset(sample.joy_y);
-  readTilt(gestures::axisValue(sample, TILT_AXIS), now);
   lastSample = now;
 }
 
-// Ramène un écart entre -1 et 1 ; 0 dans la zone morte.
-static float scaleCommand(int offset, int deadzone, int full) {
-  const float strength = (float)(abs(offset) - deadzone) / (full - deadzone);
-  return constrain(strength, 0.0f, 1.0f) * (offset < 0 ? -1 : 1);
-}
-
-// De -1 (descendre) à 1 (monter) : la plus forte des deux commandes.
+// De -1 (descendre) à 1 (monter).
 static float verticalCommand(uint32_t now) {
   if (now - lastSample >= SILENCE_MS) return 0;
-  const float byJoystick = scaleCommand(joyY, JOY_DEADZONE, JOY_FULL);
-  const float byTilt = scaleCommand(tilt, TILT_DEADZONE, TILT_FULL);
-  return fabsf(byJoystick) >= fabsf(byTilt) ? byJoystick : byTilt;
+  const float strength = (float)(abs(joyY) - JOY_DEADZONE) / (JOY_FULL - JOY_DEADZONE);
+  return constrain(strength, 0.0f, 1.0f) * (joyY < 0 ? -1 : 1);
 }
 
 // ---- Dessin ------------------------------------------------------------------
@@ -145,7 +115,7 @@ static float lowestY() { return SKY_BOTTOM - carpetImages[0]->header.h / 2.0f; }
 
 static void show(lv_obj_t *parent) {
   started = gagShown = false;
-  joyY = tilt = restSum = restCount = 0;
+  joyY = 0;
   waveIndex = 0;
   carpetSpeed = 0;
   batImage = sprite("bat");
@@ -294,8 +264,8 @@ const Level CARPET_LEVEL = {
   .name = "CARPET",
   .background = "carpet",
   .goal = "Vole pendant 22 secondes sur le tapis.",
-  .gesture = "Lève ou baisse le bout de la banane : le tapis monte ou descend. Le joystick marche aussi.",
-  .hint = Hint::Tilt,
+  .gesture = "Joystick vers le haut ou le bas : le tapis monte ou descend.",
+  .hint = Hint::Climb,
   .warning = "Évite les vases et les chauves-souris.\n2 chocs = 1 cœur perdu.",
   .show = show,
   .feed = feed,

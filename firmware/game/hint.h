@@ -7,11 +7,10 @@ enum class Hint {
   Strike,           // coup sec
   AimThenStrike,    // joystick, puis coup sec
   UpDown,           // secouer de haut en bas
-  UpDownThenTilt,   // secouer de haut en bas, puis incliner
   LeftRight,        // secouer de gauche à droite
-  Tilt,             // lever et baisser le bout
   Blow,             // souffler
   ShakeJoystick,    // joystick d'un côté à l'autre, vite
+  JoystickUpDown,   // joystick vers le haut et le bas
   RunAndJump,       // joystick à gauche et à droite, et bouton
   Climb,            // joystick à gauche, à droite et vers le haut
   SpinJoystick,     // joystick en rond

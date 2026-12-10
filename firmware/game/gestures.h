@@ -8,7 +8,6 @@
 #pragma once
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 
 namespace gestures {
@@ -32,7 +31,6 @@ enum class Axis : uint8_t { X = 0, Y = 1, Z = 2, Strongest };
 // durées en ms.
 
 constexpr int32_t ONE_G = 4096;        // gravité au repos
-constexpr float CALM_TOLERANCE = 0.25f;   // écart à 1 g accepté d'une banane tenue sans secousse
 constexpr int32_t ADC_MAX = 4095;      // valeur maximale du joystick et du son
 constexpr int32_t JOY_CENTER = 2048;   // joystick relâché
 
@@ -74,13 +72,6 @@ constexpr int32_t THRESHOLD_MAX = 1650;        // un souffle franc passe toujour
 constexpr int BLOW_WINDOW = 12;                // un souffle dure : sur ces ~250 ms...
 constexpr int BLOW_START_LOUD = 10;            // ... il commence si presque tous les échantillons sont forts
 constexpr int BLOW_STOP_LOUD = 6;              // ... et s'arrête s'il en reste moins de la moitié
-
-// 8. Champagne (victoire)
-constexpr int32_t SHAKE_DEADBAND = 5000;          // écart minimal pour compter une secousse
-constexpr uint16_t CHAMPAGNE_SHAKES = 10;         // demi-secousses (vers le haut ou vers le bas) avant le bouchon
-constexpr float CHAMPAGNE_TILT_DEG = 60.0f;       // inclinaison minimale par rapport à la pose de départ
-constexpr uint32_t CHAMPAGNE_TILT_HOLD_MS = 200;  // durée minimale de l'inclinaison
-constexpr int CHAMPAGNE_POSE_SAMPLES = 25;        // ~0,5 s de mesure de la pose de départ
 
 // ---- Outils communs ----------------------------------------------------------
 
@@ -148,20 +139,6 @@ class GravityFilter {
   bool hasValue_ = false;
   Vector value_ = {0, 0, float(ONE_G)};
 };
-
-// Vrai si l'accélération est proche de 1 g : la banane n'est pas secouée.
-inline bool isCalm(const ControllerSample& s) {
-  float norm = std::hypot(float(s.accel[0]), float(s.accel[1]), float(s.accel[2]));
-  return std::fabs(norm - ONE_G) <= ONE_G * CALM_TOLERANCE;
-}
-
-// Angle entre deux directions, en degrés.
-inline float angleBetween(const Vector& a, const Vector& b) {
-  Vector cross = {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
-  float dot = a.x * b.x + a.y * b.y + a.z * b.z;
-  constexpr float DEGREES_PER_RADIAN = 57.29578f;
-  return std::atan2(std::hypot(cross.x, cross.y, cross.z), dot) * DEGREES_PER_RADIAN;
-}
 
 // ---- 1. Coup sec (clous) et lancer vers l'avant (boss, axe FORWARD_AXIS) ----
 
@@ -457,58 +434,6 @@ class BlowDetector {
   bool wasLoud_[BLOW_WINDOW] = {};   // derniers échantillons
   int next_ = 0;
   bool blowing_ = false;
-};
-
-// ---- 8. Champagne (victoire) ------------------------------------------------
-// Secousses verticales jusqu'au nombre demandé, puis inclinaison tenue : le bouchon saute.
-// Une demi-secousse = un mouvement vers le haut ou vers le bas. L'inclinaison se mesure depuis la
-// pose de départ : créer le détecteur au début de l'épreuve.
-
-enum class ChampagneState : uint8_t { Shaking, Ready, Popped };
-
-class ChampagneDetector {
- public:
-  ChampagneState update(const ControllerSample& s, uint32_t nowMs) {
-    if (!clock_.accept(nowMs)) return state_;
-    bool calm = isCalm(s);
-    if (calm) updateGravity(s);   // une secousse fausserait la gravité
-    if (state_ == ChampagneState::Shaking) {
-      shakes_.update(s, nowMs);
-      if (shakes_.swings() >= CHAMPAGNE_SHAKES) state_ = ChampagneState::Ready;
-      return state_;
-    }
-    if (state_ == ChampagneState::Popped) return state_;
-    if (!calm || angleBetween(startGravity_, gravity_.value()) < CHAMPAGNE_TILT_DEG) {
-      tilting_ = false;
-      return state_;
-    }
-    if (!tilting_) {
-      tilting_ = true;
-      tiltStartMs_ = nowMs;
-    }
-    if (nowMs - tiltStartMs_ >= CHAMPAGNE_TILT_HOLD_MS) state_ = ChampagneState::Popped;
-    return state_;
-  }
-
-  uint16_t shakes() const { return shakes_.swings(); }
-
- private:
-  void updateGravity(const ControllerSample& s) {
-    gravity_.update(s);
-    if (state_ != ChampagneState::Shaking || poseSamples_ >= CHAMPAGNE_POSE_SAMPLES) return;
-    poseSamples_++;
-    startGravity_ = gravity_.value();
-  }
-
-  // Seule compte la secousse, pas sa force : plage "bonne" sans limite.
-  SwingDetector shakes_{VERTICAL_AXIS, SHAKE_DEADBAND, 0, INT32_MAX};
-  SampleClock clock_;
-  GravityFilter gravity_;
-  Vector startGravity_ = {0, 0, float(ONE_G)};
-  int poseSamples_ = 0;
-  ChampagneState state_ = ChampagneState::Shaking;
-  bool tilting_ = false;
-  uint32_t tiltStartMs_ = 0;
 };
 
 }  // namespace gestures
