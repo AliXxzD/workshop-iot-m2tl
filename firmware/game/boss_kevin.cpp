@@ -12,7 +12,7 @@ static const uint32_t STUN_MS = 800;
 static const float SPEED = 0.32f;          // pixels par ms, joystick à fond
 static const int JOY_DEADZONE = 700;
 static const uint32_t MAX_STEP_MS = 50;    // après une pause, Kevin ne fait pas de bond
-static const float GLIDE_MS = 250;         // retour à sa place d'attente
+static const float GLIDE_MS = 250;         // plus c'est long, plus il rejoint sa place lentement
 static const uint32_t STEP_MS = 200;
 static const int STEP_HOP = 7;
 static const uint32_t WOBBLE_MS = 60;
@@ -22,11 +22,9 @@ static const int WOBBLE = 5;
 static const int MIN_X = -225;
 static const int MAX_X = 75;
 static const int START_X = -75;      // le viseur est alors au milieu de l'écran
-static const int PARKED_X = -310;
 static const int BOX_W = 240;        // Kevin est dans une boîte invisible, que l'on déplace
 static const int BOX_H = 210;
 static const int FEET_Y = 474;       // depuis le haut
-static const int ROCKET_DX = 75;     // la fusée part de sa main tendue
 static const int ROCKET_Y = 130;
 static const int IMPACT_Y = -20;
 
@@ -42,7 +40,8 @@ static lv_obj_t *rocket;
 static lv_obj_t *puffs[PUFF_COUNT];
 
 static bool playing;           // déplacé par le joueur
-static bool entering;          // revient seul de sa place d'attente
+static bool entering;          // revient seul au milieu
+static int targetX;            // quand le joueur ne le déplace pas
 static float x;
 static int joystick;
 static uint32_t stunStart;
@@ -73,7 +72,8 @@ static void createPuffs(lv_obj_t *parent) {
 }
 
 void createBossKevin(lv_obj_t *parent) {
-  x = PARKED_X;
+  x = KEVIN_LEFT_X;
+  targetX = KEVIN_LEFT_X;
   joystick = 0;
   playing = false;
   rocketFlying = false;
@@ -81,7 +81,7 @@ void createBossKevin(lv_obj_t *parent) {
   stunStart = millis() - STUN_MS;
 
   createAim(parent);
-  box = createBox(parent, PARKED_X, FEET_Y - BOX_H, BOX_W, BOX_H, COLOR_BLACK, 0);
+  box = createBox(parent, KEVIN_LEFT_X, FEET_Y - BOX_H, BOX_W, BOX_H, COLOR_BLACK, 0);
   lv_obj_set_align(box, LV_ALIGN_TOP_MID);
   lv_obj_set_style_bg_opa(box, LV_OPA_TRANSP, 0);
   createKevin(box, "throw", BOX_W / 2, BOX_H);
@@ -102,11 +102,10 @@ void startKevinRound(uint32_t now) {
   setVisible(aim, true);
 }
 
-void parkKevin() {
+void sendKevinTo(int newX) {
   playing = false;
-  rocketFlying = false;
+  targetX = newX;
   setVisible(aim, false);
-  setVisible(rocket, false);
 }
 
 void steerKevin(int joyX) { joystick = abs(joyX) < JOY_DEADZONE ? 0 : joyX; }
@@ -117,7 +116,7 @@ void stunKevin(uint32_t now) { stunStart = now; }
 
 static void move(uint32_t elapsed, uint32_t now) {
   if (!playing) {
-    x += (PARKED_X - x) * fminf(1, elapsed / GLIDE_MS);
+    x += (targetX - x) * fminf(1, elapsed / GLIDE_MS);
   } else if (isStunned(now)) {
     return;
   } else if (entering) {
@@ -129,7 +128,7 @@ static void move(uint32_t elapsed, uint32_t now) {
 }
 
 static bool isWalking(uint32_t now) {
-  if (!playing) return fabsf(x - PARKED_X) > 4;
+  if (!playing) return fabsf(x - targetX) > 2;
   if (isStunned(now)) return false;
   return entering || (joystick > 0 && x < MAX_X) || (joystick < 0 && x > MIN_X);
 }
@@ -157,11 +156,15 @@ bool isRocketReady(uint32_t now) {
   return playing && !rocketFlying && !isStunned(now) && now - reloadStart >= RELOAD_MS;
 }
 
-bool launchRocket(uint32_t now) {
-  if (!isRocketReady(now)) return false;
+void fireRocket(uint32_t now) {
   rocketFlying = true;
   rocketStart = now;
   launchX = aimX();
+}
+
+bool launchRocket(uint32_t now) {
+  if (!isRocketReady(now)) return false;
+  fireRocket(now);
   return true;
 }
 
