@@ -4,7 +4,7 @@
 #include <lvgl.h>
 
 // Pixels depuis le centre de l'écran.
-inline constexpr int GOON_RANGE = 270;      // il va de -270 à 270
+inline constexpr int GOON_RANGE = 220;      // il va de -220 à 220
 inline constexpr int ATTACK_GOON_X = 160;   // sa place pendant ses coups spéciaux
 
 enum class GoonPose { Step1, Step2, Laugh, Hurt, Throw, Shield, Beard };
@@ -25,8 +25,5 @@ void makeGoonThrow(uint32_t now);
 bool isGoonPosing(uint32_t now);
 
 int goonX();
-
-// Place qu'il aura à cet instant s'il continue à se pavaner.
-int goonXAt(uint32_t time);
 
 void updateGoon(uint32_t now);

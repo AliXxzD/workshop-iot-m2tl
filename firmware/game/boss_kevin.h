@@ -3,7 +3,7 @@
 
 #include <lvgl.h>
 
-inline constexpr int HIT_RANGE = 70;            // une fusée touche à moins de 70 px de Goon
+inline constexpr int HIT_RANGE = 110;           // le viseur est sur Goon à moins de 110 px de lui
 inline constexpr uint32_t ROCKET_MS = 400;      // vol d'une fusée
 
 // Pixels, horizontalement.
@@ -27,11 +27,10 @@ int aimX();
 int rocketX();
 void showAim(bool aligned);
 
-// Le joueur lance la fusée ; faux si elle n'est pas prête.
-bool launchRocket(uint32_t now);
 bool isRocketReady(uint32_t now);
-// Lance une fusée dans tous les cas.
 void fireRocket(uint32_t now);
+// Dirige la fusée en vol vers x.
+void guideRocketTo(int x);
 bool isRocketFlying();
 // Vrai une seule fois, quand la fusée arrive à la hauteur de Goon.
 bool hasRocketLanded(uint32_t now);

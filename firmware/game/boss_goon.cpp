@@ -53,8 +53,8 @@ static uint32_t walkTime(uint32_t time) {
   return sinceResume > 0 ? walked + sinceResume : walked;
 }
 
-// Le cosinus le fait accélérer au milieu et ralentir aux bords.
-int goonXAt(uint32_t time) { return GOON_RANGE * cosf(PI * walkTime(time) / crossingMs); }
+// Place pendant sa marche. Le cosinus le fait accélérer au milieu et ralentir aux bords.
+static int strutX(uint32_t time) { return GOON_RANGE * cosf(PI * walkTime(time) / crossingMs); }
 
 int goonX() { return x; }
 
@@ -95,7 +95,7 @@ void makeGoonThrow(uint32_t now) { pauseWith(GoonPose::Throw, THROW_MS, now); }
 bool isGoonPosing(uint32_t now) { return (int32_t)(resumeTime - now) > 0; }
 
 static void move(uint32_t elapsed, uint32_t now) {
-  if (strutting) x = goonXAt(now);
+  if (strutting) x = strutX(now);
   else x += (targetX - x) * fminf(1, elapsed / GLIDE_MS);
 }
 

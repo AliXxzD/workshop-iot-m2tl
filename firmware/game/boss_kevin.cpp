@@ -4,13 +4,12 @@
 #include "actors.h"
 #include "boss_scene.h"
 #include "gestures.h"
-#include "trial.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
 static const uint32_t RELOAD_MS = 1200;    // attente de la fusée suivante
 static const uint32_t STUN_MS = 800;
-static const float SPEED = 0.32f;          // pixels par ms, joystick à fond
+static const float SPEED = 0.40f;          // pixels par ms, joystick à fond
 static const int JOY_DEADZONE = 700;
 static const uint32_t MAX_STEP_MS = 50;    // après une pause, Kevin ne fait pas de bond
 static const float GLIDE_MS = 250;         // plus c'est long, plus il rejoint sa place lentement
@@ -20,8 +19,9 @@ static const uint32_t WOBBLE_MS = 60;
 static const int WOBBLE = 5;
 
 // ---- Placement (pixels, à partir du centre de l'écran) -----------------------
-static const int MIN_X = -225;
-static const int MAX_X = 75;
+static const int MIN_X = -280;
+static const int MAX_X = 130;
+static const int AIM_SIZE = 140;     // plus petit que la portée : un grand cercle ralentirait l'affichage
 static const int START_X = -75;      // le viseur est alors au milieu de l'écran
 static const int BOX_W = 240;        // Kevin est dans une boîte invisible, que l'on déplace
 static const int BOX_H = 210;
@@ -51,12 +51,13 @@ static uint32_t lastUpdate;
 static bool rocketFlying;
 static uint32_t rocketStart;
 static int launchX;
+static int landingX;
 static uint32_t reloadStart;
 
 // ---- Création ----------------------------------------------------------------
 
 static void createAim(lv_obj_t *parent) {
-  aim = createBox(parent, 0, IMPACT_Y, 2 * HIT_RANGE, 2 * HIT_RANGE, COLOR_BLACK, 5);
+  aim = createBox(parent, 0, IMPACT_Y, AIM_SIZE, AIM_SIZE, COLOR_BLACK, 5);
   lv_obj_set_align(aim, LV_ALIGN_CENTER);
   lv_obj_set_style_radius(aim, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_bg_opa(aim, LV_OPA_TRANSP, 0);
@@ -143,7 +144,7 @@ static void drawKevin(uint32_t now) {
 
 int kevinX() { return x; }
 int aimX() { return (int)x + ROCKET_DX; }
-int rocketX() { return launchX; }
+int rocketX() { return landingX; }
 
 void showAim(bool aligned) {
   if (aligned == aimAligned) return;
@@ -160,14 +161,10 @@ bool isRocketReady(uint32_t now) {
 void fireRocket(uint32_t now) {
   rocketFlying = true;
   rocketStart = now;
-  launchX = aimX();
+  launchX = landingX = aimX();
 }
 
-bool launchRocket(uint32_t now) {
-  if (!isRocketReady(now)) return false;
-  fireRocket(now - INPUT_LATENCY_MS);   // partie quand le joueur a frappé
-  return true;
-}
+void guideRocketTo(int x) { landingX = x; }
 
 bool isRocketFlying() { return rocketFlying; }
 
@@ -178,10 +175,11 @@ bool hasRocketLanded(uint32_t now) {
   return true;
 }
 
-// Hauteur de la fusée, qui accélère.
-static int rocketY(uint32_t elapsed) {
+// Place un objet sur le trajet de la fusée, qui accélère.
+static void placeOnPath(lv_obj_t *object, uint32_t elapsed, int dy) {
   const float progress = fminf(1, (float)elapsed / ROCKET_MS);
-  return ROCKET_Y + (IMPACT_Y - ROCKET_Y) * progress * progress;
+  lv_obj_set_pos(object, launchX + (landingX - launchX) * progress,
+                 ROCKET_Y + (IMPACT_Y - ROCKET_Y) * progress * progress + dy);
 }
 
 // Chaque bouffée apparaît derrière la fusée, reste sur place, puis disparaît.
@@ -190,13 +188,13 @@ static void drawPuffs(uint32_t now) {
   for (int i = 0; i < PUFF_COUNT; i++) {
     const uint32_t birth = ROCKET_MS * (i + 1) / (PUFF_COUNT + 1);
     const bool visible = elapsed >= birth && elapsed < birth + PUFF_MS;
-    if (visible) lv_obj_set_pos(puffs[i], launchX, rocketY(birth) + ROCKET_TAIL);
+    if (visible) placeOnPath(puffs[i], birth, ROCKET_TAIL);
     setVisible(puffs[i], visible);
   }
 }
 
 static void drawRocket(uint32_t now) {
-  if (rocketFlying) lv_obj_set_pos(rocket, launchX, rocketY(now - rocketStart));
+  if (rocketFlying) placeOnPath(rocket, now - rocketStart, 0);
   setVisible(rocket, rocketFlying);
 }
 
