@@ -144,7 +144,7 @@ static TrialStatus updateNails(uint32_t now) {
 const Trial NAILS_TRIAL = {
   .name = "nails",
   .background = "nails",
-  .instructions = narration("Coup sec avec la gourde quand le curseur est dans le vert.\n"
+  .instructions = narration("Coup sec avec la banane quand le curseur est dans le vert.\n"
                             "3 coups par clou ! (clavier : Espace)"),
   .failure = dialogue(CARPENTER, "Trop mou, petit. Reviens quand tu seras dur."),
   .durationMs = TRIAL_MS,

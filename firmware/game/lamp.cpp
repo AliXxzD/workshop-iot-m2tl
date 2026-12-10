@@ -1,4 +1,4 @@
-// Épreuve 1 du génie : secouer la gourde de gauche à droite pour frotter sa lampe.
+// Épreuve 1 du génie : secouer la banane de gauche à droite pour frotter sa lampe.
 #include <Arduino.h>
 #include "trial.h"
 #include "ui.h"
@@ -183,7 +183,7 @@ static TrialStatus update(uint32_t now) {
 const Trial LAMP_TRIAL = {
   .name = "LAMP",
   .background = "lamp",
-  .instructions = narration("Une vieille lampe... Frotte-la : secoue la gourde de gauche à droite.\n"
+  .instructions = narration("Une vieille lampe... Frotte-la : secoue la banane de gauche à droite.\n"
                             "Ni trop mou, ni trop fort ! (clavier : F et G)"),
   .failure = dialogue(KEVIN, "J'ai frotté, frotté... et rien n'est sorti. Comme d'habitude."),
   .durationMs = TRIAL_MS,

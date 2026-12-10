@@ -36,7 +36,7 @@ struct Round {
 static const int ROUND_COUNT = 3;
 static const Round ROUNDS[ROUND_COUNT] = {
   {4000, 6, Challenge::Polish, 8, "staff_dull", "staff_shiny",
-   "« Attends... mon bâton est terni. Polis-le ! »\n(secoue la gourde de gauche à droite)", "ÇA BRILLE !"},
+   "« Attends... mon bâton est terni. Polis-le ! »\n(secoue la banane de gauche à droite)", "ÇA BRILLE !"},
   {3000, 3, Challenge::Sweep, 3, "sweep_brush", "sweep_brush",
    "« Et ma cheminée ? Personne ne la ramone ! »\n(fais tourner le joystick)", "BIEN RAMONÉ !"},
   {2300, 1, Challenge::Bouquet, 12, nullptr, nullptr,
@@ -290,7 +290,7 @@ static TrialStatus update(uint32_t now) {
 const Trial BOSS_TRIAL = {
   .name = "boss",
   .background = "boss",
-  .instructions = narration("Lance tes fusées sur Maître Goon :\ncoup sec avec la gourde quand il est dans le viseur !"),
+  .instructions = narration("Lance tes fusées sur Maître Goon :\ncoup sec avec la banane quand il est dans le viseur !"),
   .failure = dialogue(GOON, "Même pas deux minutes, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,

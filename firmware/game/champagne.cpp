@@ -55,7 +55,7 @@ static void show(lv_obj_t *parent) {
   lv_obj_set_height(pressureFill, 0);
 
   lv_obj_t *order = createBox(parent, 20, 250, 235, 90, COLOR_CREAM, 4);
-  orderLabel = createLabel(order, "SECOUE LA\nGOURDE !", FONT_BOLD, COLOR_RED);
+  orderLabel = createLabel(order, "SECOUE LA\nBANANE !", FONT_BOLD, COLOR_RED);
   createParty(parent);
 }
 
@@ -102,7 +102,7 @@ static void showShake() {
 static void getReady() {
   Serial.println("TRIAL_CHAMPAGNE ready");
   lv_image_set_src(bottle, sprite("champagne_2"));
-  lv_label_set_text(orderLabel, "INCLINE LA\nGOURDE !");
+  lv_label_set_text(orderLabel, "INCLINE LA\nBANANE !");
 }
 
 static void pop(uint32_t now) {
@@ -136,7 +136,7 @@ static TrialStatus update(uint32_t now) {
 const Trial CHAMPAGNE_TRIAL = {
   .name = "champagne",
   .background = "champagne",
-  .instructions = narration("Secoue la gourde de haut en bas...\npuis incline-la pour faire sauter le bouchon !"),
+  .instructions = narration("Secoue la banane de haut en bas...\npuis incline-la pour faire sauter le bouchon !"),
   .failure = narration("Le bouchon est resté coincé."),
   .durationMs = 0,
   .timeoutWins = false,
