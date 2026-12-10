@@ -1,34 +1,37 @@
-// Dessin du combat final : Maître Goon, fusées, barre de vie, objets des défis. Règles : boss.cpp.
+// Décor du combat final : barre de vie, défis, feux d'artifice. Règles : boss.cpp.
 #pragma once
 
 #include <lvgl.h>
 
-// Écarts horizontaux au centre de l'écran, en pixels.
-inline constexpr int GOON_RANGE = 270;   // Goon va de -270 à 270
-inline constexpr int HIT_RANGE = 70;     // une fusée touche si Goon est à moins de 70 px du centre
+// Barre de vie et objets des défis, derrière les personnages.
+void createChallenge(lv_obj_t *parent);
+// Explosions et consigne du défi, devant les personnages.
+void createForeground(lv_obj_t *parent);
 
-void createBossScene(lv_obj_t *parent);
-
-// Manche de fusées : viseur, sans objet de défi.
-void showRocketScene();
-// Défi : consigne, jauge, et l'objet prop (nullptr = aucun). Goon attend à gauche.
-void showChallengeScene(const char *prop, const char *order);
-// Bouquet final : Goon au centre, sans consigne.
-void showBouquetScene();
-
-void showBossLife(int hp, int maxHp);
-void showChallengeGauge(int value, int goal);
-
-void placeGoon(int x);
-void hopGoon(bool up);
-void showAim(bool aligned);
-
-void showRocket(bool visible);
-void placeRocket(int flightPct);   // 0 = prête à partir, 100 = arrivée sur Goon
-
+// Défi : consigne, jauge, et l'objet prop (nullptr = aucun).
+void showChallenge(const char *prop, const char *order);
+void hideOrder();
+void hideChallenge();
 void setProp(const char *name);
 void shiftProp(int dx, int dy);
 
-void explodeOnGoon(uint32_t now);
+// Jauges, qui glissent vers leur valeur.
+void showBossLife(int hp, int maxHp);
+void showChallengeGauge(int value, int goal);
+
+// Feux d'artifice ; x et y partent du centre de l'écran.
+void explodeAt(int x, int y, uint32_t now);
 void explodeAround(int shot, uint32_t now);   // à un endroit différent à chaque tir
+void burstAt(int x, int y, uint32_t now);     // étincelles seules
 void updateFireworks(uint32_t now);
+
+// ---- Briques -----------------------------------------------------------------
+
+// Sprite placé par son milieu, à partir du centre de l'écran.
+lv_obj_t *createCentered(lv_obj_t *parent, const char *name, int x, int y);
+
+// Rond de couleur, placé de la même façon.
+lv_obj_t *createDot(lv_obj_t *parent, int diameter, uint32_t color);
+
+// Hauteur d'un rebond qui se répète, pour une démarche.
+int hopHeight(int height, uint32_t periodMs, uint32_t now);

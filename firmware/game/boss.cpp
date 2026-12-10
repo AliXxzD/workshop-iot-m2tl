@@ -1,47 +1,47 @@
 // Combat final contre Maître Goon : trois manches de fusées, chacune suivie d'un défi.
+// boss_goon : Maître Goon ; boss_kevin : Kevin et sa fusée ; boss_bomb : la contre-attaque ;
+// boss_challenge : les défis ; boss_scene : jauges et feux d'artifice.
 #include "trial.h"
 
 #include <Arduino.h>
+#include "actors.h"
+#include "boss_bomb.h"
+#include "boss_challenge.h"
+#include "boss_goon.h"
+#include "boss_kevin.h"
 #include "boss_scene.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-static const uint32_t TRIAL_MS = 70000;
-static const int GOON_HP = 9;
-static const uint32_t ROCKET_MS = 400;       // vol d'une fusée
-static const uint32_t RELOAD_MS = 900;       // attente de la fusée suivante
-static const uint32_t CHALLENGE_MS = 7000;   // temps pour polir ou ramoner
-static const uint32_t BOUQUET_PAUSE_MS = 1500;       // bouquet : pause permise entre deux lancers...
-static const uint32_t BOUQUET_PAUSE_STEP_MS = 50;    // ... raccourcie à chaque lancer réussi
-
-static const uint32_t ANNOUNCE_MS = 2200;    // lecture du défi, bras au repos
-static const uint32_t RESULT_MS = 1200;      // pause après un défi
-static const int RUB_SHIFT = 15;             // glissement du bâton à chaque frottement
-static const int BRUSH_RANGE = 25;           // déplacement du hérisson, joystick à fond
-
-enum class Challenge { Polish, Sweep, Bouquet };
+static const uint32_t TRIAL_MS = 100000;
+static const int GOON_HP = 11;
 
 // Une manche : toucher Goon jusqu'à hpAtEnd, puis relever son défi.
 struct Round {
-  uint32_t crossingMs;    // durée d'une traversée de Goon
+  uint32_t crossingMs;   // durée d'une traversée de Goon
+  uint32_t bombMs;       // temps entre deux bombes
   int hpAtEnd;
   Challenge challenge;
-  int goal;               // frottements, tours ou lancers à réussir
-  const char *prop;       // sprite du défi ; nullptr = aucun
-  const char *doneProp;   // le même après réussite
-  const char *order;
-  const char *praise;
 };
 
 static const int ROUND_COUNT = 3;
 static const Round ROUNDS[ROUND_COUNT] = {
-  {4000, 6, Challenge::Polish, 8, "staff_dull", "staff_shiny",
-   "« Attends... mon bâton est terni. Polis-le ! »\n(secoue la banane de gauche à droite)", "ÇA BRILLE !"},
-  {3000, 3, Challenge::Sweep, 3, "sweep_brush", "sweep_brush",
-   "« Et ma cheminée ? Personne ne la ramone ! »\n(fais tourner le joystick)", "BIEN RAMONÉ !"},
-  {2300, 1, Challenge::Bouquet, 12, nullptr, nullptr,
-   "TIENS JUSQU'AU BOUT !\n(lance, lance, de plus en plus vite !)", "QUEL BOUQUET !"},
+  {5000, 5000, 7, Challenge::Polish},
+  {4200, 4200, 4, Challenge::Sweep},
+  {3400, 3500, 1, Challenge::Bouquet},
 };
+
+static const int BOMB_RANGE = 45;              // Kevin est touché à moins de 45 px de la bombe
+static const uint32_t LAUGH_EVERY_MS = 6000;   // Goon s'arrête pour rire
+static const uint32_t ANNOUNCE_MS = 2200;      // lecture du défi, bras au repos
+static const uint32_t RESULT_MS = 1200;        // pause après un défi
+static const uint32_t FINALE_MS = 2400;        // feux d'artifice de la victoire
+static const uint32_t FINALE_SHOT_MS = 300;
+
+// Hauteur des explosions (pixels, à partir du centre de l'écran).
+static const int GOON_CHEST_Y = -18;
+static const int KEVIN_CHEST_Y = 130;
+static const int GROUND_Y = 200;
 
 // ---- État --------------------------------------------------------------------
 enum class Phase { Rockets, Announce, Challenge, Result };
@@ -50,19 +50,14 @@ static Phase phase;
 static uint32_t phaseStart;
 static int roundIndex;
 static int hp;
-static bool rocketFlying;
-static uint32_t rocketStart;
-static uint32_t reloadStart;
-static bool aimAligned;          // couleur actuelle du viseur
-static int progress;             // avancement du défi
-static uint32_t lastShot;        // bouquet : dernier lancer
-static uint32_t shownSeconds;
-
+static uint32_t lastBomb;
+static uint32_t lastLaugh;
+static int finaleShots;
 static gestures::StrikeDetector strikes;
-static gestures::SwingDetector swings;
-static gestures::CircleDetector circles;
 
 static const Round &currentRound() { return ROUNDS[roundIndex]; }
+
+static bool isLastRound() { return roundIndex + 1 == ROUND_COUNT; }
 
 static void enterPhase(Phase next, uint32_t now) {
   phase = next;
@@ -74,174 +69,134 @@ static void setHp(int value) {
   showBossLife(hp, GOON_HP);
 }
 
-static void setProgress(int value) {
-  progress = value;
-  showChallengeGauge(progress, currentRound().goal);
-}
-
 // ---- Manche : fusées ---------------------------------------------------------
 
 static void startRound(int index, uint32_t now) {
   roundIndex = index;
-  rocketFlying = false;
-  reloadStart = now - RELOAD_MS;   // première fusée prête
-  showRocketScene();
+  lastBomb = now - currentRound().bombMs / 2;   // la première bombe arrive plus tôt
+  lastLaugh = now;
+  hideChallenge();
+  startStrut(currentRound().crossingMs, now);
+  startKevinRound(now);
   setTrialStatus("Maître Goon");
   Serial.printf("TRIAL_BOSS round %d hp=%d\n", index + 1, hp);
   enterPhase(Phase::Rockets, now);
 }
 
-// Aller-retour de Goon, parti du bord gauche au début de la manche.
-static int goonX(uint32_t now) {
-  const uint32_t crossing = currentRound().crossingMs;
-  const uint32_t elapsed = (now - phaseStart) % (2 * crossing);
-  const int fromLeft = elapsed < crossing ? elapsed : 2 * crossing - elapsed;
-  return 2 * GOON_RANGE * fromLeft / (int)crossing - GOON_RANGE;
-}
-
-// Vrai si une fusée lancée à cet instant touche Goon à son arrivée.
-static bool willHit(uint32_t launchMs) { return abs(goonX(launchMs + ROCKET_MS)) <= HIT_RANGE; }
-
-// Viseur vert quand c'est le moment de lancer.
-static void updateAim(uint32_t now) {
-  const bool aligned = willHit(now);
-  if (aligned == aimAligned) return;
-  aimAligned = aligned;
-  showAim(aligned);
-}
-
-static bool isRocketReady(uint32_t now) { return !rocketFlying && now - reloadStart >= RELOAD_MS; }
-
-static void launchRocket(uint32_t now) {
-  if (!isRocketReady(now)) return;
-  rocketFlying = true;
-  rocketStart = now;
-}
-
-static void announceChallenge(uint32_t now) {
-  showChallengeScene(currentRound().prop, currentRound().order);
-  setProgress(0);
-  swings = gestures::SwingDetector();
-  circles = gestures::CircleDetector();
+static void finishRound(uint32_t now) {
+  removeBomb();
+  parkKevin();
+  sendGoonTo(GOON_RANGE);
+  announceChallenge(currentRound().challenge);
   enterPhase(Phase::Announce, now);
 }
 
-static void landRocket(uint32_t now) {
-  rocketFlying = false;
-  reloadStart = now;
-  placeRocket(0);
-  if (!willHit(rocketStart)) {
+static void resolveRocket(uint32_t now) {
+  if (abs(goonX() - rocketX()) > HIT_RANGE) {
     Serial.println("TRIAL_BOSS miss");
     showTrialMessage("RATÉ !", COLOR_RED);
+    makeGoonLaugh(now);
     return;
   }
   setHp(hp - 1);
   Serial.printf("TRIAL_BOSS hit hp=%d\n", hp);
-  explodeOnGoon(now);
+  explodeAt(goonX(), GOON_CHEST_Y, now);
   showTrialMessage("BOUM !", COLOR_GREEN);
-  if (hp <= currentRound().hpAtEnd) announceChallenge(now);
+  hurtGoon(now);
+  if (hp <= currentRound().hpAtEnd) finishRound(now);
+}
+
+static void throwGoonBomb(uint32_t now) {
+  lastBomb = now;
+  makeGoonThrow(now);
+  throwBomb(goonX(), kevinX(), now);
+  showTrialMessage("BOMBE ! ESQUIVE !", COLOR_RED);
+}
+
+static void resolveBomb(uint32_t now) {
+  if (abs(kevinX() - bombTarget()) > BOMB_RANGE) {
+    burstAt(bombTarget(), GROUND_Y, now);
+    return;
+  }
+  Serial.println("TRIAL_BOSS bomb hit");
+  explodeAt(kevinX(), KEVIN_CHEST_Y, now);
+  stunKevin(now);
+  setHp(LV_MIN(hp + 1, GOON_HP));
+  showTrialMessage("AÏE ! GOON +1", COLOR_RED);
+  makeGoonLaugh(now);
+}
+
+// Goon décide de lancer une bombe ou de rire, jamais pendant qu'une fusée arrive sur lui.
+static void updateGoonMood(uint32_t now) {
+  if (isRocketFlying() || isBombFlying() || isGoonPosing(now)) return;
+  if (now - lastBomb >= currentRound().bombMs) {
+    throwGoonBomb(now);
+  } else if (now - lastLaugh >= LAUGH_EVERY_MS) {
+    lastLaugh = now;
+    makeGoonLaugh(now);
+  }
 }
 
 static void updateRockets(uint32_t now) {
-  placeGoon(goonX(now));
-  updateAim(now);
-  showRocket(rocketFlying || isRocketReady(now));
-  if (!rocketFlying) return;
-  const uint32_t elapsed = now - rocketStart;
-  if (elapsed >= ROCKET_MS) landRocket(now);
-  else placeRocket(100 * elapsed / ROCKET_MS);
+  const bool aligned = abs(goonXAt(now + ROCKET_MS) - aimX()) <= HIT_RANGE;
+  showAim(aligned && isRocketReady(now));   // vert : c'est le moment de lancer
+  if (updateBomb(now)) resolveBomb(now);
+  updateGoonMood(now);
+  if (hasRocketLanded(now)) resolveRocket(now);
 }
 
-// ---- Défi imposé par Goon ----------------------------------------------------
+// ---- Défi --------------------------------------------------------------------
 
-static void startChallenge(uint32_t now) {
-  shownSeconds = 0;
-  lastShot = now;
-  if (currentRound().challenge == Challenge::Bouquet) {
-    showBouquetScene();
-    setTrialStatus("Bouquet final !");
-  }
-  Serial.printf("TRIAL_BOSS challenge %d\n", roundIndex + 1);
+static void beginChallenge(uint32_t now) {
+  startChallenge(now);
   enterPhase(Phase::Challenge, now);
 }
 
-static void finishChallenge(bool success, uint32_t now) {
-  const Round &round = currentRound();
-  Serial.printf("TRIAL_BOSS challenge %s\n", success ? "won" : "lost");
-  if (success) {
-    if (round.doneProp) setProp(round.doneProp);
-    if (round.challenge == Challenge::Bouquet) setHp(0);
-    showTrialMessage(round.praise, COLOR_GREEN);
-  } else {
+static void finishChallenge(bool won, uint32_t now) {
+  if (!won) {
     setHp(hp + 1);
     setTrialStatus("Goon reprend 1 vie");
-    showTrialMessage("TROP MOU !", COLOR_RED);
+    makeGoonLaugh(now);
+  } else if (isLastRound()) {
+    setHp(0);
+    finaleShots = 0;
   }
   enterPhase(Phase::Result, now);
 }
 
-static void addProgress(uint32_t now) {
-  setProgress(progress + 1);
-  if (progress == currentRound().goal) finishChallenge(true, now);
-}
-
-static void feedPolish(const gestures::ControllerSample &sample, uint32_t now) {
-  const gestures::SwingStrength strength = swings.update(sample, now);
-  if (strength == gestures::SwingStrength::None) return;
-  if (strength == gestures::SwingStrength::TooSoft) {
-    showTrialMessage("PLUS FORT !", COLOR_RED);
-    return;
+static void updateChallengePhase(uint32_t now) {
+  switch (updateChallenge(now)) {
+    case ChallengeStatus::Running: break;
+    case ChallengeStatus::Won:     finishChallenge(true, now); break;
+    case ChallengeStatus::Lost:    finishChallenge(false, now); break;
   }
-  shiftProp(progress % 2 ? -RUB_SHIFT : RUB_SHIFT, 0);
-  addProgress(now);
 }
 
-static void feedSweep(const gestures::ControllerSample &sample, uint32_t now) {
-  const int dx = gestures::joyOffset(sample.joy_x) * BRUSH_RANGE / gestures::JOY_CENTER;
-  const int dy = gestures::joyOffset(sample.joy_y) * BRUSH_RANGE / gestures::JOY_CENTER;
-  shiftProp(dx, -dy);
-  if (circles.update(sample, now)) addProgress(now);
-}
-
-static void feedBouquet(const gestures::ControllerSample &sample, uint32_t now) {
-  if (!strikes.update(sample, now)) return;
-  lastShot = now;
-  explodeAround(progress, now);
-  hopGoon(progress % 2 == 0);
-  addProgress(now);
-}
-
-// La jauge du bouquet redescend si le joueur tarde, et il a de moins en moins de temps.
-static void updateBouquet(uint32_t now) {
-  if (progress == 0 || now - lastShot < BOUQUET_PAUSE_MS - BOUQUET_PAUSE_STEP_MS * progress) return;
-  lastShot = now;
-  setProgress(progress - 1);
-  showTrialMessage("PLUS VITE !", COLOR_RED);
-}
-
-static void updateChallenge(uint32_t now) {
-  if (currentRound().challenge == Challenge::Bouquet) {
-    updateBouquet(now);
-    return;
-  }
+// Victoire : les feux d'artifice continuent autour de Goon.
+static TrialStatus updateFinale(uint32_t now) {
   const uint32_t elapsed = now - phaseStart;
-  if (elapsed >= CHALLENGE_MS) {
-    finishChallenge(false, now);
-    return;
+  if (elapsed >= FINALE_SHOT_MS * (finaleShots + 1)) {
+    explodeAround(finaleShots++, now);
+    hurtGoon(now);
   }
-  const uint32_t seconds = (CHALLENGE_MS - elapsed + 999) / 1000;
-  if (seconds == shownSeconds) return;
-  shownSeconds = seconds;
-  char text[24];
-  snprintf(text, sizeof(text), "Défi : %u s", (unsigned)seconds);
-  setTrialStatus(text);
+  return elapsed >= FINALE_MS ? TrialStatus::Won : TrialStatus::Winning;
+}
+
+static TrialStatus updateResult(uint32_t now) {
+  if (isLastRound()) return updateFinale(now);
+  if (now - phaseStart >= RESULT_MS) startRound(roundIndex + 1, now);
+  return TrialStatus::Playing;
 }
 
 // ---- Déroulement -------------------------------------------------------------
 
+// L'ordre de création décide qui passe devant.
 static void show(lv_obj_t *parent) {
-  createBossScene(parent);
-  aimAligned = false;
+  createChallenge(parent);
+  createGoon(parent);
+  createBomb(parent);
+  createBossKevin(parent);
+  createForeground(parent);
 }
 
 static void start(uint32_t now) {
@@ -251,35 +206,36 @@ static void start(uint32_t now) {
 }
 
 static void feed(const gestures::ControllerSample &sample, uint32_t now) {
-  if (phase == Phase::Rockets && strikes.update(sample, now)) launchRocket(now);
-  if (phase == Phase::Announce) swings.update(sample, now);   // mesure la gravité avant le défi
-  if (phase != Phase::Challenge) return;
-  switch (currentRound().challenge) {
-    case Challenge::Polish:  feedPolish(sample, now); break;
-    case Challenge::Sweep:   feedSweep(sample, now); break;
-    case Challenge::Bouquet: feedBouquet(sample, now); break;
+  switch (phase) {
+    case Phase::Rockets:
+      steerKevin(gestures::joyOffset(sample.joy_x));
+      if (strikes.update(sample, now) && launchRocket(now)) kevinActs(now);
+      break;
+    case Phase::Announce:
+      calibrateChallenge(sample, now);
+      break;
+    case Phase::Challenge:
+      feedChallenge(sample, now);
+      break;
+    case Phase::Result:
+      break;
   }
 }
 
-// Après le dernier défi, le combat est gagné.
-static TrialStatus updateResult(uint32_t now) {
-  const bool isOver = now - phaseStart >= RESULT_MS;
-  if (roundIndex + 1 == ROUND_COUNT) return isOver ? TrialStatus::Won : TrialStatus::Winning;
-  if (isOver) startRound(roundIndex + 1, now);
-  return TrialStatus::Playing;
-}
-
 static TrialStatus update(uint32_t now) {
+  updateActors(now);
+  updateGoon(now);
+  updateBossKevin(now);
   updateFireworks(now);
   switch (phase) {
     case Phase::Rockets:
       updateRockets(now);
       break;
     case Phase::Announce:
-      if (now - phaseStart >= ANNOUNCE_MS) startChallenge(now);
+      if (now - phaseStart >= ANNOUNCE_MS) beginChallenge(now);
       break;
     case Phase::Challenge:
-      updateChallenge(now);
+      updateChallengePhase(now);
       break;
     case Phase::Result:
       return updateResult(now);
@@ -290,7 +246,7 @@ static TrialStatus update(uint32_t now) {
 const Trial BOSS_TRIAL = {
   .name = "boss",
   .background = "boss",
-  .instructions = narration("Lance tes fusées sur Maître Goon :\ncoup sec avec la banane quand il est dans le viseur !"),
+  .instructions = narration("Au joystick, place le viseur sur Maître Goon.\nCoup sec avec la banane : la fusée part !"),
   .failure = dialogue(GOON, "Même pas deux minutes, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
