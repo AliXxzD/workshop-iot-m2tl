@@ -1,4 +1,4 @@
-// Épreuve 2 du génie : agiter le joystick pour arroser sa fleur à grandes giclées de saké.
+// Épreuve 2 du génie : agiter le joystick pour arroser sa fleur de giclées de saké.
 #include <Arduino.h>
 #include "trial.h"
 #include "ui.h"
@@ -11,10 +11,9 @@ static const float MAX_SPEED = 3;       // au-dessus, l'arrosage ne va pas plus 
 static const float DRY_PER_S = 1;       // allers-retours perdus par seconde quand elle sèche
 
 static const uint32_t JET_MS = 90;      // vol de la giclée
-static const uint32_t BURST_MS = 70;    // splash_1
-static const uint32_t SPREAD_MS = 110;  // splash_2
-static const uint32_t DROPS_MS = 350;
-static const int DROP_COUNT = 4;
+static const uint32_t SPLASH_MS = 110;
+static const uint32_t DROPS_MS = 300;
+static const int DROP_COUNT = 2;
 
 static const uint32_t SLOW_MESSAGE_GAP_MS = 1500;
 static const int SQUIRTS_PER_MESSAGE = 15;
@@ -27,24 +26,21 @@ static const int FLOWER_X = 328;
 static const int POT_BOTTOM_Y = 432;
 static const int BLOOM_JUMP = 24;
 static const int FLOWER_RECOIL = 5;
-static const int IMPACT_X = 400;        // la giclée éclate sur la terre du pot
-static const int IMPACT_Y = 360;
-static const int JET_X = 385;
-static const int JET_Y = 146;
-static const int BURST_DROP = 42;       // splash_1 est dessiné plus haut que splash_2 dans sa boîte
-static const int GOURD_X = 622;
-static const int GOURD_Y = 60;
-static const int GOURD_KICK_X = 10;     // coup de la gourde vers la fleur
-static const int GOURD_KICK_Y = 8;
-static const int DROP_SIZE = 18;
-static const int DROP_SPEED_X[DROP_COUNT] = {-230, -120, 100, 210};   // trajet des gouttes pendant DROPS_MS
-static const int DROP_SPEED_Y[DROP_COUNT] = {-330, -520, -480, -300};
-static const int DROP_FALL = 400;
+static const int IMPACT_X = 400;        // la giclée éclate derrière le bouton
+static const int IMPACT_Y = 270;
+static const int JET_X = 378;
+static const int JET_BOTTOM_Y = 292;
+static const int GOURD_X = 477;
+static const int GOURD_Y = 274;
+static const int GOURD_KICK_X = 16;     // coup de la gourde vers la fleur
+static const int GOURD_KICK_Y = 10;
+static const int DROP_SIZE = 14;
+static const int DROP_SPEED_X[DROP_COUNT] = {-130, 70};   // trajet des gouttes pendant DROPS_MS
+static const int DROP_SPEED_Y[DROP_COUNT] = {-260, -280};
+static const int DROP_FALL = 330;
 static const int GAUGE_Y = 444;
 
 // ---- État --------------------------------------------------------------------
-enum class Splash { None, Burst, Spread };
-
 static uint32_t lastUpdate;
 static uint32_t lastSlowMessage;
 static uint32_t bloomStart;
@@ -53,7 +49,7 @@ static bool budOpened;      // moitié de l'arrosage atteinte : image flower_2
 static float water;         // saké reçu, de 0 à WATER_NEEDED
 static bool jetFlying;
 static uint32_t jetStart;
-static Splash splash;
+static bool splashing;
 static uint32_t splashStart;
 static int squirtCount;
 static gestures::AgitationDetector detector;
@@ -69,16 +65,18 @@ static lv_obj_t *gaugeFill;
 
 static int flowerY() { return POT_BOTTOM_Y - sprite("flower_1")->header.h; }
 
-static void setVisible(lv_obj_t *object, bool visible) {
-  if (visible) lv_obj_remove_flag(object, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(object, LV_OBJ_FLAG_HIDDEN);
+static void createSplash(lv_obj_t *parent) {
+  const lv_image_header_t &size = sprite("splash_1")->header;
+  splashImage = createSprite(parent, "splash_1", IMPACT_X - size.w / 2, IMPACT_Y - size.h);
+  setVisible(splashImage, false);
 }
 
-static void createSquirt(lv_obj_t *parent) {
-  jet = createSprite(parent, "sake_jet", JET_X, JET_Y);
-  splashImage = createSprite(parent, "splash_1", IMPACT_X - sprite("splash_1")->header.w / 2, 0);
+static void createJet(lv_obj_t *parent) {
+  jet = createSprite(parent, "sake_jet", JET_X, JET_BOTTOM_Y - sprite("sake_jet")->header.h);
   setVisible(jet, false);
-  setVisible(splashImage, false);
+}
+
+static void createDrops(lv_obj_t *parent) {
   for (lv_obj_t *&drop : drops) {
     drop = createBox(parent, 0, 0, DROP_SIZE, DROP_SIZE, COLOR_CREAM, 3);
     lv_obj_set_style_radius(drop, LV_RADIUS_CIRCLE, 0);
@@ -91,13 +89,16 @@ static void show(lv_obj_t *parent) {
   budOpened = false;
   blooming = false;
   jetFlying = false;
-  splash = Splash::None;
+  splashing = false;
   squirtCount = 0;
-  flower = createSprite(parent, "flower_1", FLOWER_X, flowerY());
-  gourd = createSprite(parent, "gourd", GOURD_X, GOURD_Y);
-  createSquirt(parent);
   gaugeFill = createGaugeFill(createGauge(parent, 200, GAUGE_Y, 400, 28), COLOR_GREEN);
   lv_obj_set_width(gaugeFill, 0);
+  // De l'arrière-plan au premier plan : le saké ne cache jamais la fleur.
+  createSplash(parent);
+  createJet(parent);
+  flower = createSprite(parent, "flower_1", FLOWER_X, flowerY());
+  createDrops(parent);
+  gourd = createSprite(parent, "gourd", GOURD_X, GOURD_Y);
 }
 
 // La fleur monte en bouton à la moitié de l'arrosage, et se recroqueville si elle sèche.
@@ -138,7 +139,7 @@ static void moveDrops(void *, int32_t percent) {
   }
 }
 
-// Une nouvelle gerbe de gouttes remplace celle en cours.
+// De nouvelles gouttes remplacent celles en cours.
 static void throwDrops() {
   lv_anim_t anim;
   lv_anim_init(&anim);
@@ -149,24 +150,19 @@ static void throwDrops() {
   lv_anim_start(&anim);
 }
 
-static void showSplash(Splash next) {
-  splash = next;
-  setVisible(splashImage, splash != Splash::None);
-  if (splash == Splash::None) return;
-  const bool burst = splash == Splash::Burst;
-  const lv_image_dsc_t *image = sprite(burst ? "splash_1" : "splash_2");
-  lv_image_set_src(splashImage, image);
-  lv_obj_set_y(splashImage, IMPACT_Y - image->header.h + (burst ? BURST_DROP : 0));
-  lv_obj_set_x(flower, burst ? FLOWER_X - FLOWER_RECOIL : FLOWER_X);
+// Pendant l'éclat, la fleur recule.
+static void setSplashing(bool enabled) {
+  splashing = enabled;
+  setVisible(splashImage, enabled);
+  lv_obj_set_x(flower, enabled ? FLOWER_X - FLOWER_RECOIL : FLOWER_X);
 }
 
-// La giclée éclate sur la fleur, qui recule.
 static void hitFlower(uint32_t now) {
   jetFlying = false;
   setVisible(jet, false);
   lv_obj_set_pos(gourd, GOURD_X, GOURD_Y);
   splashStart = now;
-  showSplash(Splash::Burst);
+  setSplashing(true);
   throwDrops();
 }
 
@@ -176,13 +172,12 @@ static void squirt(uint32_t now) {
   jetStart = now;
   squirtCount++;
   setVisible(jet, true);
-  lv_obj_set_pos(gourd, GOURD_X - GOURD_KICK_X, GOURD_Y + GOURD_KICK_Y);
+  lv_obj_set_pos(gourd, GOURD_X - GOURD_KICK_X, GOURD_Y - GOURD_KICK_Y);
 }
 
 static void updateSquirt(uint32_t now) {
   if (jetFlying && now - jetStart >= JET_MS) hitFlower(now);
-  if (splash == Splash::Burst && now - splashStart >= BURST_MS) showSplash(Splash::Spread);
-  if (splash == Splash::Spread && now - splashStart >= BURST_MS + SPREAD_MS) showSplash(Splash::None);
+  if (splashing && now - splashStart >= SPLASH_MS) setSplashing(false);
 }
 
 // ---- Déroulement -------------------------------------------------------------

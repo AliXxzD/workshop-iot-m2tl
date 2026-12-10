@@ -161,8 +161,8 @@ PROP_GROUPS = [
     (["cow_calm", "cow_angry"], {"width": 420}),
     (["bucket_1", "bucket_2", "bucket_3"], {"width": 110}),
     (["lamp", "lamp_hot"], {"width": 260}),
-    (["sake_jet"], {"width": 240}),
-    (["splash_1", "splash_2"], {"width": 200}),
+    (["sake_pour"], {"width": 170}),
+    (["splash_1"], {"width": 100}),
     (["flower_1", "flower_2", "flower_3"], {"height": 300}),
     (["rocket"], {"height": 90}),
     (["firework_1", "firework_2"], {"width": 220}),
@@ -175,7 +175,8 @@ GUARDIAN_HEIGHT = 170
 CLOWN_HEIGHT = 175
 GOON_BIG_HEIGHT = 260
 PLANK_WIDTH = 800
-GOURD_WIDTH = 155
+GOURD_WIDTH = 230
+SAKE_JET_WIDTH = 100
 
 # Bord du goulot de sake_pour.png, d'où sort le filet de saké à effacer.
 GOURD_RIM = [(222, 470), (232, 495), (248, 518), (270, 534)]
@@ -216,13 +217,20 @@ def make_plank():
 
 
 def make_gourd():
-    """Gourde penchée, sans son filet de saké."""
+    """Gourde sans son filet de saké, goulot vers le haut à gauche."""
     gourd = load(ASSETS / "props/sake_pour.png")
     draw = ImageDraw.Draw(gourd)
     draw.polygon([(0, 470), *GOURD_RIM, (270, 1024), (0, 1024)], fill=(0, 0, 0, 0))
     draw.line(GOURD_RIM, fill="black", width=9)
-    gourd = crop(gourd)
+    gourd = crop(gourd.rotate(-45, Image.Resampling.BICUBIC, expand=True))
     return scale(gourd, GOURD_WIDTH / gourd.width)
+
+
+def make_sake_jet():
+    """Giclée retournée : elle part du bas à droite et monte vers la gauche."""
+    jet = ImageOps.flip(load(ASSETS / "props/sake_jet.png"))
+    jet = crop(jet.rotate(15, Image.Resampling.BICUBIC, expand=True))
+    return scale(jet, SAKE_JET_WIDTH / jet.width)
 
 
 def make_sprites():
@@ -236,6 +244,7 @@ def make_sprites():
         sprites[f"sheep_right_{pose}"] = ImageOps.mirror(sprites[f"sheep_{pose}"])
     sprites["plank"] = make_plank()
     sprites["gourd"] = make_gourd()
+    sprites["sake_jet"] = make_sake_jet()
     return sprites
 
 
