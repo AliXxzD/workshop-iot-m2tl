@@ -258,8 +258,9 @@ GOURD_RIM = [(222, 470), (232, 495), (248, 518), (270, 534)]
 SMALL_KEVIN_HEIGHT = 64
 SMALL_JUMP_HEIGHT = 60   # jambes repliées
 SMALL_GUARDIAN_HEIGHT = 85
-THROWN_OBJECTS = ["throw_log", "throw_soot", "throw_ball", "throw_hay", "throw_vase", "throw_bomb"]
+THROWN_OBJECTS = ["log", "soot", "ball", "hay", "vase", "bomb"]
 THROWN_SIZE = 36
+THROWN_FRAMES = 8        # images d'un tour complet
 OUTLINE_WIDTH = 2
 OUTLINE_COLOR = (255, 243, 214)
 
@@ -329,11 +330,18 @@ def add_outline(image):
     return outlined
 
 
-def make_thrown(name):
-    """Objet au milieu d'un carré, pour qu'il tourne sur lui-même."""
+def make_thrown(name, angle=0):
+    """Objet au milieu d'un carré, tourné de angle degrés dans le sens des aiguilles d'une montre."""
+    thrown = crop(load(ASSETS / f"props/throw_{name}.png"))
+    side = max(thrown.size)
+    square = ImageOps.pad(thrown, (side, side), color=(0, 0, 0, 0))
     inner_size = THROWN_SIZE - 2 * OUTLINE_WIDTH
-    thrown = crop(load(ASSETS / f"props/{name}.png"))
-    return add_outline(ImageOps.pad(thrown, (inner_size, inner_size), color=(0, 0, 0, 0)))
+    return add_outline(scale(square.rotate(-angle, Image.Resampling.BICUBIC), inner_size / side))
+
+
+def make_rolling(name):
+    """Planche de l'objet sur un tour complet : le faire tourner en jeu ralentirait l'affichage."""
+    return make_sheet([make_thrown(name, i * 360 / THROWN_FRAMES) for i in range(THROWN_FRAMES)])
 
 
 def make_climb_sprites():
@@ -342,7 +350,8 @@ def make_climb_sprites():
         guardian = ImageOps.mirror(make_guardian(name, SMALL_GUARDIAN_HEIGHT - 2 * OUTLINE_WIDTH))
         sprites[f"small_{name}"] = add_outline(guardian)
     for name in THROWN_OBJECTS:
-        sprites[name] = make_thrown(name)
+        sprites[f"roll_{name}"] = make_rolling(name)
+    sprites["throw_bomb"] = make_thrown("bomb")   # lancée par Maître Goon pendant son épreuve
     return sprites
 
 
