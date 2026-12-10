@@ -289,8 +289,11 @@ static void test_blow_ignores_brief_noise() {
 static void test_blow_ignores_speech_peaks() {
   BlowDetector blow(THRESHOLD);
   uint32_t now = 0;
+  for (int i = 0; i < 20; i++, now += SAMPLE_PERIOD_MS) blow.update(withSound(1860), now);
+  CHECK(blow.blowing());
   for (int i = 0; i < 100; i++, now += SAMPLE_PERIOD_MS) {   // parole : un pic toutes les 60 ms
-    CHECK(!blow.update(withSound(i % 3 == 0 ? 1400 : 800), now));
+    bool isBlowing = blow.update(withSound(i % 3 == 0 ? 1400 : 800), now);
+    if (i >= BLOW_WINDOW) CHECK(!isBlowing);   // elle ne prolonge pas le souffle
   }
 }
 

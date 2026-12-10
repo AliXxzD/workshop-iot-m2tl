@@ -70,9 +70,9 @@ constexpr int32_t THRESHOLD_VOICE_PCT = 92;    // ... et au plus 92 % du niveau 
 constexpr int32_t THRESHOLD_MIN = 1100;        // une conversation reste presque toujours dessous
 constexpr int32_t THRESHOLD_MAX = 1650;        // un souffle franc passe toujours dessus
 
-constexpr int BLOW_WINDOW = 12;                // un souffle dure : sur ~250 ms...
-constexpr int BLOW_MIN_LOUD = 10;              // ... presque tous les échantillons dépassent le seuil
-constexpr uint32_t BLOW_GAP_MS = 120;          // creux toléré sans couper le souffle
+constexpr int BLOW_WINDOW = 12;                // un souffle dure : sur ces ~250 ms...
+constexpr int BLOW_START_LOUD = 10;            // ... il commence si presque tous les échantillons sont forts
+constexpr int BLOW_STOP_LOUD = 6;              // ... et s'arrête s'il en reste moins de la moitié
 
 // 8. Champagne (victoire)
 constexpr int32_t SHAKE_DEADBAND = 5000;          // écart minimal pour compter une secousse
@@ -434,12 +434,11 @@ class BlowDetector {
   // Renvoie true tant que le joueur souffle.
   bool update(const ControllerSample& s, uint32_t nowMs) {
     if (!clock_.accept(nowMs)) return blowing_;
-    bool isLoud = s.sound > threshold_;
-    wasLoud_[next_] = isLoud;
+    wasLoud_[next_] = s.sound > threshold_;
     next_ = (next_ + 1) % BLOW_WINDOW;
-    if (isLoud) lastLoudMs_ = nowMs;
-    if (std::count(wasLoud_, wasLoud_ + BLOW_WINDOW, true) >= BLOW_MIN_LOUD) blowing_ = true;
-    else if (nowMs - lastLoudMs_ > BLOW_GAP_MS) blowing_ = false;
+    const int loudCount = std::count(wasLoud_, wasLoud_ + BLOW_WINDOW, true);
+    if (loudCount >= BLOW_START_LOUD) blowing_ = true;
+    if (loudCount < BLOW_STOP_LOUD) blowing_ = false;
     return blowing_;
   }
 
@@ -451,7 +450,6 @@ class BlowDetector {
   bool wasLoud_[BLOW_WINDOW] = {};   // derniers échantillons
   int next_ = 0;
   bool blowing_ = false;
-  uint32_t lastLoudMs_ = 0;
 };
 
 // ---- 8. Champagne (victoire) ------------------------------------------------
