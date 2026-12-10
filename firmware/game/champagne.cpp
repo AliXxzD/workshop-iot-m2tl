@@ -13,7 +13,6 @@ static const int TREMBLE = 4;
 
 // ---- Placement (pixels) ------------------------------------------------------
 static const int BOTTLE_Y = 85;
-static const int GAUGE_H = 260;
 static const int CORK_X = 388;        // goulot de la bouteille
 static const int CORK_Y = 200;
 static const int CORK_FLIGHT_X = 280;
@@ -53,12 +52,10 @@ static void show(lv_obj_t *parent) {
   bottle = createSprite(parent, "champagne_1", 0, BOTTLE_Y);
   lv_obj_set_align(bottle, LV_ALIGN_TOP_MID);
 
-  const int border = 4;
-  lv_obj_t *gauge = createBox(parent, 590, 170, 60, GAUGE_H + 2 * border, COLOR_CREAM, border);
-  pressureFill = createBox(gauge, 0, 0, 60 - 2 * border, 0, COLOR_RED, 0);
-  lv_obj_set_align(pressureFill, LV_ALIGN_BOTTOM_LEFT);
+  pressureFill = createGaugeFill(createGauge(parent, 594, 174, 52, 260), COLOR_RED);
+  lv_obj_set_height(pressureFill, 0);
 
-  lv_obj_t *order = createBox(parent, 20, 250, 235, 90, COLOR_CREAM, border);
+  lv_obj_t *order = createBox(parent, 20, 250, 235, 90, COLOR_CREAM, 4);
   orderLabel = createLabel(order, "SECOUE LA\nGOURDE !", FONT_BOLD, COLOR_RED);
   createParty(parent);
 }
@@ -67,7 +64,7 @@ static void showPressure() {
   char text[24];
   snprintf(text, sizeof(text), "Pression %d/%d", shakes, gestures::CHAMPAGNE_SHAKES);
   setTrialStatus(text);
-  lv_obj_set_height(pressureFill, GAUGE_H * shakes / gestures::CHAMPAGNE_SHAKES);
+  lv_obj_set_height(pressureFill, lv_pct(100 * shakes / gestures::CHAMPAGNE_SHAKES));
 }
 
 // Fait trembler la bouteille de gauche à droite.
@@ -138,8 +135,14 @@ static TrialStatus update(uint32_t now) {
 
 // Sans chrono ni échec : la réplique d'échec ne s'affiche jamais.
 const Trial CHAMPAGNE_TRIAL = {
-  "champagne", "champagne",
-  narration("Secoue la gourde de haut en bas...\npuis incline-la pour faire sauter le bouchon !"),
-  narration("Le bouchon est resté coincé."),
-  0, false, show, start, feed, update,
+  .name = "champagne",
+  .background = "champagne",
+  .instructions = narration("Secoue la gourde de haut en bas...\npuis incline-la pour faire sauter le bouchon !"),
+  .failure = narration("Le bouchon est resté coincé."),
+  .durationMs = 0,
+  .timeoutWins = false,
+  .show = show,
+  .start = start,
+  .feed = feed,
+  .update = update,
 };

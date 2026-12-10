@@ -17,9 +17,6 @@ static const int GOON_HOP = 10;
 static const int ROCKET_Y = 185;   // fusée prête à partir
 static const int IMPACT_Y = 0;
 static const Point PROP = {100, 75};
-static const int LIFE_W = 225;
-static const int GAUGE_W = 500;
-static const int BORDER = 3;
 
 static const int BURST_COUNT = 6;
 static const Point BURSTS[BURST_COUNT] = {{-220, -60}, {190, 80}, {0, -50}, {-120, 90}, {250, -60}, {80, 20}};
@@ -76,11 +73,10 @@ void createBossScene(lv_obj_t *parent) {
   challengeProp = createCentered(parent, "staff_dull", PROP.x, PROP.y);
   createFireworks(parent);
 
-  lv_obj_t *life = createBox(parent, 12, 88, LIFE_W + 2 * BORDER, 26, COLOR_CREAM, BORDER);
-  lifeFill = createBox(life, 0, 0, LIFE_W, 26 - 2 * BORDER, COLOR_RED, 0);
-  gauge = createBox(parent, 150, 432, GAUGE_W + 2 * BORDER, 36, COLOR_CREAM, BORDER);
-  gaugeFill = createBox(gauge, 0, 0, 0, 36 - 2 * BORDER, COLOR_GREEN, 0);
-  orderBox = createBox(parent, 240, 140, 545, 72, COLOR_CREAM, BORDER);
+  lifeFill = createGaugeFill(createGauge(parent, 16, 92, 225, 20), COLOR_RED);
+  gauge = createGauge(parent, 153, 435, 500, 30);
+  gaugeFill = createGaugeFill(gauge, COLOR_GREEN);
+  orderBox = createBox(parent, 240, 140, 545, 72, COLOR_CREAM, 3);
   orderLabel = createLabel(orderBox, "", FONT_TEXT, COLOR_BLACK);
   showRocketScene();
 }
@@ -111,9 +107,9 @@ void showBouquetScene() {
 
 // ---- Mises à jour ------------------------------------------------------------
 
-void showBossLife(int hp, int maxHp) { lv_obj_set_width(lifeFill, LIFE_W * hp / maxHp); }
+void showBossLife(int hp, int maxHp) { lv_obj_set_width(lifeFill, lv_pct(100 * hp / maxHp)); }
 
-void showChallengeGauge(int value, int goal) { lv_obj_set_width(gaugeFill, GAUGE_W * value / goal); }
+void showChallengeGauge(int value, int goal) { lv_obj_set_width(gaugeFill, lv_pct(100 * value / goal)); }
 
 void placeGoon(int x) { lv_obj_set_x(goon, x); }
 

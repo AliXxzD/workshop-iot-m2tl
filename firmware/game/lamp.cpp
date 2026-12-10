@@ -27,9 +27,7 @@ static const int SPOUT_X = 516;       // bout du bec, d'où sort la fumée
 static const int SPOUT_Y = 250;
 static const int SMOKE_TOP_Y = 110;
 static const int PUFF_SIZE = 30;
-static const int GAUGE_W = 400;
-static const int GAUGE_H = 28;
-static const int GAUGE_Y = 436;
+static const int GAUGE_Y = 440;
 static const uint32_t COLOR_SMOKE = 0xB98CF0;
 
 // ---- État --------------------------------------------------------------------
@@ -48,7 +46,6 @@ static gestures::SwingDetector detector;
 static lv_obj_t *root;
 static lv_obj_t *lamp;
 static lv_obj_t *gaugeFill;
-static int shownFill;       // largeur affichée de la jauge
 
 static void enterPhase(Phase next, uint32_t now) {
   phase = next;
@@ -60,20 +57,14 @@ static void enterPhase(Phase next, uint32_t now) {
 static void show(lv_obj_t *parent) {
   root = parent;
   desire = 0;
-  shownFill = 0;
   lamp = createSprite(root, "lamp", LAMP_X, PEDESTAL_Y - sprite("lamp")->header.h);
-  const int border = 4;
-  lv_obj_t *gauge = createBox(root, (800 - GAUGE_W) / 2 - border, GAUGE_Y, GAUGE_W + 2 * border,
-                              GAUGE_H + 2 * border, COLOR_CREAM, border);
-  gaugeFill = createBox(gauge, 0, 0, shownFill, GAUGE_H, COLOR_SMOKE, 0);
+  gaugeFill = createGaugeFill(createGauge(root, 200, GAUGE_Y, 400, 28), COLOR_SMOKE);
+  lv_obj_set_width(gaugeFill, 0);
 }
 
 static void changeDesire(float change) {
   desire = constrain(desire + change, 0.0f, RUBS_NEEDED);
-  const int fill = GAUGE_W * desire / RUBS_NEEDED;
-  if (fill == shownFill) return;
-  shownFill = fill;
-  lv_obj_set_width(gaugeFill, fill);
+  lv_obj_set_width(gaugeFill, lv_pct((int)(100 * desire / RUBS_NEEDED)));
 }
 
 static void shakeLamp(int pixels) {

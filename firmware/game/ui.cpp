@@ -24,6 +24,17 @@ lv_obj_t *createLabel(lv_obj_t *parent, const char *text, const lv_font_t *font,
   return label;
 }
 
+lv_obj_t *createGauge(lv_obj_t *parent, int x, int y, int w, int h) {
+  const int border = 4;
+  return createBox(parent, x - border, y - border, w + 2 * border, h + 2 * border, COLOR_CREAM, border);
+}
+
+lv_obj_t *createGaugeFill(lv_obj_t *gauge, uint32_t color) {
+  lv_obj_t *fill = createBox(gauge, 0, 0, lv_pct(100), lv_pct(100), color, 0);
+  lv_obj_set_align(fill, LV_ALIGN_BOTTOM_LEFT);
+  return fill;
+}
+
 void createTitle(lv_obj_t *parent, const char *text) {
   lv_obj_t *banner = createBox(parent, 40, 8, 720, 64, COLOR_CREAM, 4);
   createLabel(banner, text, FONT_TITLE, COLOR_RED);

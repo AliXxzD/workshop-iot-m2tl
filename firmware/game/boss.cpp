@@ -288,8 +288,14 @@ static TrialStatus update(uint32_t now) {
 }
 
 const Trial BOSS_TRIAL = {
-  "boss", "boss",
-  narration("Lance tes fusées sur Maître Goon :\ncoup sec avec la gourde quand il est dans le viseur !"),
-  dialogue(GOON, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
-  TRIAL_MS, false, show, start, feed, update,
+  .name = "boss",
+  .background = "boss",
+  .instructions = narration("Lance tes fusées sur Maître Goon :\ncoup sec avec la gourde quand il est dans le viseur !"),
+  .failure = dialogue(GOON, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
+  .durationMs = TRIAL_MS,
+  .timeoutWins = false,
+  .show = show,
+  .start = start,
+  .feed = feed,
+  .update = update,
 };

@@ -22,9 +22,7 @@ static const int BLOOM_JUMP = 24;
 static const int SAKE_X = 424;          // le filet de saké tombe dans le pot
 static const int SAKE_Y = 165;
 static const int SAKE_SHAKE = 4;        // décalage de la gourde à chaque changement de sens
-static const int GAUGE_W = 400;
-static const int GAUGE_H = 28;
-static const int GAUGE_Y = 440;
+static const int GAUGE_Y = 444;
 
 // ---- État --------------------------------------------------------------------
 static uint32_t lastUpdate;
@@ -40,7 +38,6 @@ static gestures::AgitationDetector detector;
 static lv_obj_t *flower;
 static lv_obj_t *sake;
 static lv_obj_t *gaugeFill;
-static int shownFill;       // largeur affichée de la jauge
 
 // ---- Dessin ------------------------------------------------------------------
 
@@ -48,17 +45,14 @@ static int flowerY() { return POT_BOTTOM_Y - sprite("flower_1")->header.h; }
 
 static void show(lv_obj_t *parent) {
   water = 0;
-  shownFill = 0;
   pouring = false;
   budOpened = false;
   blooming = false;
   flower = createSprite(parent, "flower_1", FLOWER_X, flowerY());
   sake = createSprite(parent, "sake_pour", SAKE_X, SAKE_Y);
   lv_obj_add_flag(sake, LV_OBJ_FLAG_HIDDEN);
-  const int border = 4;
-  lv_obj_t *gauge = createBox(parent, (800 - GAUGE_W) / 2 - border, GAUGE_Y, GAUGE_W + 2 * border,
-                              GAUGE_H + 2 * border, COLOR_CREAM, border);
-  gaugeFill = createBox(gauge, 0, 0, shownFill, GAUGE_H, COLOR_GREEN, 0);
+  gaugeFill = createGaugeFill(createGauge(parent, 200, GAUGE_Y, 400, 28), COLOR_GREEN);
+  lv_obj_set_width(gaugeFill, 0);
 }
 
 static void setPouring(bool enabled) {
@@ -66,13 +60,6 @@ static void setPouring(bool enabled) {
   pouring = enabled;
   if (pouring) lv_obj_remove_flag(sake, LV_OBJ_FLAG_HIDDEN);
   else lv_obj_add_flag(sake, LV_OBJ_FLAG_HIDDEN);
-}
-
-static void showWater() {
-  const int fill = GAUGE_W * water / WATER_NEEDED;
-  if (fill == shownFill) return;
-  shownFill = fill;
-  lv_obj_set_width(gaugeFill, fill);
 }
 
 // La fleur monte en bouton à la moitié de l'arrosage, et se recroqueville si elle sèche.
@@ -138,7 +125,7 @@ static void updateWater(uint32_t elapsedMs, uint32_t now) {
   setPouring(speed >= MIN_SPEED);
   const float change = pouring ? min(speed, MAX_SPEED) : -DRY_PER_S;
   water = constrain(water + change * elapsedMs / 1000, 0.0f, WATER_NEEDED);
-  showWater();
+  lv_obj_set_width(gaugeFill, lv_pct((int)(100 * water / WATER_NEEDED)));
   if (water >= WATER_NEEDED) startBlooming(now);
   else updateBud();
 }
@@ -146,9 +133,9 @@ static void updateWater(uint32_t elapsedMs, uint32_t now) {
 static TrialStatus update(uint32_t now) {
   const uint32_t elapsedMs = now - lastUpdate;
   lastUpdate = now;
-  if (blooming) return now - bloomStart >= BLOOM_MS ? TrialStatus::Won : TrialStatus::Winning;
-  updateWater(elapsedMs, now);
-  return TrialStatus::Playing;
+  if (!blooming) updateWater(elapsedMs, now);
+  if (!blooming) return TrialStatus::Playing;   // updateWater a pu faire éclore la fleur
+  return now - bloomStart >= BLOOM_MS ? TrialStatus::Won : TrialStatus::Winning;
 }
 
 const Trial FLOWER_TRIAL = {

@@ -20,6 +20,7 @@ static const int NAIL_Y = 130;          // tête du clou avant le premier coup
 static const int NAIL_STEP = 53;        // enfoncement par coup
 static const int MALLET_HEAD_X = 33;    // milieu de la tête du maillet dans son image
 static const int MALLET_REST_Y = 8;
+static const int GAUGE_Y = 408;
 static const int GAUGE_W = 600;
 static const int GAUGE_H = 40;
 static const int CURSOR_W = 10;
@@ -40,10 +41,8 @@ static bool isNailDone() { return hits == HITS_PER_NAIL; }
 
 // ---- Jauge -------------------------------------------------------------------
 
-static void createGauge(lv_obj_t *parent) {
-  const int border = 4;
-  lv_obj_t *gauge = createBox(parent, (800 - GAUGE_W) / 2 - border, 404, GAUGE_W + 2 * border,
-                              GAUGE_H + 2 * border, COLOR_CREAM, border);
+static void createStrikeGauge(lv_obj_t *parent) {
+  lv_obj_t *gauge = createGauge(parent, (800 - GAUGE_W) / 2, GAUGE_Y, GAUGE_W, GAUGE_H);
   greenZone = createBox(gauge, 0, 0, 0, GAUGE_H, COLOR_GREEN, 0);
   cursor = createBox(gauge, 0, 0, CURSOR_W, GAUGE_H, COLOR_RED, 2);
 }
@@ -102,7 +101,7 @@ static void showNails(lv_obj_t *parent) {
   nail = createSprite(parent, "nail", NAIL_X - sprite("nail")->header.w / 2, NAIL_Y);
   createSprite(parent, "plank", 0, PLANK_Y);
   mallet = createSprite(parent, "mallet", NAIL_X - MALLET_HEAD_X, MALLET_REST_Y);
-  createGauge(parent);
+  createStrikeGauge(parent);
   startNail(0, millis());
 }
 

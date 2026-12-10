@@ -24,6 +24,13 @@ lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color
 // Texte centré dans son parent, à agrandir ou déplacer par l'appelant.
 lv_obj_t *createLabel(lv_obj_t *parent, const char *text, const lv_font_t *font, uint32_t color);
 
+// Jauge vide ; x, y, w et h délimitent l'intérieur, la bordure s'ajoute autour.
+lv_obj_t *createGauge(lv_obj_t *parent, int x, int y, int w, int h);
+
+// Remplissage d'une jauge, plein, calé en bas à gauche : régler sa largeur ou sa hauteur avec
+// lv_pct(). Redonner la même valeur ne redessine rien.
+lv_obj_t *createGaugeFill(lv_obj_t *gauge, uint32_t color);
+
 // Bandeau de titre en haut de l'écran.
 void createTitle(lv_obj_t *parent, const char *text);
 

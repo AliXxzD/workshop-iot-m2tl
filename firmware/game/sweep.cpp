@@ -21,8 +21,8 @@ static const int BRUSH_LOW_Y = 178;      // le hérisson touche le foyer
 static const int ROD_W = 14;
 static const int ROD_OVERLAP = 6;        // bout du manche caché par le hérisson
 static const int HEARTH_Y = 360;         // la suie y disparaît
-static const int GAUGE_X = 722;
-static const int GAUGE_Y = 160;
+static const int GAUGE_X = 726;
+static const int GAUGE_Y = 164;
 static const int GAUGE_W = 40;
 static const int GAUGE_H = 250;
 
@@ -54,14 +54,10 @@ static lv_obj_t *gaugeFill;
 
 // ---- Dessin ------------------------------------------------------------------
 
-static void createGauge(lv_obj_t *parent) {
-  const int border = 4;
-  lv_obj_t *title = createBox(parent, GAUGE_X - 18, GAUGE_Y - 44, GAUGE_W + 2 * border + 36, 36, COLOR_CREAM, 3);
+static void createSootGauge(lv_obj_t *parent) {
+  lv_obj_t *title = createBox(parent, GAUGE_X - 22, GAUGE_Y - 48, GAUGE_W + 44, 36, COLOR_CREAM, 3);
   createLabel(title, "SUIE", FONT_TEXT, COLOR_BLACK);
-  lv_obj_t *gauge = createBox(parent, GAUGE_X, GAUGE_Y, GAUGE_W + 2 * border, GAUGE_H + 2 * border,
-                              COLOR_CREAM, border);
-  gaugeFill = createBox(gauge, 0, 0, GAUGE_W, GAUGE_H, SOOT_COLOR, 0);
-  lv_obj_align(gaugeFill, LV_ALIGN_BOTTOM_MID, 0, 0);
+  gaugeFill = createGaugeFill(createGauge(parent, GAUGE_X, GAUGE_Y, GAUGE_W, GAUGE_H), SOOT_COLOR);
 }
 
 // Longueur du manche, qui descend du haut de l'écran, quand le haut du hérisson est à la hauteur y.
@@ -75,7 +71,7 @@ static void showSweep(lv_obj_t *parent) {
   rod = createBox(parent, FLUE_X - ROD_W / 2, 0, ROD_W, rodHeight(BRUSH_REST_Y), ROD_COLOR, 3);
   const int brushWidth = sprite("sweep_brush")->header.w;
   brush = createSprite(parent, "sweep_brush", FLUE_X - brushWidth / 2, BRUSH_REST_Y);
-  createGauge(parent);
+  createSootGauge(parent);
 }
 
 // Déplace le hérisson et allonge son manche.
@@ -118,7 +114,7 @@ static void showTurns() {
   char text[24];
   snprintf(text, sizeof(text), "Ramonage %d/%d", turns, TURNS_TO_WIN);
   setTrialStatus(text);
-  lv_obj_set_height(gaugeFill, GAUGE_H * (TURNS_TO_WIN - turns) / TURNS_TO_WIN);
+  lv_obj_set_height(gaugeFill, lv_pct(100 * (TURNS_TO_WIN - turns) / TURNS_TO_WIN));
 }
 
 // ---- Déroulement -------------------------------------------------------------

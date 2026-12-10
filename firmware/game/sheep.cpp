@@ -153,14 +153,14 @@ static TrialStatus updateSheep(uint32_t now) {
 }
 
 const Trial SHEEP_TRIAL = {
-  "sheep",
-  "sheep",
-  narration("Les moutons veulent un câlin.\nHURLE dans la gourde pour les tenir à distance !"),
-  dialogue(FARMER, "Je pars faire du goon dix minutes, et je te retrouve sous un mouton ?!"),
-  TRIAL_MS,
-  true,
-  showSheep,
-  startSheep,
-  feedSheep,
-  updateSheep,
+  .name = "sheep",
+  .background = "sheep",
+  .instructions = narration("Les moutons veulent un câlin.\nHURLE dans la gourde pour les tenir à distance !"),
+  .failure = dialogue(FARMER, "Je pars faire du goon dix minutes, et je te retrouve sous un mouton ?!"),
+  .durationMs = TRIAL_MS,
+  .timeoutWins = true,
+  .show = showSheep,
+  .start = startSheep,
+  .feed = feedSheep,
+  .update = updateSheep,
 };

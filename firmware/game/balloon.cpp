@@ -17,6 +17,7 @@ static const uint32_t TWIST_MS = 1000;        // le clown tord le ballon
 static const uint32_t SWORD_MS = 1200;        // le sabre est montré
 static const uint32_t BOUNCE_MS = 600;
 static const uint32_t WOBBLE_MS = 50;
+static const uint32_t SAMPLE_TIMEOUT_MS = 300;   // manette muette : le souffle s'arrête
 
 // ---- Placement (pixels) ------------------------------------------------------
 static const int BALLOON_CENTER_X = 400;
@@ -28,10 +29,9 @@ static const int POP_Y = 150;
 static const int SWORD_Y = 160;
 static const int SWORD_DROP = 60;             // hauteur de chute du sabre
 static const int TWIST_SHAKE = 6;
-static const int GAUGE_X = 640;
-static const int GAUGE_Y = 100;
+static const int GAUGE_X = 644;
+static const int GAUGE_Y = 104;
 static const int GAUGE_W = 48;
-static const int GAUGE_FILL_W = 24;
 static const int GAUGE_H = 300;
 
 static const uint32_t BALLOON_COLOR = 0xFF3478;
@@ -50,6 +50,7 @@ static Zone zone;
 static int shownImage;         // indice dans BALLOON_IMAGES
 static int shownProgress;      // avancement affiché, en %
 static gestures::BlowDetector detector(0);
+static uint32_t lastSampleTime;
 
 static lv_obj_t *balloon;
 static lv_obj_t *popped;
@@ -66,14 +67,13 @@ static void enterPhase(Phase next, uint32_t now) {
 // Abscisse d'un sprite centré sur le ballon.
 static int centeredX(const char *name) { return BALLOON_CENTER_X - sprite(name)->header.w / 2; }
 
-static void createGauge(lv_obj_t *parent) {
-  const int border = 4;
-  lv_obj_t *gauge = createBox(parent, GAUGE_X, GAUGE_Y, GAUGE_W + 2 * border, GAUGE_H + 2 * border,
-                              COLOR_CREAM, border);
+static void createPressureGauge(lv_obj_t *parent) {
+  lv_obj_t *gauge = createGauge(parent, GAUGE_X, GAUGE_Y, GAUGE_W, GAUGE_H);
   createBox(gauge, 0, GAUGE_H * (100 - GREEN_HIGH) / 100, GAUGE_W,
             GAUGE_H * (GREEN_HIGH - GREEN_LOW) / 100, COLOR_GREEN, 0);
-  gaugeFill = createBox(gauge, 0, 0, GAUGE_FILL_W, 0, BALLOON_COLOR, 0);
-  lv_obj_align(gaugeFill, LV_ALIGN_BOTTOM_MID, 0, 0);
+  gaugeFill = createGaugeFill(gauge, BALLOON_COLOR);
+  lv_obj_set_size(gaugeFill, lv_pct(50), 0);   // plus étroit : le vert reste visible
+  lv_obj_set_align(gaugeFill, LV_ALIGN_BOTTOM_MID);
 }
 
 static void showBalloon(lv_obj_t *parent) {
@@ -84,7 +84,7 @@ static void showBalloon(lv_obj_t *parent) {
   sword = createSprite(parent, "balloon_sword", centeredX("balloon_sword"), SWORD_Y);
   lv_obj_add_flag(popped, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(sword, LV_OBJ_FLAG_HIDDEN);
-  createGauge(parent);
+  createPressureGauge(parent);
 }
 
 // Lève le ballon selon la pression et le fait trembler de shake pixels.
@@ -102,7 +102,7 @@ static void drawPressure(uint32_t now) {
     lv_image_set_src(balloon, sprite(BALLOON_IMAGES[image]));
   }
   moveBalloon(now, (int)pressure / 30);
-  lv_obj_set_height(gaugeFill, (int)(pressure * GAUGE_H / 100));
+  lv_obj_set_height(gaugeFill, lv_pct((int)pressure));
 }
 
 // Affiche l'avancement par pas de 10 %.
@@ -151,7 +151,13 @@ static void startBalloon(uint32_t now) {
   startBlowing(now);
 }
 
-static void feedBalloon(const gestures::ControllerSample &sample, uint32_t now) { detector.update(sample, now); }
+static void feedBalloon(const gestures::ControllerSample &sample, uint32_t now) {
+  detector.update(sample, now);
+  lastSampleTime = now;
+}
+
+// Faux si la manette ne répond plus : le détecteur garderait alors son dernier état.
+static bool isBlowing(uint32_t now) { return detector.blowing() && now - lastSampleTime < SAMPLE_TIMEOUT_MS; }
 
 static Zone zoneOf(float value) {
   if (value < GREEN_LOW) return Zone::Low;
@@ -194,7 +200,7 @@ static void showSword(uint32_t now) {
 static void updateBlowing(uint32_t now) {
   const uint32_t elapsed = now - lastUpdate;
   lastUpdate = now;
-  const float change = (detector.blowing() ? RISE_PER_S : -FALL_PER_S) * elapsed / 1000;
+  const float change = (isBlowing(now) ? RISE_PER_S : -FALL_PER_S) * elapsed / 1000;
   pressure = std::max(0.0f, pressure + change);
   if (pressure > 100) {
     popBalloon(now);

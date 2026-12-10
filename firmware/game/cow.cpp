@@ -20,10 +20,6 @@ static const int SQUIRT_X = 449;
 static const int SQUIRT_Y = 344;
 static const int BAR_Y = 150;       // jauge de lait à gauche, repère du rythme à droite
 static const int BAR_H = 260;
-static const int GAUGE_X = 130;
-static const int GAUGE_W = 44;
-static const int GAUGE_BORDER = 4;
-static const int GAUGE_INNER_H = BAR_H - 2 * GAUGE_BORDER;
 static const int GUIDE_X = 650;     // milieu du rail
 static const int RAIL_W = 12;
 static const int KNOB_SIZE = 52;    // boule qui imite le joystick
@@ -58,15 +54,14 @@ static void showMilk() {
   snprintf(text, sizeof(text), "Lait %d/%d", milk, MILK_GOAL);
   setTrialStatus(text);
 
-  const int height = GAUGE_INNER_H * milk / MILK_GOAL;
-  lv_obj_set_height(gaugeFill, height);
-  lv_obj_set_y(gaugeFill, GAUGE_INNER_H - height);
+  lv_obj_set_height(gaugeFill, lv_pct(100 * milk / MILK_GOAL));
   setImage(bucket, BUCKETS[milk * BUCKET_COUNT / (MILK_GOAL + 1)]);
 }
 
-static void createGauge(lv_obj_t *parent) {
-  lv_obj_t *gauge = createBox(parent, GAUGE_X, BAR_Y, GAUGE_W, BAR_H, COLOR_BLACK, GAUGE_BORDER);
-  gaugeFill = createBox(gauge, 0, 0, GAUGE_W - 2 * GAUGE_BORDER, 0, COLOR_CREAM, 0);
+static void createMilkGauge(lv_obj_t *parent) {
+  lv_obj_t *gauge = createGauge(parent, 134, BAR_Y + 4, 36, BAR_H - 8);
+  lv_obj_set_style_bg_color(gauge, lv_color_hex(COLOR_BLACK), 0);   // le lait se voit mieux
+  gaugeFill = createGaugeFill(gauge, COLOR_CREAM);
 }
 
 static void createGuide(lv_obj_t *parent) {
@@ -82,7 +77,7 @@ static void showCow(lv_obj_t *parent) {
   bucket = createSprite(parent, BUCKETS[0], BUCKET_X, BUCKET_Y);
   squirt = createBox(parent, SQUIRT_X, SQUIRT_Y, 10, 40, COLOR_WHITE, 2);
   lv_obj_add_flag(squirt, LV_OBJ_FLAG_HIDDEN);
-  createGauge(parent);
+  createMilkGauge(parent);
   createGuide(parent);
   milk = 0;
   showMilk();
@@ -155,14 +150,14 @@ static TrialStatus updateCow(uint32_t now) {
 }
 
 const Trial COW_TRIAL = {
-  "cow",
-  "cow",
-  narration("Trais la vache : joystick en haut, en bas, en suivant le rythme !"),
-  dialogue(FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
-  TRIAL_MS,
-  false,
-  showCow,
-  startCow,
-  feedCow,
-  updateCow,
+  .name = "cow",
+  .background = "cow",
+  .instructions = narration("Trais la vache : joystick en haut, en bas, en suivant le rythme !"),
+  .failure = dialogue(FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
+  .durationMs = TRIAL_MS,
+  .timeoutWins = false,
+  .show = showCow,
+  .start = startCow,
+  .feed = feedCow,
+  .update = updateCow,
 };
