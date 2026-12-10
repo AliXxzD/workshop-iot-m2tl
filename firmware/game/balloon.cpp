@@ -3,108 +3,66 @@
 
 #include <Arduino.h>
 #include <algorithm>
+#include "actors.h"
+#include "balloon_scene.h"
 #include "ui.h"
 
-// ---- Réglages ----------------------------------------------------------------
-static const uint32_t TRIAL_MS = 24000;
+// ---- Réglages (zone verte : balloon_scene.h) -----------------------------------
+static const uint32_t TRIAL_MS = 26000;
 static const uint32_t POP_PENALTY_MS = 3000;  // temps perdu quand le ballon éclate
 static const float RISE_PER_S = 34;           // pression gagnée en soufflant, en % par seconde
 static const float FALL_PER_S = 26;           // pression perdue sinon
-static const int GREEN_LOW = 72;              // zone verte, en % de pression
-static const int GREEN_HIGH = 84;
 static const uint32_t GREEN_GOAL_MS = 3500;   // temps cumulé dans le vert pour gagner
+static const uint32_t SNEEZE_AFTER_MS = 1200; // temps dans le vert avant l'éternuement du clown
+static const uint32_t SNEEZE_WARNING_MS = 700;
+static const float SNEEZE_LOSS = 25;          // pression perdue quand le clown éternue
 static const uint32_t POP_MS = 700;
 static const uint32_t TWIST_MS = 1000;        // le clown tord le ballon
 static const uint32_t SWORD_MS = 1200;        // le sabre est montré
-static const uint32_t BOUNCE_MS = 600;
-static const uint32_t WOBBLE_MS = 50;
-static const uint32_t SAMPLE_TIMEOUT_MS = 300;   // manette muette : le souffle s'arrête
-
-// ---- Placement (pixels) ------------------------------------------------------
-static const int BALLOON_CENTER_X = 400;
-static const int BALLOON_Y = 165;             // ballon dégonflé
-static const int BALLOON_LIFT = 40;           // montée du ballon à 100 %
-static const int CLOWN_X = 392;
-static const int CLOWN_Y = 240;
-static const int POP_Y = 150;
-static const int SWORD_Y = 160;
-static const int SWORD_DROP = 60;             // hauteur de chute du sabre
 static const int TWIST_SHAKE = 6;
-static const int GAUGE_X = 644;
-static const int GAUGE_Y = 104;
-static const int GAUGE_W = 48;
-static const int GAUGE_H = 300;
-
-static const uint32_t BALLOON_COLOR = 0xFF3478;
-static const char *const BALLOON_IMAGES[] = {"balloon_1", "balloon_2", "balloon_3"};
+static const uint32_t PUSH_MS = 150;          // élan de Kevin, répété tant qu'il souffle
+static const uint32_t SAMPLE_TIMEOUT_MS = 300;   // manette muette : le souffle s'arrête
+static const float EASING_PER_S = 12;         // vitesse à laquelle l'affichage rejoint la pression
 
 // ---- État --------------------------------------------------------------------
 enum class Phase { Blowing, Popped, Twisting, Sword };
 enum class Zone { Low, Green, High };
+enum class Sneeze { Waiting, Coming, Done };
 
 static Phase phase;
 static uint32_t phaseStart;
 static uint32_t lastUpdate;
 static float pressure;         // de 0 à 100
+static float shownPressure;    // rejoint la pression en douceur
 static uint32_t greenMs;       // temps cumulé dans le vert
 static Zone zone;
-static int shownImage;         // indice dans BALLOON_IMAGES
+static Sneeze sneeze;
+static uint32_t sneezeStart;
+static uint32_t lastPush;
 static int shownProgress;      // avancement affiché, en %
 static gestures::BlowDetector detector(0);
 static uint32_t lastSampleTime;
-
-static lv_obj_t *balloon;
-static lv_obj_t *popped;
-static lv_obj_t *sword;
-static lv_obj_t *gaugeFill;
 
 static void enterPhase(Phase next, uint32_t now) {
   phase = next;
   phaseStart = now;
 }
 
-// ---- Dessin ------------------------------------------------------------------
+// ---- Affichage ---------------------------------------------------------------
 
-// Abscisse d'un sprite centré sur le ballon.
-static int centeredX(const char *name) { return BALLOON_CENTER_X - sprite(name)->header.w / 2; }
-
-static void createPressureGauge(lv_obj_t *parent) {
-  lv_obj_t *gauge = createGauge(parent, GAUGE_X, GAUGE_Y, GAUGE_W, GAUGE_H);
-  createBox(gauge, 0, GAUGE_H * (100 - GREEN_HIGH) / 100, GAUGE_W,
-            GAUGE_H * (GREEN_HIGH - GREEN_LOW) / 100, COLOR_GREEN, 0);
-  gaugeFill = createGaugeFill(gauge, BALLOON_COLOR);
-  lv_obj_set_size(gaugeFill, lv_pct(50), 0);   // plus étroit : le vert reste visible
-  lv_obj_set_align(gaugeFill, LV_ALIGN_BOTTOM_MID);
+// Rapproche l'affichage de la pression ; le ballon tremble près de la limite.
+static void drawPressure(uint32_t now, uint32_t elapsed) {
+  shownPressure += (pressure - shownPressure) * std::min(1.0f, elapsed * EASING_PER_S / 1000);
+  showPressure(shownPressure);
+  placeBalloon(shownPressure, pressure > GREEN_HIGH ? 4 : pressure > GREEN_LOW ? 1 : 0, now);
 }
 
-static void showBalloon(lv_obj_t *parent) {
-  preloadSprites({"balloon_2", "balloon_3"});
-  createSprite(parent, "clown", CLOWN_X, CLOWN_Y);
-  shownImage = 0;
-  balloon = createSprite(parent, BALLOON_IMAGES[0], centeredX(BALLOON_IMAGES[0]), BALLOON_Y);
-  popped = createSprite(parent, "balloon_pop", centeredX("balloon_pop"), POP_Y);
-  sword = createSprite(parent, "balloon_sword", centeredX("balloon_sword"), SWORD_Y);
-  lv_obj_add_flag(popped, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(sword, LV_OBJ_FLAG_HIDDEN);
-  createPressureGauge(parent);
-}
-
-// Lève le ballon selon la pression et le fait trembler de shake pixels.
-static void moveBalloon(uint32_t now, int shake) {
-  const int offset = (now / WOBBLE_MS) % 2 == 0 ? shake : -shake;
-  const int lift = pressure * BALLOON_LIFT / 100;
-  lv_obj_set_pos(balloon, centeredX(BALLOON_IMAGES[0]) + offset, BALLOON_Y - lift);
-}
-
-// Plus la pression monte, plus le ballon est épais, haut et tremblant.
-static void drawPressure(uint32_t now) {
-  const int image = pressure < GREEN_LOW / 2 ? 0 : pressure < GREEN_LOW ? 1 : 2;
-  if (image != shownImage) {
-    shownImage = image;
-    lv_image_set_src(balloon, sprite(BALLOON_IMAGES[image]));
-  }
-  moveBalloon(now, (int)pressure / 30);
-  lv_obj_set_height(gaugeFill, lv_pct((int)pressure));
+// Kevin gonfle les joues et s'élance tant que le joueur souffle.
+static void drawKevin(bool isKevinBlowing, uint32_t now) {
+  drawBreath(isKevinBlowing, now);
+  if (!isKevinBlowing || now - lastPush < PUSH_MS) return;
+  lastPush = now;
+  kevinActs(now);
 }
 
 // Affiche l'avancement par pas de 10 %.
@@ -117,30 +75,16 @@ static void showProgress() {
   setTrialStatus(text);
 }
 
-static void moveSword(void *image, int32_t y) { lv_obj_set_y(static_cast<lv_obj_t *>(image), y); }
-
-static void bounceSword() {
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, sword);
-  lv_anim_set_exec_cb(&anim, moveSword);
-  lv_anim_set_values(&anim, SWORD_Y - SWORD_DROP, SWORD_Y);
-  lv_anim_set_duration(&anim, BOUNCE_MS);
-  lv_anim_set_path_cb(&anim, lv_anim_path_bounce);
-  lv_anim_start(&anim);
-}
-
 // ---- Déroulement -------------------------------------------------------------
 
 // Reprend avec un ballon dégonflé.
 static void startBlowing(uint32_t now) {
-  pressure = 0;
+  pressure = shownPressure = 0;
   greenMs = 0;
   zone = Zone::Low;
   shownProgress = -1;
   lastUpdate = now;
-  lv_obj_add_flag(popped, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_remove_flag(balloon, LV_OBJ_FLAG_HIDDEN);
+  showFreshBalloon();
   showProgress();
   enterPhase(Phase::Blowing, now);
 }
@@ -150,6 +94,8 @@ static void startBalloon(uint32_t now) {
       gestures::soundThreshold(roomNoise(), gestures::BLOW_FACTOR_PCT, gestures::BLOW_MARGIN);
   Serial.printf("TRIAL_BALLOON threshold %d%s\n", (int)threshold.level, threshold.tooNoisy ? " too noisy" : "");
   detector = gestures::BlowDetector(threshold.level);
+  sneeze = Sneeze::Waiting;
+  lastPush = now;
   startBlowing(now);
 }
 
@@ -166,23 +112,43 @@ static Zone zoneOf(float value) {
   return value <= GREEN_HIGH ? Zone::Green : Zone::High;
 }
 
-// Petit mot à chaque changement de zone.
+// Petit mot à chaque changement de zone, sauf quand le clown va éternuer.
 static void updateZone() {
   const Zone previous = zone;
   zone = zoneOf(pressure);
-  if (zone == previous) return;
+  if (zone == previous || sneeze == Sneeze::Coming) return;
   if (zone == Zone::Green) showTrialMessage("TIENS BON !", COLOR_GREEN);
   if (zone == Zone::High) showTrialMessage("DOUCEMENT !", COLOR_RED);
   if (zone == Zone::Low) showTrialMessage("ÇA RAMOLLIT...", COLOR_RED);
 }
 
+static void sneezeNow(uint32_t now) {
+  Serial.println("TRIAL_BALLOON sneeze");
+  sneeze = Sneeze::Done;
+  pressure = std::max(0.0f, pressure - SNEEZE_LOSS);
+  zone = zoneOf(pressure);
+  showTrialMessage("ATCHOUM !", COLOR_RED);
+  showSneeze();
+  guardianSuffers(now);
+}
+
+// Surprise : le clown éternue une fois et dégonfle un peu le ballon.
+static void updateSneeze(uint32_t now) {
+  if (sneeze == Sneeze::Waiting && zone == Zone::Green && greenMs >= SNEEZE_AFTER_MS) {
+    sneeze = Sneeze::Coming;
+    sneezeStart = now;
+    showTrialMessage("Ah... ah...", COLOR_BLACK);
+  }
+  if (sneeze == Sneeze::Coming && now - sneezeStart >= SNEEZE_WARNING_MS) sneezeNow(now);
+}
+
 static void popBalloon(uint32_t now) {
   Serial.println("TRIAL_BALLOON pop");
+  if (sneeze == Sneeze::Coming) sneeze = Sneeze::Waiting;
   loseTrialTime(POP_PENALTY_MS);
   showTrialMessage("PAF ! -3 s", COLOR_RED);
-  lv_obj_set_height(gaugeFill, 0);
-  lv_obj_add_flag(balloon, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_remove_flag(popped, LV_OBJ_FLAG_HIDDEN);
+  showPoppedBalloon();
+  guardianLaughs(now);
   enterPhase(Phase::Popped, now);
 }
 
@@ -194,9 +160,8 @@ static void startTwisting(uint32_t now) {
 
 static void showSword(uint32_t now) {
   showTrialMessage("EN GARDE !", COLOR_GREEN);
-  lv_obj_add_flag(balloon, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_remove_flag(sword, LV_OBJ_FLAG_HIDDEN);
-  bounceSword();
+  showBalloonSword();
+  guardianSuffers(now);
   enterPhase(Phase::Sword, now);
 }
 
@@ -209,8 +174,9 @@ static void updateBlowing(uint32_t now) {
     popBalloon(now);
     return;
   }
-  drawPressure(now);
   updateZone();
+  updateSneeze(now);
+  drawPressure(now, elapsed);
   if (zone != Zone::Green) return;
   greenMs += elapsed;
   showProgress();
@@ -218,6 +184,9 @@ static void updateBlowing(uint32_t now) {
 }
 
 static TrialStatus updateBalloon(uint32_t now) {
+  updateActors(now);
+  drawKevin(phase == Phase::Blowing && isBlowing(now), now);
+
   const uint32_t elapsed = now - phaseStart;
   switch (phase) {
     case Phase::Blowing:
@@ -227,7 +196,7 @@ static TrialStatus updateBalloon(uint32_t now) {
       if (elapsed >= POP_MS) startBlowing(now);
       break;
     case Phase::Twisting:
-      moveBalloon(now, TWIST_SHAKE);
+      placeBalloon(shownPressure, TWIST_SHAKE, now);
       if (elapsed >= TWIST_MS) showSword(now);
       break;
     case Phase::Sword:
@@ -246,7 +215,7 @@ const Trial BALLOON_TRIAL = {
   .failure = dialogue(CLOWN, "Laisse... Avec moi, ça finit toujours par retomber."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
-  .show = showBalloon,
+  .show = createBalloonScene,
   .start = startBalloon,
   .feed = feedBalloon,
   .update = updateBalloon,
