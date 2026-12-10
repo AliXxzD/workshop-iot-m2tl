@@ -20,12 +20,14 @@ SCREEN = dict(name="title_screen",
               water=[(300, 500)])
 INFO = {}
 
-def build(anim=False, pagoda_h=214):
+def build(anim=False, pagoda_h=214, behind=None):
     WD.SUN = SUN; SC.SUN = SUN
     strip = WD.world([SCREEN]).hd()
     spans = [tuple(s) for s in SCREEN["water"]]
     INFO["water"] = LI.water_mask(LI._arr(strip), spans)
     LI.water_light(strip, spans, SUN)
+    if behind:
+        behind(strip)          # calque glissé entre le ciel/montagnes et la pagode
     import temple
     INFO["pagoda"] = SC.place(strip, temple.pagoda().hd(), 400, SC.PATH_BACK - 4 + (pagoda_h - 214) // 6, pagoda_h)
     INFO["torii"] = SC.place(strip, torii().hd(), 150, SC.PATH_BACK + 4, 230)

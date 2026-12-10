@@ -99,3 +99,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-10 · Menu d'accueil « face-à-face »
 `tools/props/menu_faceoff.py`, `title_hd.py` (taille de la pagode), `assets/maps/ui/menu/menu_{fond,kevin,goon,faceoff,apercu}.png`, page Menu du canvas · contenu généré à l'aide de l'IA (Claude). Pagode agrandie (360 px) au centre ; Kevin et Maître Goon en grand de chaque côté qui se toisent. Les personnages sont les images de l'équipe (`assets/source/characters/kevin_side.png`, `master_goon_ref.png`), seulement recadrées, mises à l'échelle, Goon retourné pour faire face, teinte du couchant et liseré chaud, ombre au sol. Bouton JOUER en bas au centre, liens Calibrer la gourde / Crédits dessous ; dans le canvas les persos entrent en glissant et respirent.
+
+### 2026-12-10 · Menu : Maître Goon en haut, Kevin fier en bas
+`tools/props/menu_faceoff.py`, `title_hd.py` (calque derrière la pagode), `assets/maps/ui/menu/*`, page Menu du canvas · contenu généré à l'aide de l'IA (Claude). Buste géant de Maître Goon (portrait de l'équipe `portraits/master_goon_confident.png`) dans le ciel derrière la pagode, teinté et fondu dans les montagnes : on comprend que c'est le boss tout en haut. Kevin fier au premier plan à gauche (`kevin_side_neutral.png` de l'équipe), tourné vers lui. Logo déplacé à droite, bouton JOUER en bas au centre.
