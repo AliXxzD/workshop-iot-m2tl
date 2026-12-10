@@ -10,14 +10,14 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets/source"
 ANIM = ROOT / "assets/maps/anim"
 PORTRAITS = ASSETS / "characters/portraits"
-KEVIN_SPRITES = ROOT / "assets/sprites/kevin"
+KEVIN = ROOT / "assets/sprites/kevin"
 OUTPUT = ROOT / "build/images.bin"
 
 WIDTH, HEIGHT = 800, 480
@@ -80,6 +80,17 @@ FLUE_POINT = (400, 250)
 FLUE_COLOR = (142, 116, 96)
 FLUE_TOLERANCE = 14
 
+# Échafaudage de la montée vers le gardien, dessiné sur la scène d'entrée de chaque étage.
+# Garder les mêmes coordonnées dans firmware/game/scaffold.h.
+CLIMB_SCENES = ["hall", *(f"landing_{i}" for i in range(2, 7))]
+CLIMB_BRIGHTNESS = 0.45
+BEAMS = [(0, 800, 450), (0, 700, 340), (100, 800, 230), (0, 700, 120)]   # gauche, droite, dessus
+BEAM_HEIGHT = 20
+BEAM_COLOR = (192, 57, 43)
+BEAM_EDGE_COLOR = (226, 172, 60)
+LADDERS = [640, 160, 640]   # milieu ; l'échelle i relie les poutres i et i + 1
+LADDER_WIDTH = 44
+
 
 def load_background(source):
     """Met l'image en 800x480, en coupant le haut si elle est trop haute."""
@@ -114,6 +125,32 @@ def compose_sake():
     return image
 
 
+def draw_beam(image, left, right, top):
+    draw = ImageDraw.Draw(image)
+    bottom = top + BEAM_HEIGHT - 1
+    draw.rectangle((left, top, right - 1, bottom), fill=BEAM_COLOR, outline="black", width=4)
+    draw.rectangle((left + 4, top + 4, right - 5, top + 5), fill=BEAM_EDGE_COLOR)
+
+
+def draw_ladder(image, x, top, bottom):
+    tile = crop(load(ASSETS / "props/ladder_tile.png"))
+    tile = scale(tile, LADDER_WIDTH / tile.width)
+    ladder = Image.new("RGBA", (LADDER_WIDTH, bottom - top))
+    for y in range(0, ladder.height, tile.height):
+        ladder.paste(tile, (0, y))
+    image.paste(ladder, (x - LADDER_WIDTH // 2, top), ladder)
+
+
+def compose_climb(scene):
+    """Scène assombrie, avec l'échafaudage devant."""
+    image = load_background(WALK_SOURCES[scene]).point(lambda level: level * CLIMB_BRIGHTNESS)
+    for left, right, top in BEAMS:
+        draw_beam(image, left, right, top)
+    for i, x in enumerate(LADDERS):
+        draw_ladder(image, x, top=BEAMS[i + 1][2], bottom=BEAMS[i][2])
+    return image
+
+
 def reduce_colors(image):
     reduced = image.quantize(256, Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE)
     return reduced.convert("RGB")
@@ -126,6 +163,8 @@ def make_backgrounds():
         images[f"vs_{guardian}"] = compose_versus("kevin_angry", f"{guardian}_confident")
         images[f"win_{guardian}"] = compose_versus("kevin_neutral", f"{guardian}_defeated")
     images["sake"] = compose_sake()
+    for floor, scene in enumerate(CLIMB_SCENES, start=1):
+        images[f"climb_{floor}"] = compose_climb(scene)
     images = {name: reduce_colors(image) for name, image in images.items()}
     images.update({name: load_background(source) for name, source in WALK_SOURCES.items()})
     for name, (base, zones) in ERASED_ZONES.items():
@@ -196,6 +235,15 @@ SAKE_JET_WIDTH = 100
 # Bord du goulot de sake_pour.png, d'où sort le filet de saké à effacer.
 GOURD_RIM = [(222, 470), (232, 495), (248, 518), (270, 534)]
 
+# Montée vers le gardien (firmware/game/climb.cpp)
+SMALL_KEVIN_HEIGHT = 64
+SMALL_JUMP_HEIGHT = 60   # jambes repliées
+SMALL_GUARDIAN_HEIGHT = 85
+THROWN_OBJECTS = ["throw_log", "throw_soot", "throw_ball", "throw_hay", "throw_vase", "throw_bomb"]
+THROWN_SIZE = 36
+OUTLINE_WIDTH = 2
+OUTLINE_COLOR = (255, 243, 214)
+
 
 def make_group(names, width=None, height=None):
     images = crop_together([load(ASSETS / f"props/{name}.png") for name in names])
@@ -203,24 +251,74 @@ def make_group(names, width=None, height=None):
     return {name: scale(image, factor) for name, image in zip(names, images)}
 
 
-def make_kevin():
+def scale_to_height(image, height):
+    return scale(image, height / image.height)
+
+
+def make_walk(prefix, animation, height):
     sprites = {}
-    for name, animation in (("kevin", "walk"), ("drunk", "walk_drunk")):
-        for side in ("right", "left"):
-            for frame in range(1, 9):
-                # Toutes les images d'une animation ont déjà la même boîte.
-                kevin = load(KEVIN_SPRITES / f"{animation}/{side}_{frame}.png")
-                sprites[f"{name}_{side}_{frame}"] = scale(kevin, KEVIN_HEIGHT / kevin.height)
-    idle = crop(load(ASSETS / "characters/kevin_side_neutral.png"))
-    idle = scale(idle, KEVIN_HEIGHT / idle.height)
+    for side in ("right", "left"):
+        for frame in range(1, 9):
+            kevin = load(KEVIN / f"{animation}/{side}_{frame}.png")   # toutes ont déjà la même boîte
+            sprites[f"{prefix}_{side}_{frame}"] = scale_to_height(kevin, height)
+    return sprites
+
+
+def make_idle(height):
+    return scale_to_height(crop(load(ASSETS / "characters/kevin_side_neutral.png")), height)
+
+
+def make_kevin():
+    sprites = make_walk("kevin", "walk", KEVIN_HEIGHT)
+    sprites.update(make_walk("drunk", "walk_drunk", KEVIN_HEIGHT))
+    idle = make_idle(KEVIN_HEIGHT)
     sprites["kevin_right_idle"] = idle
     sprites["kevin_left_idle"] = ImageOps.mirror(idle)
+    return sprites
+
+
+def make_small_kevin():
+    sprites = make_walk("small", "walk", SMALL_KEVIN_HEIGHT)
+    idle = make_idle(SMALL_KEVIN_HEIGHT)
+    sprites["small_idle_right"] = idle
+    sprites["small_idle_left"] = ImageOps.mirror(idle)
+    for side in ("right", "left"):
+        sprites[f"small_jump_{side}"] = scale_to_height(load(KEVIN / f"jump/{side}_2.png"), SMALL_JUMP_HEIGHT)
+    for frame in range(1, 9):
+        climbing = load(KEVIN / f"climb_ladder/{frame}.png")   # toutes ont déjà la même boîte
+        sprites[f"small_climb_{frame}"] = scale_to_height(climbing, SMALL_KEVIN_HEIGHT)
     return sprites
 
 
 def make_guardian(name, height):
     guardian = ImageOps.mirror(crop(load(ASSETS / f"characters/{name}_ref.png")))   # vers Kevin
     return scale(guardian, height / guardian.height)
+
+
+def add_outline(image):
+    """Cerne l'image de clair, pour qu'elle ressorte sur le décor sombre de la montée."""
+    image = ImageOps.expand(image, OUTLINE_WIDTH, fill=(0, 0, 0, 0))
+    outlined = Image.new("RGBA", image.size, OUTLINE_COLOR)
+    outlined.putalpha(image.getchannel("A").filter(ImageFilter.MaxFilter(2 * OUTLINE_WIDTH + 1)))
+    outlined.alpha_composite(image)
+    return outlined
+
+
+def make_thrown(name):
+    """Objet au milieu d'un carré, pour qu'il tourne sur lui-même."""
+    inner_size = THROWN_SIZE - 2 * OUTLINE_WIDTH
+    thrown = crop(load(ASSETS / f"props/{name}.png"))
+    return add_outline(ImageOps.pad(thrown, (inner_size, inner_size), color=(0, 0, 0, 0)))
+
+
+def make_climb_sprites():
+    sprites = make_small_kevin()
+    for name in GUARDIANS:   # à gauche de Kevin : tournés vers la droite
+        guardian = ImageOps.mirror(make_guardian(name, SMALL_GUARDIAN_HEIGHT - 2 * OUTLINE_WIDTH))
+        sprites[f"small_{name}"] = add_outline(guardian)
+    for name in THROWN_OBJECTS:
+        sprites[name] = make_thrown(name)
+    return sprites
 
 
 def make_plank():
@@ -261,6 +359,7 @@ def make_sprites():
     sprites["gourd"] = make_gourd()
     sprites["sake_jet"] = make_sake_jet()
     sprites.update(make_animations())
+    sprites.update(make_climb_sprites())
     return sprites
 
 

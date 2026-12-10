@@ -32,8 +32,8 @@
 // ---- Broches (à adapter au câblage réel) ------------------------------------
 #define PIN_SDA     22  // D4
 #define PIN_SCL     23  // D5
-#define PIN_JOY_X   0   // D0 / A0
-#define PIN_JOY_Y   1   // D1 / A1
+#define PIN_JOY_X   1   // D1 / A1 : le joystick est monté tourné d'un quart de tour
+#define PIN_JOY_Y   0   // D0 / A0
 #define PIN_JOY_BTN 21  // D3
 #define PIN_MIC     2   // D2 / A2
 

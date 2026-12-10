@@ -18,7 +18,7 @@ static uint32_t lastSampleMs = 0;
 static char line[64];
 static size_t lineLength = 0;
 static unsigned invalidLines = 0;
-static int shortcut = 0;   // raccourci de test demandé, 0 si aucun
+static Shortcut shortcut = {'g', 0};
 
 void initController() {
   Serial.setRxBufferSize(RX_BUFFER_BYTES);
@@ -64,18 +64,20 @@ static bool readLine() {
   return false;
 }
 
-// Ligne attendue : g <1 à 7>
+// Ligne attendue : g <1 à 7> ou k <1 à 6>
 static bool parseShortcut() {
-  int number;
-  if (sscanf(line, "g %d", &number) != 1 || !isBetween(number, 1, 7)) return false;
-  shortcut = number;
-  return true;
+  Shortcut received;
+  if (sscanf(line, "%c %d", &received.kind, &received.number) != 2) return false;
+  const bool valid = (received.kind == 'g' && isBetween(received.number, 1, 7)) ||
+                     (received.kind == 'k' && isBetween(received.number, 1, 6));
+  if (valid) shortcut = received;
+  return valid;
 }
 
-int takeShortcut() {
-  const int number = shortcut;
-  shortcut = 0;
-  return number;
+Shortcut takeShortcut() {
+  const Shortcut taken = shortcut;
+  shortcut.number = 0;
+  return taken;
 }
 
 bool readControllerSample() {

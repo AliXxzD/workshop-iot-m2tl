@@ -245,7 +245,7 @@ static void show(lv_obj_t *parent) {
 }
 
 static void start(uint32_t now) {
-  strikes = gestures::StrikeDetector(gestures::FORWARD_AXIS);
+  strikes = gestures::StrikeDetector();
   setHp(GOON_HP);
   startRound(0, now);
 }

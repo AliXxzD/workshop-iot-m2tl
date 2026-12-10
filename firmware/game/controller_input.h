@@ -10,8 +10,15 @@ void initController();
 // Lit le prochain échantillon reçu ; false s'il n'y en a plus à lire.
 bool readControllerSample();
 
-// Raccourci de test reçu depuis le dernier appel : étage 1 à 6, 7 pour le champagne, 0 si aucun.
-int takeShortcut();
+// Raccourci de test : 'g' et 1 à 6 pour le gardien d'un étage, 7 pour le champagne ; 'k' et 1 à 6
+// pour l'échafaudage d'un étage.
+struct Shortcut {
+  char kind;
+  int number;   // 0 : aucun raccourci
+};
+
+// Raccourci reçu depuis le dernier appel.
+Shortcut takeShortcut();
 
 // Dernier échantillon lu, ou contrôleur au repos si plus rien n'arrive.
 const gestures::ControllerSample &controllerSample();

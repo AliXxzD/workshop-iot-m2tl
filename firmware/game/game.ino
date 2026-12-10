@@ -7,6 +7,7 @@
 // Sans contrôleur, jouer avec tools/keyboard_controller.html (Chrome).
 
 #include <lvgl.h>
+#include "climb.h"
 #include "comic.h"
 #include "controller_input.h"
 #include "curtain.h"
@@ -19,7 +20,7 @@
 #include "ui.h"
 #include "walk.h"
 
-enum class Screen { Home, Comic, Walk, Versus, Trial, Victory, Sake, GameOver, GoonKing, Error };
+enum class Screen { Home, Comic, Walk, Climb, Versus, Trial, Victory, Sake, GameOver, GoonKing, Error };
 enum class Transition { None, Closing, Opening };
 
 static const uint32_t SKIP_HOLD_MS = 1500;   // Start maintenu : passe la BD
@@ -136,6 +137,7 @@ static const char *backgroundName(Screen s) {
     case Screen::Home:     return "home";
     case Screen::Comic:    return comicImage(step);
     case Screen::Walk:     return currentFloor().scenes[step].image;
+    case Screen::Climb:    return climbImage(floorIndex);
     case Screen::Versus:   return currentFloor().versusImage;
     case Screen::Trial:    return currentTrial().background;
     case Screen::Victory:  return currentFloor().victoryImage;
@@ -157,6 +159,7 @@ static void showScreen(Screen s) {
 
   if (screen == Screen::Home) showHome();
   if (screen == Screen::Walk) showWalk(content, currentFloor().scenes[step], drunk);
+  if (screen == Screen::Climb) showClimb(content, floorIndex, lives, drunk);
   if (screen == Screen::Trial) showTrial(content, currentTrial(), lives);
   if (screen == Screen::Sake) showSake(content, lives, MAX_LIVES);
   if (screen == Screen::GameOver) showGameOver();
@@ -195,10 +198,11 @@ static void meetGuardian() {
   goTo(currentFloor().trialsBeforeVersus > 0 ? Screen::Trial : Screen::Versus);
 }
 
-// Raccourci de test : 1 à 6 pour le gardien d'un étage, 7 pour le champagne.
-static void jumpTo(int number) {
-  resetGame(number - 1);
-  if (isChampagne()) goTo(Screen::Trial);
+// Raccourci de test, voir controller_input.h.
+static void jumpTo(const Shortcut &shortcut) {
+  resetGame(shortcut.number - 1);
+  if (shortcut.kind == 'k') goTo(Screen::Climb);
+  else if (isChampagne()) goTo(Screen::Trial);
   else meetGuardian();
 }
 
@@ -232,10 +236,30 @@ static void updateComic(bool startPressed) {
   }
 }
 
+// La salle du gardien est la dernière scène de l'étage ; l'échafaudage y mène.
+static int roomIndex() { return currentFloor().sceneCount - 1; }
+
 static void updateWalkScreen() {
   if (!updateWalk(controllerSample().joy_x, millis())) return;
-  if (step + 1 < currentFloor().sceneCount) goTo(Screen::Walk, step + 1);
-  else meetGuardian();
+  if (step == roomIndex()) meetGuardian();
+  else if (step + 1 == roomIndex()) goTo(Screen::Climb);
+  else goTo(Screen::Walk, step + 1);
+}
+
+// Retire une vie ; faux s'il n'en reste plus, la partie est alors finie.
+static bool loseLife() {
+  lives--;
+  if (lives > 0) return true;
+  goTo(Screen::GameOver);
+  return false;
+}
+
+static void updateClimbScreen() {
+  switch (updateClimb(lives, millis())) {
+    case ClimbEvent::Hit:     loseLife(); break;
+    case ClimbEvent::Reached: goTo(Screen::Walk, roomIndex()); break;
+    case ClimbEvent::None:    break;
+  }
 }
 
 static void nextVersusLine() {
@@ -250,14 +274,6 @@ static void winTrial() {
   else if (next == currentFloor().trialsBeforeVersus) goTo(Screen::Versus);
   else if (next < currentFloor().trialCount) goTo(Screen::Trial, next);
   else goTo(Screen::Victory);
-}
-
-// Retire une vie ; faux s'il n'en reste plus, la partie est alors finie.
-static bool loseLife() {
-  lives--;
-  if (lives > 0) return true;
-  goTo(Screen::GameOver);
-  return false;
 }
 
 static void updateTrialScreen(bool startPressed) {
@@ -302,6 +318,9 @@ static void updateScreen(bool startPressed) {
       break;
     case Screen::Walk:
       updateWalkScreen();
+      break;
+    case Screen::Climb:
+      updateClimbScreen();
       break;
     case Screen::Versus:
       if (startPressed) nextVersusLine();
@@ -357,8 +376,10 @@ void loop() {
   while (readControllerSample()) {
     startPressed |= updateStart();
     if (screen == Screen::Trial) feedTrial(controllerSample(), millis());
+    if (screen == Screen::Climb) feedClimb(controllerSample(), millis());
   }
-  if (const int number = takeShortcut()) jumpTo(number);
+  const Shortcut shortcut = takeShortcut();
+  if (shortcut.number > 0) jumpTo(shortcut);
   if (transition == Transition::None) updateScreen(startPressed);
 
   delay(1);

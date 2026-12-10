@@ -30,7 +30,7 @@
   <li data-code="KeyB">B : secousse vers le bas</li>
   <li data-code="KeyT">T : gourde inclinée</li>
 </ul>
-<p>Raccourcis de test : aller directement à un gardien.</p>
+<p>Raccourcis de test : aller directement à un gardien, ou avec Maj à l'échafaudage qui y mène.</p>
 <ul>
   <li data-code="Digit1">1 : charpentier</li>
   <li data-code="Digit2">2 : ramoneur</li>
@@ -79,6 +79,11 @@ function releaseAll() {
   shortcutPending = "";
 }
 
+// Gardien (g), ou échafaudage avec Maj (k) ; le champagne n'a pas d'échafaudage.
+function shortcutLine(digit, withShift) {
+  return withShift && digit !== "7" ? `k ${digit}\n` : `g ${digit}\n`;
+}
+
 addEventListener("keydown", (event) => {
   if (!keyItems.has(event.code) || event.metaKey || event.ctrlKey || event.altKey) return;
   if (!port && event.target === connectButton) return;   // Entrée ou Espace sur « Connecter »
@@ -86,7 +91,7 @@ addEventListener("keydown", (event) => {
   if (event.repeat) return;
   setPressed(event.code, true);
   if (event.code === "Space") strikePending = true;
-  if (event.code.startsWith("Digit")) shortcutPending = `g ${event.code.slice(-1)}\n`;
+  if (event.code.startsWith("Digit")) shortcutPending = shortcutLine(event.code.slice(-1), event.shiftKey);
 });
 
 addEventListener("keyup", (event) => {
@@ -130,7 +135,7 @@ function acceleration() {
 }
 
 // Lignes lues par firmware/game/controller_input.cpp : j joy_x joy_y button ax ay az sound,
-// précédée de g <étage> pour un raccourci.
+// précédée de g <étage> ou k <étage> pour un raccourci.
 function nextLines() {
   const joyX = axis("ArrowLeft", "ArrowRight");
   const joyY = axis("ArrowDown", "ArrowUp");
