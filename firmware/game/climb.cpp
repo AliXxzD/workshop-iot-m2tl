@@ -12,23 +12,23 @@
 struct ClimbStage {
   const char *background;
   const char *guardian;
-  const char *object;         // lancé par le gardien
+  const char *object;         // planche de l'objet lancé par le gardien
   int objectSpeed;            // pixels par seconde
   uint32_t throwIntervalMs;
 };
 
 // Un par étage.
 static const ClimbStage STAGES[] = {
-  {"climb_1", "small_carpenter",   "throw_log",   85, 5500},
-  {"climb_2", "small_sweep",       "throw_soot",  97, 4700},
-  {"climb_3", "small_clown",       "throw_ball", 104, 4400},
-  {"climb_4", "small_farmer",      "throw_hay",  112, 4000},
-  {"climb_5", "small_genie",       "throw_vase", 120, 3600},
-  {"climb_6", "small_master_goon", "throw_bomb", 130, 3200},
+  {"climb_1", "small_carpenter",   "roll_log",  140, 2600},
+  {"climb_2", "small_sweep",       "roll_soot", 152, 2480},
+  {"climb_3", "small_clown",       "roll_ball", 164, 2360},
+  {"climb_4", "small_farmer",      "roll_hay",  176, 2240},
+  {"climb_5", "small_genie",       "roll_vase", 188, 2120},
+  {"climb_6", "small_master_goon", "roll_bomb", 200, 2000},
 };
 
 // ---- Réglages ----------------------------------------------------------------
-static const float WALK_SPEED = 0.12f;          // pixels par ms (120 px/s)
+static const float WALK_SPEED = 0.135f;         // pixels par ms (135 px/s)
 static const float CLIMB_SPEED = 0.09f;
 static const int JUMP_HEIGHT = 45;
 static const uint32_t JUMP_MS = 550;
@@ -55,6 +55,15 @@ static const int GUARDIAN_X = 130;     // milieu du gardien, sur la poutre du ha
 static const int THROW_X = 170;
 static const int REACHED_X = 190;      // Kevin touche le gardien
 static const int NO_THROW_X = 300;     // sur la poutre du haut, plus de lancer à bout portant
+static const int HIT_CLEARANCE = 250;  // touché, Kevin n'a plus d'objet à moins de cette distance
+
+// Objets qui roulent déjà au lever du rideau, loin de Kevin ; le premier l'oblige à sauter dès
+// la poutre du bas.
+struct FirstObject {
+  int level;
+  int x;
+};
+static const FirstObject FIRST_OBJECTS[] = {{1, 480}, {2, 250}, {2, 600}};
 
 // ---- État --------------------------------------------------------------------
 enum class Pose { Walking, Jumping, Climbing };
@@ -290,6 +299,7 @@ void showClimb(lv_obj_t *parent, int floorIndex, int lives, bool isDrunk) {
   loadKevin();
   createGuardian(parent);
   createRollingObjects(parent, stage->object);
+  for (const FirstObject &object : FIRST_OBJECTS) throwObject(object.level, object.x);
   kevin = lv_image_create(parent);
   placeAtStart();
   drawKevin();
@@ -309,24 +319,23 @@ static void start(uint32_t now) {
   started = true;
   startTime = now;
   lastUpdate = now;
-  lastThrow = now;
+  lastThrow = now - stage->throwIntervalMs;   // le gardien lance tout de suite
   hitTime = now - INVULNERABLE_MS;
 }
 
 static void updateThrows(uint32_t now) {
   if (now - lastThrow < stage->throwIntervalMs) return;
   if (level == TOP_LEVEL && kevinX < NO_THROW_X) return;
-  if (throwObject(THROW_X)) lastThrow = now;
+  if (throwObject(TOP_LEVEL, THROW_X)) lastThrow = now;
 }
 
 // Touché, Kevin reprend sur la poutre où il était ; s'il grimpait, au pied de l'échelle.
 static void hitKevin(uint32_t now) {
   Serial.println("CLIMB hit");
-  clearRollingObjects();
+  removeObjectsNear(kevinX, feetY, HIT_CLEARANCE);
   showKevinMissed();
   standOn(level);
   walkDirection = 0;
-  lastThrow = now;
   hitTime = now;
 }
 
