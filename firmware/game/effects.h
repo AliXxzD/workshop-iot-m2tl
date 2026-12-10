@@ -1,13 +1,15 @@
-// Effets communs aux deux épreuves du génie : cercles, animations et projections de petits ronds.
+// Effets communs aux épreuves : cercles, animations et projections de petits ronds.
 #pragma once
 
 #include <lvgl.h>
 
 lv_obj_t *createCircle(lv_obj_t *parent, int x, int y, int size, uint32_t color, int border);
 
-// Anime une valeur ; l'animation s'arrête d'elle-même si object est supprimé.
+// Anime une valeur, en remplaçant l'animation en cours du même objet par la même fonction.
+// Elle s'arrête d'elle-même si object est supprimé.
 void animate(lv_obj_t *object, lv_anim_exec_xcb_t apply, int from, int to, uint32_t durationMs,
-             lv_anim_path_cb_t path = lv_anim_path_linear, uint32_t delayMs = 0);
+             lv_anim_path_cb_t path = lv_anim_path_linear, uint32_t delayMs = 0,
+             lv_anim_completed_cb_t onEnd = nullptr);
 
 // Petits ronds projetés en arc depuis (x, y), réutilisés à chaque projection.
 struct Burst {

@@ -1,4 +1,4 @@
-#include "genie_effects.h"
+#include "effects.h"
 
 #include "ui.h"
 
@@ -9,7 +9,7 @@ lv_obj_t *createCircle(lv_obj_t *parent, int x, int y, int size, uint32_t color,
 }
 
 void animate(lv_obj_t *object, lv_anim_exec_xcb_t apply, int from, int to, uint32_t durationMs,
-             lv_anim_path_cb_t path, uint32_t delayMs) {
+             lv_anim_path_cb_t path, uint32_t delayMs, lv_anim_completed_cb_t onEnd) {
   lv_anim_t anim;
   lv_anim_init(&anim);
   lv_anim_set_var(&anim, object);
@@ -18,6 +18,7 @@ void animate(lv_obj_t *object, lv_anim_exec_xcb_t apply, int from, int to, uint3
   lv_anim_set_duration(&anim, durationMs);
   lv_anim_set_path_cb(&anim, path);
   lv_anim_set_delay(&anim, delayMs);
+  lv_anim_set_completed_cb(&anim, onEnd);
   lv_anim_start(&anim);
 }
 

@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include "actors.h"
+#include "effects.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
@@ -46,16 +47,15 @@ struct Position {
 static const Position SOOT_POSITIONS[SOOT_COUNT] = {
   {482, 268}, {108, 262}, {592, 200}, {112, 168}, {486, 166}, {594, 98}, {160, 72}
 };
-// Trajet de chaque miette de suie, avant l'effet de la pesanteur.
-static const int CRUMB_COUNT = 6;
-static const int CRUMB_SIZE = 14;
-static const int CRUMB_DROP = 130;
-static const Position CRUMB_PATHS[CRUMB_COUNT] = {
-  {-95, -30}, {-62, -80}, {-22, -50}, {24, -95}, {60, -55}, {98, -25}
-};
 
 static const uint32_t ROD_COLOR = 0xB9773E;
 static const uint32_t SOOT_COLOR = 0x3A3033;
+
+// Miettes de suie, projetées depuis le nuage en cours.
+static Burst crumbs = {
+  .count = 6, .x = 0, .y = 0, .size = 14, .color = SOOT_COLOR, .fall = 130,
+  .path = {{-95, -30}, {-62, -80}, {-22, -50}, {24, -95}, {60, -55}, {98, -25}},
+};
 
 // Un mot par nuage de suie retiré, sauf le dernier : l'épreuve est alors gagnée.
 static const char *const CHEERS[SOOT_COUNT - 1] = {
@@ -67,30 +67,14 @@ static int turns;
 static bool sootHasFallen;             // le coup de suie a déjà eu lieu
 static uint32_t lastTurn;              // dernier tour, ou dernière moquerie
 static int shownLevel;                 // niveau affiché de la jauge, en %
-static Position crumbsStart;
 static gestures::CircleDetector detector;
 
 static lv_obj_t *brush;
 static lv_obj_t *rod;                  // manche, du haut de l'écran au hérisson
 static lv_obj_t *soots[SOOT_COUNT];
-static lv_obj_t *crumbs[CRUMB_COUNT];
 static lv_obj_t *gaugeFill;
 
 // ---- Animations --------------------------------------------------------------
-
-// Anime une valeur ; remplace l'animation en cours du même objet par la même fonction.
-static void animate(lv_obj_t *obj, lv_anim_exec_xcb_t apply, int from, int to, uint32_t ms,
-                    lv_anim_path_cb_t path, lv_anim_completed_cb_t onEnd = nullptr) {
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, obj);
-  lv_anim_set_exec_cb(&anim, apply);
-  lv_anim_set_values(&anim, from, to);
-  lv_anim_set_duration(&anim, ms);
-  lv_anim_set_path_cb(&anim, path);
-  lv_anim_set_completed_cb(&anim, onEnd);
-  lv_anim_start(&anim);
-}
 
 // Longueur du manche quand le haut du hérisson est à la hauteur y.
 static int rodHeight(int y) { return y + ROD_OVERLAP; }
@@ -106,7 +90,7 @@ static void raiseBrush(lv_anim_t *) {
 
 static void plungeBrush() {
   const int y = lv_obj_get_y_aligned(brush);   // peut-être encore en train de remonter
-  animate(brush, moveBrush, y, BRUSH_LOW_Y, BRUSH_DOWN_MS, lv_anim_path_ease_in, raiseBrush);
+  animate(brush, moveBrush, y, BRUSH_LOW_Y, BRUSH_DOWN_MS, lv_anim_path_ease_in, 0, raiseBrush);
 }
 
 static void moveSoot(void *soot, int32_t y) { lv_obj_set_y(static_cast<lv_obj_t *>(soot), y); }
@@ -115,7 +99,7 @@ static void hideSoot(lv_anim_t *anim) { setVisible(static_cast<lv_obj_t *>(anim-
 
 // Fait tomber un nuage de suie décroché du mur.
 static void dropSoot(int index) {
-  animate(soots[index], moveSoot, SOOT_POSITIONS[index].y, SOOT_END_Y, SOOT_FALL_MS, lv_anim_path_ease_in, hideSoot);
+  animate(soots[index], moveSoot, SOOT_POSITIONS[index].y, SOOT_END_Y, SOOT_FALL_MS, lv_anim_path_ease_in, 0, hideSoot);
 }
 
 // Fait retomber un nuage à sa place, depuis le haut du conduit.
@@ -129,42 +113,21 @@ static void moveGauge(void *, int32_t level) {
   lv_obj_set_height(gaugeFill, lv_pct(level));
 }
 
-// Place les miettes ; progress va de 0 à 100.
-static void moveCrumbs(void *, int32_t progress) {
-  for (int i = 0; i < CRUMB_COUNT; i++) {
-    const int x = crumbsStart.x + CRUMB_PATHS[i].x * progress / 100;
-    const int y = crumbsStart.y + CRUMB_PATHS[i].y * progress / 100 + CRUMB_DROP * progress * progress / 10000;
-    lv_obj_set_pos(crumbs[i], x, y);
-  }
-}
-
-static void hideCrumbs(lv_anim_t *) {
-  for (lv_obj_t *crumb : crumbs) setVisible(crumb, false);
-}
-
 // Effrite un nuage de suie.
 static void crumble(int index) {
   const lv_image_dsc_t *soot = sprite("soot");
-  crumbsStart = {SOOT_POSITIONS[index].x + soot->header.w / 2, SOOT_POSITIONS[index].y + soot->header.h / 2};
-  for (lv_obj_t *crumb : crumbs) setVisible(crumb, true);
-  animate(crumbs[0], moveCrumbs, 0, 100, CRUMBS_MS, lv_anim_path_linear, hideCrumbs);
+  crumbs.x = SOOT_POSITIONS[index].x + soot->header.w / 2;
+  crumbs.y = SOOT_POSITIONS[index].y + soot->header.h / 2;
+  throwBurst(crumbs, CRUMBS_MS);
 }
 
 // ---- Scène -------------------------------------------------------------------
 
 static void createSootGauge(lv_obj_t *parent) {
-  lv_obj_t *title = createBox(parent, GAUGE_X - 22, GAUGE_Y - 48, GAUGE_W + 44, 36, COLOR_CREAM, 3);
+  lv_obj_t *title = createPanel(parent, GAUGE_X - 22, GAUGE_Y - 48, GAUGE_W + 44, 36);
   createLabel(title, "SUIE", FONT_TEXT, COLOR_BLACK);
   gaugeFill = createGaugeFill(createGauge(parent, GAUGE_X, GAUGE_Y, GAUGE_W, GAUGE_H), SOOT_COLOR);
   shownLevel = 100;
-}
-
-static void createCrumbs(lv_obj_t *parent) {
-  for (lv_obj_t *&crumb : crumbs) {
-    crumb = createBox(parent, 0, 0, CRUMB_SIZE, CRUMB_SIZE, SOOT_COLOR, 2);
-    lv_obj_set_style_radius(crumb, LV_RADIUS_CIRCLE, 0);
-    setVisible(crumb, false);
-  }
 }
 
 static void showSweep(lv_obj_t *parent) {
@@ -179,7 +142,7 @@ static void showSweep(lv_obj_t *parent) {
   const int brushWidth = sprite("sweep_brush")->header.w;
   brush = createSprite(parent, "sweep_brush", FLUE_X - brushWidth / 2, BRUSH_REST_Y);
   createKevin(parent, "sweep", KEVIN_X, KEVIN_GROUND_Y);
-  createCrumbs(parent);
+  createBurst(parent, crumbs);
   createSootGauge(parent);
 }
 

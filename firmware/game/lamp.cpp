@@ -1,7 +1,7 @@
 // Épreuve 1 du génie : secouer la banane de gauche à droite pour frotter sa lampe.
 #include <Arduino.h>
 #include "actors.h"
-#include "genie_effects.h"
+#include "effects.h"
 #include "trial.h"
 #include "ui.h"
 
@@ -241,7 +241,7 @@ static void rubWell(uint32_t now) {
 static void feed(const gestures::ControllerSample &sample, uint32_t now) {
   const SwingStrength rub = detector.update(sample, now);
   if (rub == SwingStrength::None || phase != Phase::Rubbing) return;
-  kevinActs(now);
+  if (shakeSide > 0) kevinActs(now);   // un geste par aller-retour, sinon il reste figé
   if (rub == SwingStrength::TooHard) burnLamp(now);
   else if (rub == SwingStrength::Good || gentle) rubWell(now);
   else rubSoftly(now);

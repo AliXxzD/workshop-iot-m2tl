@@ -1,6 +1,7 @@
 #include "balloon_scene.h"
 
 #include "actors.h"
+#include "effects.h"
 #include "trial.h"   // sprite(), createSprite(), preloadSprites()
 #include "ui.h"
 
@@ -38,20 +39,21 @@ static const int IMAGE_GROWTH_PCT = 40;       // élargissement avant de passer 
 
 static const int BREATH_COUNT = 3;
 static const int BREATH_SIZE = 14;
-static const int BIT_COUNT = 6;               // morceaux projetés : caoutchouc, postillons, étincelles
-static const int BIT_SIZE = 12;
-static const int BIT_PATHS[BIT_COUNT][2] = {{-90, -20}, {-60, -70}, {-20, 40}, {25, -85}, {65, -45}, {-110, 30}};
+
+// Morceaux projetés : caoutchouc, postillons ou étincelles, selon l'endroit et la couleur.
+static Burst bits = {
+  .count = 6, .x = 0, .y = 0, .size = 12, .color = BALLOON_COLOR, .fall = 0,
+  .path = {{-90, -20}, {-60, -70}, {-20, 40}, {25, -85}, {65, -45}, {-110, 30}},
+};
 
 // ---- État --------------------------------------------------------------------
 static int shownImage;         // indice dans BALLOON_IMAGES
-static int bitsX, bitsY;       // départ des morceaux projetés
 
 static lv_obj_t *balloon;
 static lv_obj_t *popped;
 static lv_obj_t *sword;
 static lv_obj_t *gaugeFill;
 static lv_obj_t *breaths[BREATH_COUNT];
-static lv_obj_t *bits[BIT_COUNT];
 
 // ---- Création ----------------------------------------------------------------
 
@@ -62,13 +64,6 @@ static lv_obj_t *createHiddenSprite(lv_obj_t *parent, const char *name, int cent
   lv_obj_t *image = createSprite(parent, name, leftOf(name, centerX), y);
   setVisible(image, false);
   return image;
-}
-
-static lv_obj_t *createHiddenDot(lv_obj_t *parent, int size, uint32_t color) {
-  lv_obj_t *dot = createBox(parent, 0, 0, size, size, color, 2);
-  lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-  setVisible(dot, false);
-  return dot;
 }
 
 static void createPressureGauge(lv_obj_t *parent) {
@@ -88,8 +83,9 @@ void createBalloonScene(lv_obj_t *parent) {
   shownImage = 0;
   balloon = createSprite(parent, BALLOON_IMAGES[0], leftOf(BALLOON_IMAGES[0], BALLOON_CENTER_X), BALLOON_Y);
   sword = createHiddenSprite(parent, "balloon_sword", BALLOON_CENTER_X, SWORD_Y);
-  for (lv_obj_t *&breath : breaths) breath = createHiddenDot(parent, BREATH_SIZE, COLOR_WHITE);
-  for (lv_obj_t *&bit : bits) bit = createHiddenDot(parent, BIT_SIZE, BALLOON_COLOR);
+  for (lv_obj_t *&breath : breaths) breath = createCircle(parent, 0, 0, BREATH_SIZE, COLOR_WHITE, 2);
+  drawBreath(false, 0);
+  createBurst(parent, bits);
   createPressureGauge(parent);
 }
 
@@ -128,38 +124,11 @@ void drawBreath(bool isVisible, uint32_t now) {
 
 // ---- Moments forts -----------------------------------------------------------
 
-static void animate(lv_obj_t *obj, lv_anim_exec_xcb_t apply, int from, int to, uint32_t ms,
-                    lv_anim_path_cb_t path, lv_anim_completed_cb_t onEnd = nullptr) {
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, obj);
-  lv_anim_set_exec_cb(&anim, apply);
-  lv_anim_set_values(&anim, from, to);
-  lv_anim_set_duration(&anim, ms);
-  lv_anim_set_path_cb(&anim, path);
-  lv_anim_set_completed_cb(&anim, onEnd);
-  lv_anim_start(&anim);
-}
-
-// Place les morceaux projetés ; progress va de 0 à 100.
-static void moveBits(void *, int32_t progress) {
-  for (int i = 0; i < BIT_COUNT; i++) {
-    lv_obj_set_pos(bits[i], bitsX + BIT_PATHS[i][0] * progress / 100, bitsY + BIT_PATHS[i][1] * progress / 100);
-  }
-}
-
-static void hideBits(lv_anim_t *) {
-  for (lv_obj_t *bit : bits) setVisible(bit, false);
-}
-
 static void throwBits(int x, int y, uint32_t color) {
-  bitsX = x;
-  bitsY = y;
-  for (lv_obj_t *bit : bits) {
-    lv_obj_set_style_bg_color(bit, lv_color_hex(color), 0);
-    setVisible(bit, true);
-  }
-  animate(bits[0], moveBits, 0, 100, BITS_MS, lv_anim_path_ease_out, hideBits);
+  bits.x = x;
+  bits.y = y;
+  for (lv_obj_t *bit : bits.circles) lv_obj_set_style_bg_color(bit, lv_color_hex(color), 0);
+  throwBurst(bits, BITS_MS);
 }
 
 void showFreshBalloon() {

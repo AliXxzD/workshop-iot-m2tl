@@ -1,7 +1,7 @@
 // Épreuve 2 du génie : agiter le joystick pour arroser sa fleur de giclées de saké.
 #include <Arduino.h>
 #include "actors.h"
-#include "genie_effects.h"
+#include "effects.h"
 #include "trial.h"
 #include "ui.h"
 
@@ -41,7 +41,7 @@ static const int GOURD_X = 477;
 static const int GOURD_Y = 274;
 static const int GOURD_KICK_X = 16;     // coup de la gourde vers la fleur
 static const int GOURD_KICK_Y = 10;
-static const int SUN_X = 570;
+static const int SUN_X = 610;
 static const int SUN_Y = 68;
 static const int SUN_SIZE = 78;
 static const int GAUGE_W = 400;

@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include "actors.h"
+#include "effects.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
@@ -31,11 +32,11 @@ static const int GAUGE_Y = 408;
 static const int GAUGE_W = 600;
 static const int GAUGE_H = 40;
 static const int CURSOR_W = 10;
-static const int SPARK_COUNT = 5;
-static const int SPARK_SIZE = 12;
-static const int SPARK_DX[SPARK_COUNT] = {-90, -50, 0, 50, 90};     // trajet pendant SPARK_MS
-static const int SPARK_DY[SPARK_COUNT] = {-60, -110, -130, -110, -60};
-static const int SPARK_FALL = 120;
+
+static Burst sparks = {
+  .count = 5, .x = NAIL_X, .y = NAIL_Y, .size = 12, .color = COLOR_YELLOW, .fall = 120,
+  .path = {{-90, -60}, {-50, -110}, {0, -130}, {50, -110}, {90, -60}},
+};
 
 // ---- État --------------------------------------------------------------------
 static uint32_t nailStart;       // départ du curseur pour le clou en cours
@@ -47,7 +48,6 @@ static gestures::StrikeDetector detector;
 static lv_obj_t *nail;
 static lv_obj_t *greenZone;
 static lv_obj_t *cursor;
-static lv_obj_t *sparks[SPARK_COUNT];
 
 static bool isNailDone() { return hits == HITS_PER_NAIL; }
 static bool isLastNail() { return nailIndex + 1 == NAIL_COUNT; }
@@ -92,49 +92,17 @@ static int nailTop() { return NAIL_Y + hits * NAIL_STEP; }
 
 static void moveNail(void *object, int32_t y) { lv_obj_set_y((lv_obj_t *)object, y); }
 
+// Le coup enfonce le clou et fait jaillir des étincelles de sa tête.
 static void driveNail() {
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, nail);
-  lv_anim_set_exec_cb(&anim, moveNail);
-  lv_anim_set_values(&anim, nailTop() - NAIL_STEP, nailTop());
-  lv_anim_set_path_cb(&anim, lv_anim_path_overshoot);
-  lv_anim_set_duration(&anim, NAIL_DROP_MS);
-  lv_anim_start(&anim);
+  sparks.y = nailTop() - NAIL_STEP;
+  throwBurst(sparks, SPARK_MS);
+  animate(nail, moveNail, nailTop() - NAIL_STEP, nailTop(), NAIL_DROP_MS, lv_anim_path_overshoot);
 }
 
 // Penche le clou à partir de la planche.
 static void bendNail() {
   lv_image_set_pivot(nail, sprite("nail")->header.w / 2, PLANK_Y - nailTop());
   lv_image_set_rotation(nail, BENT_ANGLE);
-}
-
-static void createSparks(lv_obj_t *parent) {
-  for (lv_obj_t *&spark : sparks) {
-    spark = createBox(parent, 0, 0, SPARK_SIZE, SPARK_SIZE, COLOR_YELLOW, 2);
-    lv_obj_set_style_radius(spark, LV_RADIUS_CIRCLE, 0);
-    setVisible(spark, false);
-  }
-}
-
-// Place les étincelles sur leur arc ; percent va de 0 (le coup) à 100, où elles disparaissent.
-static void moveSparks(void *, int32_t percent) {
-  for (int i = 0; i < SPARK_COUNT; i++) {
-    const int fall = SPARK_FALL * percent * percent / 10000;
-    lv_obj_set_pos(sparks[i], NAIL_X + SPARK_DX[i] * percent / 100,
-                   nailTop() - NAIL_STEP + SPARK_DY[i] * percent / 100 + fall);
-    setVisible(sparks[i], percent < 100);
-  }
-}
-
-static void throwSparks() {
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, sparks[0]);   // l'animation s'arrête si l'écran est vidé
-  lv_anim_set_exec_cb(&anim, moveSparks);
-  lv_anim_set_values(&anim, 0, 100);
-  lv_anim_set_duration(&anim, SPARK_MS);
-  lv_anim_start(&anim);
 }
 
 // ---- Épreuve -----------------------------------------------------------------
@@ -155,7 +123,7 @@ static void showNails(lv_obj_t *parent) {
   createSprite(parent, "plank", 0, PLANK_Y);
   createGuardian(parent, "carpenter", CARPENTER_X, GROUND_Y);
   createKevin(parent, "hammer", KEVIN_X, GROUND_Y);
-  createSparks(parent);
+  createBurst(parent, sparks);
   createStrikeGauge(parent);
   startNail(0, millis());
 }
@@ -181,7 +149,6 @@ static void hitNail(uint32_t now) {
   hits++;
   lastHitTime = now;
   driveNail();
-  throwSparks();
   placeGreenZone();
   showHitMessage();
   if (isNailDone()) guardianSuffers(now);
