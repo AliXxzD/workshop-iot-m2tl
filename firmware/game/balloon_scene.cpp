@@ -33,9 +33,12 @@ static const uint32_t BOUNCE_MS = 600;
 
 static const uint32_t BALLOON_COLOR = 0xFF3478;
 static const uint32_t SNOT_COLOR = 0x9ED36A;
-static const char *const BALLOON_IMAGES[] = {"balloon_1", "balloon_2", "balloon_3"};
-static const int IMAGE_STEPS[] = {0, GREEN_LOW / 2, GREEN_LOW, 100};   // pression au début de chaque image
-static const int IMAGE_GROWTH_PCT = 40;       // élargissement avant de passer à l'image suivante
+// Du plus mou au plus gonflé, élargis d'avance par tools/make_image_pack.py.
+static const int BALLOON_COUNT = 9;
+static const char *const BALLOON_IMAGES[BALLOON_COUNT] = {
+  "balloon_1", "balloon_2", "balloon_3", "balloon_4", "balloon_5",
+  "balloon_6", "balloon_7", "balloon_8", "balloon_9",
+};
 
 static const int BREATH_COUNT = 3;
 static const int BREATH_SIZE = 14;
@@ -76,7 +79,8 @@ static void createPressureGauge(lv_obj_t *parent) {
 }
 
 void createBalloonScene(lv_obj_t *parent) {
-  preloadSprites({"balloon_2", "balloon_3", "act_blow_2", "clown_laugh", "clown_hurt"});
+  preloadSprites({"act_blow_2", "clown_laugh", "clown_hurt"});
+  for (const char *name : BALLOON_IMAGES) preloadSprites({name});
   createKevin(parent, "blow", KEVIN_X, GROUND_Y);
   popped = createHiddenSprite(parent, "balloon_pop", POP_CENTER_X, POP_Y);
   createGuardian(parent, "clown", CLOWN_X, GROUND_Y);
@@ -91,19 +95,12 @@ void createBalloonScene(lv_obj_t *parent) {
 
 // ---- Ballon ------------------------------------------------------------------
 
-// Épaissit le ballon : chaque image s'élargit jusqu'à la largeur de la suivante.
-static void growBalloon(float pressure) {
-  const int image = pressure < IMAGE_STEPS[1] ? 0 : pressure < IMAGE_STEPS[2] ? 1 : 2;
+void showPressure(float pressure) {
+  const int image = LV_MIN((int)pressure * BALLOON_COUNT / 100, BALLOON_COUNT - 1);
   if (image != shownImage) {
     shownImage = image;
     lv_image_set_src(balloon, sprite(BALLOON_IMAGES[image]));
   }
-  const float progress = (pressure - IMAGE_STEPS[image]) / (IMAGE_STEPS[image + 1] - IMAGE_STEPS[image]);
-  lv_image_set_scale_x(balloon, LV_SCALE_NONE * (100 + (int)(IMAGE_GROWTH_PCT * progress)) / 100);
-}
-
-void showPressure(float pressure) {
-  growBalloon(pressure);
   lv_obj_set_height(gaugeFill, lv_pct((int)pressure));
 }
 
