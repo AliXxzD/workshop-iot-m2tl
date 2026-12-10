@@ -36,8 +36,6 @@ static lv_obj_t *confetti[CONFETTI_COUNT];
 
 // ---- Dessin ------------------------------------------------------------------
 
-static void setVisible(lv_obj_t *obj, bool visible) { lv_obj_set_flag(obj, LV_OBJ_FLAG_HIDDEN, !visible); }
-
 static void createParty(lv_obj_t *parent) {
   for (int i = 0; i < CONFETTI_COUNT; i++) {
     confetti[i] = createBox(parent, 40 + 78 * i, CONFETTI_Y, 12, 16, CONFETTI_COLORS[i % 3], 1);

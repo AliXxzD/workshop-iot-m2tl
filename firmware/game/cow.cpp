@@ -6,8 +6,8 @@
 
 // ---- Réglages ----------------------------------------------------------------
 // Le rythme et sa tolérance sont dans gestures.h (MILK_TARGET_PERIOD_MS, MILK_TOLERANCE_PCT).
-static const uint32_t TRIAL_MS = 30000;
-static const int MILK_GOAL = 14;           // bons coups pour gagner
+static const uint32_t TRIAL_MS = 24000;
+static const int MILK_GOAL = 18;           // bons coups pour gagner
 static const uint32_t ANGRY_MS = 600;      // durée de la ruade
 static const uint32_t SQUIRT_MS = 180;     // durée du filet de lait
 

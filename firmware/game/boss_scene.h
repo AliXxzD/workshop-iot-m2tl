@@ -5,7 +5,7 @@
 
 // Écarts horizontaux au centre de l'écran, en pixels.
 inline constexpr int GOON_RANGE = 270;   // Goon va de -270 à 270
-inline constexpr int HIT_RANGE = 85;     // une fusée touche si Goon est à moins de 85 px du centre
+inline constexpr int HIT_RANGE = 70;     // une fusée touche si Goon est à moins de 70 px du centre
 
 void createBossScene(lv_obj_t *parent);
 

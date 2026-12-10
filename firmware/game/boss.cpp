@@ -6,11 +6,11 @@
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-static const uint32_t TRIAL_MS = 120000;
+static const uint32_t TRIAL_MS = 70000;
 static const int GOON_HP = 9;
 static const uint32_t ROCKET_MS = 400;       // vol d'une fusée
 static const uint32_t RELOAD_MS = 900;       // attente de la fusée suivante
-static const uint32_t CHALLENGE_MS = 8000;   // temps pour polir ou ramoner
+static const uint32_t CHALLENGE_MS = 7000;   // temps pour polir ou ramoner
 static const uint32_t BOUQUET_PAUSE_MS = 1500;       // bouquet : pause permise entre deux lancers...
 static const uint32_t BOUQUET_PAUSE_STEP_MS = 50;    // ... raccourcie à chaque lancer réussi
 
@@ -291,7 +291,7 @@ const Trial BOSS_TRIAL = {
   .name = "boss",
   .background = "boss",
   .instructions = narration("Lance tes fusées sur Maître Goon :\ncoup sec avec la gourde quand il est dans le viseur !"),
-  .failure = dialogue(GOON, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
+  .failure = dialogue(GOON, "Même pas deux minutes, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
   .show = show,

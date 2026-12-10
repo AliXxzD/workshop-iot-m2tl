@@ -1,6 +1,6 @@
 #include "walk.h"
 
-#include <stdio.h>
+#include <Arduino.h>
 #include "gestures.h"
 #include "ui.h"
 
@@ -10,9 +10,14 @@ static const int JOY_DEADZONE = 800;         // écart au centre ignoré
 static const float PIXELS_PER_FRAME = 10;    // distance entre deux images de la marche
 static const uint32_t MAX_STEP_MS = 50;      // après une pause, Kevin ne fait pas de bond
 static const int FRAME_COUNT = 8;            // images de la marche
+static const uint32_t HICCUP_PERIOD_MS = 6000;   // ivre : un hoquet par période...
+static const uint32_t HICCUP_MS = 2000;          // ... pendant lequel gauche et droite s'inversent
 
 static const Scene *scene;
+static bool isDrunk;
+static uint32_t sceneStart;
 static lv_obj_t *kevin;
+static lv_obj_t *hiccupBox;
 static float kevinX;         // milieu de Kevin
 static float walked;         // distance parcourue, choisit l'image de marche
 static bool facingLeft;
@@ -24,17 +29,19 @@ static void drawKevin(const char *spriteName) {
   const lv_image_dsc_t *image = sprite(spriteName);
   if (lv_image_get_src(kevin) != image) lv_image_set_src(kevin, image);
   lv_obj_set_pos(kevin, (int)kevinX - image->header.w / 2, scene->groundY - image->header.h);
+  lv_obj_set_pos(hiccupBox, (int)kevinX + 10, scene->groundY - image->header.h - 40);
 }
 
 static void drawKevinIdle() {
   walked = 0;   // la marche repartira du premier pas
-  drawKevin(facingLeft ? "kevin_left_idle" : "kevin_right_idle");
+  if (isDrunk) drawKevin(facingLeft ? "drunk_left_2" : "drunk_right_2");   // pieds joints
+  else drawKevin(facingLeft ? "kevin_left_idle" : "kevin_right_idle");
 }
 
 static void drawKevinWalking() {
   const int frame = (int)(walked / PIXELS_PER_FRAME) % FRAME_COUNT + 1;
   char name[24];
-  snprintf(name, sizeof(name), "kevin_%s_%d", facingLeft ? "left" : "right", frame);
+  snprintf(name, sizeof(name), "%s_%s_%d", isDrunk ? "drunk" : "kevin", facingLeft ? "left" : "right", frame);
   drawKevin(name);
 }
 
@@ -65,14 +72,24 @@ static void createHint(lv_obj_t *parent, const char *text) {
   createLabel(box, text, FONT_TEXT, COLOR_BLACK);
 }
 
+static void createHiccupBox(lv_obj_t *parent) {
+  hiccupBox = createBox(parent, 0, 0, 80, 34, COLOR_CREAM, 3);
+  lv_obj_set_style_radius(hiccupBox, 12, 0);
+  createLabel(hiccupBox, "*hic*", FONT_TEXT, COLOR_BLACK);
+  setVisible(hiccupBox, false);
+}
+
 // ---- Marche ------------------------------------------------------------------
 
-void showWalk(lv_obj_t *parent, const Scene &newScene) {
+void showWalk(lv_obj_t *parent, const Scene &newScene, bool drunk) {
   scene = &newScene;
+  isDrunk = drunk;
+  sceneStart = millis();
   if (scene->hint) createHint(parent, scene->hint);
   if (scene->guardian) createGuardian(parent);
 
   kevin = lv_image_create(parent);
+  createHiccupBox(parent);
   kevinX = scene->startX;
   facingLeft = false;
   drawKevinIdle();
@@ -86,11 +103,18 @@ static int walkDirection(uint16_t joyX) {
   return 0;
 }
 
+// Vrai à la fin de chaque période, si Kevin est ivre.
+static bool isHiccuping(uint32_t now) {
+  return isDrunk && (now - sceneStart) % HICCUP_PERIOD_MS >= HICCUP_PERIOD_MS - HICCUP_MS;
+}
+
 bool updateWalk(uint16_t joyX, uint32_t now) {
   const uint32_t elapsed = LV_MIN(now - lastUpdate, MAX_STEP_MS);
   lastUpdate = now;
 
-  const int direction = walkDirection(joyX);
+  const bool hiccuping = isHiccuping(now);
+  setVisible(hiccupBox, hiccuping);
+  const int direction = hiccuping ? -walkDirection(joyX) : walkDirection(joyX);
   if (direction == 0) {
     drawKevinIdle();
     return false;

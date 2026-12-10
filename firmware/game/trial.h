@@ -48,6 +48,9 @@ void setTrialStatus(const char *text);
 // Petit mot affiché une seconde environ (« RATÉ ! »), dans une boîte centrée à y = 70.
 void showTrialMessage(const char *text, uint32_t color);
 
+// Retire du temps au chrono, pour punir une erreur pendant le jeu.
+void loseTrialTime(uint32_t ms);
+
 // Bruit de fond de la salle, mesuré pendant la consigne.
 int32_t roomNoise();
 

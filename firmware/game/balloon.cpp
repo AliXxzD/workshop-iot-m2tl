@@ -6,12 +6,13 @@
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-static const uint32_t TRIAL_MS = 30000;
-static const float RISE_PER_S = 25;           // pression gagnée en soufflant, en % par seconde
-static const float FALL_PER_S = 18;           // pression perdue sinon
-static const int GREEN_LOW = 70;              // zone verte, en % de pression
-static const int GREEN_HIGH = 85;
-static const uint32_t GREEN_GOAL_MS = 2000;   // temps cumulé dans le vert pour gagner
+static const uint32_t TRIAL_MS = 24000;
+static const uint32_t POP_PENALTY_MS = 3000;  // temps perdu quand le ballon éclate
+static const float RISE_PER_S = 34;           // pression gagnée en soufflant, en % par seconde
+static const float FALL_PER_S = 26;           // pression perdue sinon
+static const int GREEN_LOW = 72;              // zone verte, en % de pression
+static const int GREEN_HIGH = 84;
+static const uint32_t GREEN_GOAL_MS = 3500;   // temps cumulé dans le vert pour gagner
 static const uint32_t POP_MS = 700;
 static const uint32_t TWIST_MS = 1000;        // le clown tord le ballon
 static const uint32_t SWORD_MS = 1200;        // le sabre est montré
@@ -176,7 +177,8 @@ static void updateZone() {
 
 static void popBalloon(uint32_t now) {
   Serial.println("TRIAL_BALLOON pop");
-  showTrialMessage("PAF !", COLOR_RED);
+  loseTrialTime(POP_PENALTY_MS);
+  showTrialMessage("PAF ! -3 s", COLOR_RED);
   lv_obj_set_height(gaugeFill, 0);
   lv_obj_add_flag(balloon, LV_OBJ_FLAG_HIDDEN);
   lv_obj_remove_flag(popped, LV_OBJ_FLAG_HIDDEN);

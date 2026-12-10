@@ -1,17 +1,17 @@
-// Épreuve du fermier, 1re partie : crier pour tenir deux moutons à distance pendant 20 s.
+// Épreuve du fermier, 1re partie : crier pour tenir deux moutons à distance.
 #include "trial.h"
 
 #include <Arduino.h>
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-static const uint32_t TRIAL_MS = 20000;
+static const uint32_t TRIAL_MS = 25000;
 static const float SPEED_AT_START = 0.045f;   // pixels par ms
-static const float SPEED_AT_END = 0.115f;
+static const float SPEED_AT_END = 0.138f;
 static const float SLOW_SHEEP_RATIO = 0.6f;   // l'autre mouton est plus lent ; ils échangent à chaque cri
 static const float START_GAP = 220;           // pixels entre un mouton et Kevin
 static const float MAX_GAP = 250;             // au-delà, le mouton sortirait de l'écran
-static const float SHOUT_PUSH = 95;           // recul des moutons par cri
+static const float SHOUT_PUSH = 65;           // recul des moutons par cri
 static const uint32_t SCARED_MS = 400;        // durée du recul
 static const int HOP_HEIGHT = 24;             // hauteur du bond en arrière
 

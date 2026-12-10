@@ -11,6 +11,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
       {"workshop",  400, 140, 510, 620, "carpenter"},
     },
     .versusImage = "vs_carpenter",
+    .versusLineCount = 2,
     .versusLines = {
       dialogue(CARPENTER, "Alors, le disciple ? On vient se faire planter ?"),
       dialogue(CARPENTER, "Montre-moi si tu sais taper là où il faut."),
@@ -28,6 +29,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
       {"room_2",    398,  60, 370, 480, "sweep"},
     },
     .versusImage = "vs_sweep",
+    .versusLineCount = 2,
     .versusLines = {
       dialogue(SWEEP, "Ta cheminée, elle a pas vu le hérisson depuis combien de temps ?"),
       dialogue(SWEEP, "Vingt ans de saké, ça encrasse le conduit. Viens là, que je te montre comment on ramone."),
@@ -45,6 +47,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
       {"room_3",    398,  60, 370, 480, "clown"},
     },
     .versusImage = "vs_clown",
+    .versusLineCount = 2,
     .versusLines = {
       dialogue(CLOWN, "Souffle... Plus personne ne souffle dans mes ballons."),
       dialogue(CLOWN, "Vas-y longtemps, mais sache te retenir. D'habitude, ça m'éclate à la figure."),
@@ -62,6 +65,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
       {"room_4",    398,  60, 485, 595, "farmer"},
     },
     .versusImage = "vs_farmer",
+    .versusLineCount = 2,
     .versusLines = {
       dialogue(FARMER, "Te voilà enfin ! Garde ma ferme, moi je pars faire du goon."),
       dialogue(FARMER, "Hurle pour tenir les moutons, puis vide-moi les vaches. En rythme, elles aiment ça !"),
@@ -76,17 +80,20 @@ const Floor FLOORS[FLOOR_COUNT] = {
     .sceneCount = 2,
     .scenes = {
       {"landing_5", 398, 140, 690},
-      {"room_5",    398,  60, 470, 580, "genie"},
+      {"room_5",    398,  60, 385},   // sortie : la lampe, sur son socle
     },
     .versusImage = "vs_genie",
+    .versusLineCount = 3,
     .versusLines = {
-      dialogue(GENIE, "3 000 ans qu'on ne m'a pas frotté. Vas-y doucement, je suis sensible."),
-      dialogue(GENIE, "Les trois vœux, c'est fini. Astique ma lampe, puis arrose ma fleur."),
+      dialogue(GENIE, "3 000 ans qu'on ne m'avait pas frotté comme ça."),
+      dialogue(GENIE, "Trois vœux ? Pas de trois vœux. La maison ne fait plus ça."),
+      dialogue(GENIE, "Par contre, ma plante a soif. Arrose-la, et on verra."),
     },
     .trialCount = 2,
     .trials = {&LAMP_TRIAL, &FLOWER_TRIAL},
+    .trialsBeforeVersus = 1,   // le génie sort de la lampe
     .victoryImage = "win_genie",
-    .victoryLine = dialogue(GENIE, "Ouf... J'avais oublié que ça pouvait sortir si vite. Monte, petit."),
+    .victoryLine = dialogue(GENIE, "Elle a tout bu, la coquine. Monte, petit, t'as la main verte."),
   },
   // 6. Maître Goon
   {
@@ -96,6 +103,7 @@ const Floor FLOORS[FLOOR_COUNT] = {
       {"room_6",    398,  60, 460, 570, "master_goon"},
     },
     .versusImage = "vs_master_goon",
+    .versusLineCount = 2,
     .versusLines = {
       dialogue(GOON, "Tu es venu finir ce que tu as commencé trop tôt ?"),
       dialogue(GOON, "Moi, mes fusées partent quand JE veux. Voyons combien de temps tu tiens."),

@@ -5,8 +5,8 @@
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-static const uint32_t TRIAL_MS = 25000;
-static const int SOOT_COUNT = 6;
+static const uint32_t TRIAL_MS = 20000;
+static const int SOOT_COUNT = 7;
 static const int TURNS_PER_SOOT = 2;
 static const int TURNS_TO_WIN = SOOT_COUNT * TURNS_PER_SOOT;
 
@@ -32,7 +32,7 @@ struct Position {
 };
 // Du bas vers le haut : un nuage qui tombe n'en croise pas d'autre.
 static const Position SOOT_POSITIONS[SOOT_COUNT] = {
-  {473, 272}, {235, 264}, {470, 184}, {240, 172}, {474, 92}, {236, 80}
+  {473, 272}, {235, 264}, {470, 184}, {240, 172}, {474, 92}, {236, 80}, {140, 130}
 };
 
 static const uint32_t ROD_COLOR = 0xB9773E;
@@ -40,7 +40,7 @@ static const uint32_t SOOT_COLOR = 0x3A3033;
 
 // Un mot par nuage de suie retiré, sauf le dernier : l'épreuve est alors gagnée.
 static const char *const CHEERS[SOOT_COUNT - 1] = {
-  "ÇA RAMONE !", "PLUS PROFOND !", "ÇA COULISSE !", "ENCORE !", "PLUS VITE !"
+  "ÇA RAMONE !", "PLUS PROFOND !", "ÇA COULISSE !", "ENCORE !", "PLUS VITE !", "JUSQU'AU BOUT !"
 };
 
 // ---- État --------------------------------------------------------------------

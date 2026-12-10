@@ -6,12 +6,12 @@
 using gestures::SwingStrength;
 
 // ---- Réglages ----------------------------------------------------------------
-static const uint32_t TRIAL_MS = 25000;
-static const float RUBS_NEEDED = 48;          // bons frottements à réussir (24 allers-retours)
+static const uint32_t TRIAL_MS = 22000;
+static const float RUBS_NEEDED = 60;          // bons frottements à réussir (30 allers-retours)
 static const float BURN_PENALTY = 2;          // frottements perdus quand la lampe chauffe
 static const uint32_t BURN_MS = 600;          // lampe brûlante : les frottements ne comptent pas
-static const uint32_t SLEEP_DELAY_MS = 1500;  // sans bon frottement : le génie se rendort
-static const float SLEEP_LOSS_PER_S = 2;      // frottements perdus par seconde de sommeil
+static const uint32_t SLEEP_DELAY_MS = 800;   // sans bon frottement : le génie se rendort
+static const float SLEEP_LOSS_PER_S = 5;      // frottements perdus par seconde de sommeil
 
 static const uint32_t SOFT_MESSAGE_GAP_MS = 1500;
 static const uint32_t SMOKE_MS = 800;         // fumée de la victoire
@@ -100,7 +100,7 @@ static void start(uint32_t now) {
   lastSoftMessage = now;
   asleep = false;
   shakeSide = 1;
-  setTrialStatus("Désir du génie");
+  setTrialStatus("Astique la lampe");
   enterPhase(Phase::Rubbing, now);
 }
 
@@ -182,9 +182,9 @@ static TrialStatus update(uint32_t now) {
 const Trial LAMP_TRIAL = {
   .name = "LAMP",
   .background = "lamp",
-  .instructions = narration("Frotte la lampe : secoue la gourde de gauche à droite.\n"
-                            "Ni trop mou, ni trop fort !"),
-  .failure = dialogue(GENIE, "Trois mille ans que j'attends, et tu ne m'as rien fait. Je me rendors."),
+  .instructions = narration("Une vieille lampe... Frotte-la : secoue la gourde de gauche à droite.\n"
+                            "Ni trop mou, ni trop fort ! (clavier : F et G)"),
+  .failure = dialogue(KEVIN, "J'ai frotté, frotté... et rien n'est sorti. Comme d'habitude."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
   .show = show,

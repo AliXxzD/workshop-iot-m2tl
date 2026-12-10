@@ -5,9 +5,11 @@
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
+static const uint32_t TRIAL_MS = 24000;
+static const uint32_t MISS_PENALTY_MS = 2000;   // temps perdu à chaque coup raté
 static const int NAIL_COUNT = 3;
 static const int HITS_PER_NAIL = 3;
-static const uint32_t CURSOR_PERIOD_MS[NAIL_COUNT] = {1600, 1400, 1200};   // aller-retour du curseur
+static const uint32_t CURSOR_PERIOD_MS[NAIL_COUNT] = {1550, 1350, 1150};   // aller-retour du curseur
 static const int GREEN_WIDTH_PCT[NAIL_COUNT] = {25, 23, 21};               // part verte de la jauge
 static const uint32_t NAIL_DONE_MS = 800;   // pause avant le clou suivant
 static const uint32_t MALLET_DOWN_MS = 80;
@@ -124,7 +126,8 @@ static void feedNails(const gestures::ControllerSample &sample, uint32_t now) {
     hitNail(now);
   } else {
     Serial.println("STRIKE miss");
-    showTrialMessage("RATÉ !", COLOR_RED);
+    loseTrialTime(MISS_PENALTY_MS);
+    showTrialMessage("RATÉ ! -2 s", COLOR_RED);
   }
 }
 
@@ -144,7 +147,7 @@ const Trial NAILS_TRIAL = {
   .instructions = narration("Coup sec avec la gourde quand le curseur est dans le vert.\n"
                             "3 coups par clou ! (clavier : Espace)"),
   .failure = dialogue(CARPENTER, "Trop mou, petit. Reviens quand tu seras dur."),
-  .durationMs = 30000,
+  .durationMs = TRIAL_MS,
   .timeoutWins = false,
   .show = showNails,
   .start = startNails,

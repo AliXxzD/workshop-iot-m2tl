@@ -5,7 +5,6 @@
 #include "trial.h"
 
 const int FLOOR_COUNT = 6;
-const int VERSUS_LINE_COUNT = 2;
 
 // Scène que Kevin traverse à pied, de gauche à droite. Positions en pixels.
 struct Scene {
@@ -22,9 +21,11 @@ struct Floor {
   int sceneCount;
   Scene scenes[4];
   const char *versusImage;
-  Line versusLines[VERSUS_LINE_COUNT];
+  int versusLineCount;
+  Line versusLines[3];
   int trialCount;
   const Trial *trials[2];
+  int trialsBeforeVersus;   // épreuves jouées avant que le gardien se montre
   const char *victoryImage;
   Line victoryLine;
 };

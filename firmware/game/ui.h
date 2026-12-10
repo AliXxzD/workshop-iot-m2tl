@@ -21,6 +21,9 @@ LV_FONT_DECLARE(font_game_48);
 // Rectangle plein à bord noir, insensible au toucher.
 lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int border);
 
+// Affiche ou cache un objet ; sans effet s'il est déjà dans cet état.
+void setVisible(lv_obj_t *obj, bool visible);
+
 // Texte centré dans son parent, à agrandir ou déplacer par l'appelant.
 lv_obj_t *createLabel(lv_obj_t *parent, const char *text, const lv_font_t *font, uint32_t color);
 

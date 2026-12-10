@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets/source"
 PORTRAITS = ASSETS / "characters/portraits"
-KEVIN_WALK = ROOT / "assets/sprites/kevin/walk"
+KEVIN_SPRITES = ROOT / "assets/sprites/kevin"
 OUTPUT = ROOT / "build/images.bin"
 
 WIDTH, HEIGHT = 800, 480
@@ -94,6 +94,14 @@ def compose_versus(kevin_name, guardian_name):
     return image
 
 
+def compose_sake():
+    """Kevin ivre, à gauche ; les choix s'affichent à droite."""
+    image = load_background("fights/versus.png")
+    kevin = load_portrait("kevin_drunk")
+    image.paste(kevin, (PORTRAIT_MARGIN, HEIGHT - PORTRAIT_HEIGHT), kevin)
+    return image
+
+
 def reduce_colors(image):
     reduced = image.quantize(256, Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE)
     return reduced.convert("RGB")
@@ -105,6 +113,7 @@ def make_backgrounds():
     for guardian in GUARDIANS:
         images[f"vs_{guardian}"] = compose_versus("kevin_angry", f"{guardian}_confident")
         images[f"win_{guardian}"] = compose_versus("kevin_neutral", f"{guardian}_defeated")
+    images["sake"] = compose_sake()
     images = {name: reduce_colors(image) for name, image in images.items()}
     images.update({name: load_background(source) for name, source in WALK_SOURCES.items()})
     return images
@@ -175,10 +184,12 @@ def make_group(names, width=None, height=None):
 
 def make_kevin():
     sprites = {}
-    for side in ("right", "left"):
-        for frame in range(1, 9):
-            kevin = load(KEVIN_WALK / f"{side}_{frame}.png")   # toutes ont déjà la même boîte
-            sprites[f"kevin_{side}_{frame}"] = scale(kevin, KEVIN_HEIGHT / kevin.height)
+    for name, animation in (("kevin", "walk"), ("drunk", "walk_drunk")):
+        for side in ("right", "left"):
+            for frame in range(1, 9):
+                # Toutes les images d'une animation ont déjà la même boîte.
+                kevin = load(KEVIN_SPRITES / f"{animation}/{side}_{frame}.png")
+                sprites[f"{name}_{side}_{frame}"] = scale(kevin, KEVIN_HEIGHT / kevin.height)
     idle = crop(load(ASSETS / "characters/kevin_side_neutral.png"))
     idle = scale(idle, KEVIN_HEIGHT / idle.height)
     sprites["kevin_right_idle"] = idle

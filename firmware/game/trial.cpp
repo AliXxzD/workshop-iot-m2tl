@@ -51,6 +51,8 @@ void showTrialMessage(const char *text, uint32_t color) {
   messageStart = millis();
 }
 
+void loseTrialTime(uint32_t ms) { phaseStart -= ms; }   // comme si le jeu avait commencé plus tôt
+
 int32_t roomNoise() { return calibration.baseline(); }   // 0 si aucun échantillon n'est arrivé
 
 lv_obj_t *createSprite(lv_obj_t *parent, const char *name, int x, int y) {
@@ -98,9 +100,7 @@ static void createMessage(lv_obj_t *parent) {
   lv_obj_add_flag(messageBox, LV_OBJ_FLAG_HIDDEN);
 }
 
-static void hideMessage() {
-  if (!lv_obj_has_flag(messageBox, LV_OBJ_FLAG_HIDDEN)) lv_obj_add_flag(messageBox, LV_OBJ_FLAG_HIDDEN);
-}
+static void hideMessage() { setVisible(messageBox, false); }
 
 // ---- Consigne ----------------------------------------------------------------
 

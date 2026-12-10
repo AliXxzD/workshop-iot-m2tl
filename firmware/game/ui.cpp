@@ -14,6 +14,10 @@ lv_obj_t *createBox(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color
   return box;
 }
 
+void setVisible(lv_obj_t *obj, bool visible) {
+  if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) == visible) lv_obj_set_flag(obj, LV_OBJ_FLAG_HIDDEN, !visible);
+}
+
 lv_obj_t *createLabel(lv_obj_t *parent, const char *text, const lv_font_t *font, uint32_t color) {
   lv_obj_t *label = lv_label_create(parent);
   lv_label_set_text(label, text);

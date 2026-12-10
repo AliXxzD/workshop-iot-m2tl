@@ -14,11 +14,12 @@
 #include "display.h"
 #include "floors.h"
 #include "image_pack.h"
+#include "sake.h"
 #include "trial_runner.h"
 #include "ui.h"
 #include "walk.h"
 
-enum class Screen { Home, Comic, Walk, Versus, Trial, Victory, GameOver, GoonKing, Error };
+enum class Screen { Home, Comic, Walk, Versus, Trial, Victory, Sake, GameOver, GoonKing, Error };
 enum class Transition { None, Closing, Opening };
 
 static const uint32_t SKIP_HOLD_MS = 1500;   // Start maintenu : passe la BD
@@ -32,6 +33,7 @@ static int floorIndex = 0;  // étage, de 0 à FLOOR_COUNT - 1 ; FLOOR_COUNT pou
 static int step = 0;        // case de la BD, scène ou épreuve de l'étage
 static int lineIndex = 0;   // réplique affichée
 static int lives = MAX_LIVES;
+static bool drunk = false;  // Kevin a bu avant cet étage
 
 static Transition transition;
 static Screen nextScreen;
@@ -74,9 +76,15 @@ static lv_obj_t *createStartButton() {
   return button;
 }
 
-static void showHome() {
+// Remet la partie à neuf, à l'étage donné.
+static void resetGame(int floor) {
   lives = MAX_LIVES;
-  floorIndex = 0;
+  drunk = false;
+  floorIndex = floor;
+}
+
+static void showHome() {
+  resetGame(0);
   createTitle(content, "VENGEANCE OF THE GOON");
   touchTarget = createStartButton();
 }
@@ -100,13 +108,6 @@ static void showOnlyLine(const Line &line, BoxPlace place = BoxPlace::Top) {
   showLine(content, line, place);
 }
 
-static void showVictoryLine() {
-  showOnlyLine(currentFloor().victoryLine);
-  lv_obj_t *box = createBox(content, 250, 436, 300, 34, COLOR_CREAM, 2);
-  lv_obj_t *label = createLabel(box, "", FONT_TEXT, COLOR_BLACK);
-  lv_label_set_text_fmt(label, "Gorgée de saké ! Vies : %d", lives);
-}
-
 static void showEnding() {
   showOnlyLine(ENDING_LINE, BoxPlace::Bottom);
   createTitle(content, "GOON KING");
@@ -116,7 +117,7 @@ static void showEnding() {
 static void showCurrentLine() {
   if (screen == Screen::Comic) showOnlyLine(comicLine(step, lineIndex), comicBoxPlace(step));
   if (screen == Screen::Versus) showOnlyLine(currentFloor().versusLines[lineIndex]);
-  if (screen == Screen::Victory) showVictoryLine();
+  if (screen == Screen::Victory) showOnlyLine(currentFloor().victoryLine);
   if (screen == Screen::GoonKing) showEnding();
 }
 
@@ -138,6 +139,7 @@ static const char *backgroundName(Screen s) {
     case Screen::Versus:   return currentFloor().versusImage;
     case Screen::Trial:    return currentTrial().background;
     case Screen::Victory:  return currentFloor().victoryImage;
+    case Screen::Sake:     return "sake";
     case Screen::GameOver: return "game_over";
     case Screen::GoonKing: return "goon_king";
     case Screen::Error:    return nullptr;
@@ -153,8 +155,9 @@ static void showScreen(Screen s) {
   screen = setBackground(name) ? s : Screen::Error;
 
   if (screen == Screen::Home) showHome();
-  if (screen == Screen::Walk) showWalk(content, currentFloor().scenes[step]);
+  if (screen == Screen::Walk) showWalk(content, currentFloor().scenes[step], drunk);
   if (screen == Screen::Trial) showTrial(content, currentTrial(), lives);
+  if (screen == Screen::Sake) showSake(content, lives, MAX_LIVES);
   if (screen == Screen::GameOver) showGameOver();
   if (screen == Screen::Error) showError();
 }
@@ -186,11 +189,16 @@ static void updateTransition() {
   showCurrentLine();
 }
 
-// Raccourci de test : 1 à 6 pour le versus d'un gardien, 7 pour le champagne.
+// Rencontre du gardien, ou première épreuve s'il ne se montre qu'après.
+static void meetGuardian() {
+  goTo(currentFloor().trialsBeforeVersus > 0 ? Screen::Trial : Screen::Versus);
+}
+
+// Raccourci de test : 1 à 6 pour le gardien d'un étage, 7 pour le champagne.
 static void jumpTo(int number) {
-  lives = MAX_LIVES;
-  floorIndex = number - 1;
-  goTo(isChampagne() ? Screen::Trial : Screen::Versus);
+  resetGame(number - 1);
+  if (isChampagne()) goTo(Screen::Trial);
+  else meetGuardian();
 }
 
 // ---- Start ------------------------------------------------------------------
@@ -226,43 +234,61 @@ static void updateComic(bool startPressed) {
 static void updateWalkScreen() {
   if (!updateWalk(controllerSample().joy_x, millis())) return;
   if (step + 1 < currentFloor().sceneCount) goTo(Screen::Walk, step + 1);
-  else goTo(Screen::Versus);
+  else meetGuardian();
 }
 
 static void nextVersusLine() {
   lineIndex++;
-  if (lineIndex < VERSUS_LINE_COUNT) showCurrentLine();
-  else goTo(Screen::Trial);
-}
-
-static void beatGuardian() {
-  lives = min(lives + 1, MAX_LIVES);
-  goTo(Screen::Victory);
+  if (lineIndex < currentFloor().versusLineCount) showCurrentLine();
+  else goTo(Screen::Trial, currentFloor().trialsBeforeVersus);
 }
 
 static void winTrial() {
+  const int next = step + 1;
   if (isChampagne()) goTo(Screen::GoonKing);
-  else if (step + 1 < currentFloor().trialCount) goTo(Screen::Trial, step + 1);
-  else beatGuardian();
+  else if (next == currentFloor().trialsBeforeVersus) goTo(Screen::Versus);
+  else if (next < currentFloor().trialCount) goTo(Screen::Trial, next);
+  else goTo(Screen::Victory);
 }
 
-static void loseLife() {
+// Retire une vie ; faux s'il n'en reste plus, la partie est alors finie.
+static bool loseLife() {
   lives--;
-  if (lives > 0) showTrial(content, currentTrial(), lives);
-  else goTo(Screen::GameOver);
+  if (lives > 0) return true;
+  goTo(Screen::GameOver);
+  return false;
 }
 
 static void updateTrialScreen(bool startPressed) {
   switch (updateTrial(startPressed, millis())) {
-    case TrialEvent::Won:  winTrial(); break;
-    case TrialEvent::Lost: loseLife(); break;
-    case TrialEvent::None: break;
+    case TrialEvent::Won:
+      winTrial();
+      break;
+    case TrialEvent::Lost:
+      if (loseLife()) showTrial(content, currentTrial(), lives);
+      break;
+    case TrialEvent::None:
+      break;
   }
 }
 
 static void climbToNextFloor() {
   floorIndex++;
   goTo(isChampagne() ? Screen::Trial : Screen::Walk);
+}
+
+// Pas de saké après Maître Goon : le champagne attend.
+static void leaveVictory() {
+  if (floorIndex + 1 < FLOOR_COUNT) goTo(Screen::Sake);
+  else climbToNextFloor();
+}
+
+static void updateSakeScreen(bool startPressed) {
+  const SakeChoice choice = updateSake(controllerSample().joy_x, startPressed);
+  if (choice == SakeChoice::None) return;
+  drunk = choice == SakeChoice::Drink;
+  if (drunk) lives++;
+  climbToNextFloor();
 }
 
 static void updateScreen(bool startPressed) {
@@ -283,7 +309,10 @@ static void updateScreen(bool startPressed) {
       updateTrialScreen(startPressed);
       break;
     case Screen::Victory:
-      if (startPressed) climbToNextFloor();
+      if (startPressed) leaveVictory();
+      break;
+    case Screen::Sake:
+      updateSakeScreen(startPressed);
       break;
     case Screen::GameOver:
     case Screen::GoonKing:

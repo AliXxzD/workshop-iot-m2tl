@@ -40,8 +40,6 @@ static lv_obj_t *orderLabel;
 static Firework fireworks[FIREWORK_COUNT];
 static int nextFirework;
 
-static void setVisible(lv_obj_t *obj, bool visible) { lv_obj_set_flag(obj, LV_OBJ_FLAG_HIDDEN, !visible); }
-
 // ---- Création ----------------------------------------------------------------
 
 static lv_obj_t *createCentered(lv_obj_t *parent, const char *name, int x, int y) {
