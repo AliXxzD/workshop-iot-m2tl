@@ -12,7 +12,7 @@ static const uint32_t MISS_PENALTY_MS = 2000;   // temps perdu à chaque coup ra
 static const int NAIL_COUNT = 3;
 static const int HITS_PER_NAIL = 3;
 static const uint32_t CURSOR_PERIOD_MS[NAIL_COUNT] = {1550, 1350, 1150};   // aller-retour du curseur
-static const int GREEN_WIDTH_PCT[NAIL_COUNT] = {25, 23, 21};               // part verte de la jauge
+static const int GREEN_WIDTH_PCT[NAIL_COUNT] = {32, 29, 26};               // part verte de la jauge
 // Le dernier clou se tord : le vert change de place à chaque coup (milieu, en % de la jauge).
 static const int BENT_GREEN_PCT[HITS_PER_NAIL] = {50, 28, 70};
 static const uint32_t NAIL_DONE_MS = 800;   // pause avant le clou suivant
