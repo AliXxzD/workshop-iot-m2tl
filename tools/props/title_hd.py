@@ -20,14 +20,14 @@ SCREEN = dict(name="title_screen",
               water=[(300, 500)])
 INFO = {}
 
-def build(anim=False):
+def build(anim=False, pagoda_h=214):
     WD.SUN = SUN; SC.SUN = SUN
     strip = WD.world([SCREEN]).hd()
     spans = [tuple(s) for s in SCREEN["water"]]
     INFO["water"] = LI.water_mask(LI._arr(strip), spans)
     LI.water_light(strip, spans, SUN)
     import temple
-    INFO["pagoda"] = SC.place(strip, temple.pagoda().hd(), 400, SC.PATH_BACK - 4, 214)
+    INFO["pagoda"] = SC.place(strip, temple.pagoda().hd(), 400, SC.PATH_BACK - 4 + (pagoda_h - 214) // 6, pagoda_h)
     INFO["torii"] = SC.place(strip, torii().hd(), 150, SC.PATH_BACK + 4, 230)
     T = toro().hd()
     INFO["flames"] = [SC.place(strip, T, x, SC.PATH_BACK + 2, 96, glow=True) for x in (270, 540)]

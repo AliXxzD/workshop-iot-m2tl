@@ -96,3 +96,6 @@ Contenu généré à l'aide de l'IA. Modèle `seedance_2_0`, mode `fast`, 4 s, 4
 
 ### 2026-12-10 · Menu d'accueil avec le bouton JOUER
 `tools/props/menu_ui.py`, `assets/maps/ui/menu/*`, pages Menu et Main du canvas de design · contenu généré à l'aide de l'IA (Claude). Boutons en cartoon HD (plaque de laque rouge, cadre doré, capuchons de bronze, médaillons étoilés) en trois états : normal, sélectionné, appuyé ; sans texte (libellés écrits par l'interface). Nouvelle page Menu dans le canvas : fond d'accueil HD, logo, gros bouton JOUER vers la cinématique, boutons CALIBRER LA GOURDE et CRÉDITS ; l'écran de chargement y mène.
+
+### 2026-12-10 · Menu d'accueil « face-à-face »
+`tools/props/menu_faceoff.py`, `title_hd.py` (taille de la pagode), `assets/maps/ui/menu/menu_{fond,kevin,goon,faceoff,apercu}.png`, page Menu du canvas · contenu généré à l'aide de l'IA (Claude). Pagode agrandie (360 px) au centre ; Kevin et Maître Goon en grand de chaque côté qui se toisent. Les personnages sont les images de l'équipe (`assets/source/characters/kevin_side.png`, `master_goon_ref.png`), seulement recadrées, mises à l'échelle, Goon retourné pour faire face, teinte du couchant et liseré chaud, ombre au sol. Bouton JOUER en bas au centre, liens Calibrer la gourde / Crédits dessous ; dans le canvas les persos entrent en glissant et respirent.
