@@ -1,4 +1,4 @@
-// Épreuve du fermier, 2e partie : traire la vache au joystick, de haut en bas et en rythme.
+// Épreuve du fermier, 2e partie : traire la vache en tirant la banane vers le bas, en rythme.
 #include "trial.h"
 
 #include <Arduino.h>
@@ -7,15 +7,24 @@
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-// Le rythme et sa tolérance sont dans gestures.h (MILK_TARGET_PERIOD_MS, MILK_TOLERANCE_PCT).
-static const uint32_t TRIAL_MS = 24000;
-static const int MILK_GOAL = 18;           // bons coups pour gagner
+static const gestures::Axis MILK_AXIS = gestures::VERTICAL_AXIS;   // à régler une fois le capteur collé
+static const int32_t MILK_DEADBAND = 600;        // mouvement minimal (~0,15 g) : un geste doux suffit
+
+// Durée d'un aller-retour de la banane
+static const uint32_t TARGET_PERIOD_MS = 700;    // celle de la boule
+static const uint32_t SLOWEST_PERIOD_MS = 910;   // dans le rythme : cible +/- 30 %
+static const uint32_t FASTEST_PERIOD_MS = 490;
+static const uint32_t KICK_PERIOD_MS = 400;      // plus rapide : la vache rue
+static const uint32_t BOUNCE_MS = 250;           // plus rapide encore : tremblement, ignoré
+
+static const uint32_t TRIAL_MS = 26000;
+static const int MILK_GOAL = 14;           // bons coups pour gagner
 static const uint32_t ANGRY_MS = 600;      // durée de la ruade
 static const uint32_t SQUIRT_MS = 180;     // durée du filet de lait
 static const uint32_t SPLASH_MS = 420;     // durée du vol des gouttes
 static const uint32_t WIN_MS = 700;        // laisse voir le dernier jet
 
-// Surprise à mi-jauge : le rythme accélère (600 ms -> 545 ms par aller-retour)
+// Surprise à mi-jauge : le rythme accélère (700 ms -> 636 ms par aller-retour)
 static const uint32_t FRENZY_BOOST_PCT = 10;
 
 // ---- Placement (pixels) ------------------------------------------------------
@@ -39,7 +48,7 @@ static const int BAR_H = 260;
 static const int GAUGE_X = 116;
 static const int GUIDE_X = 628;     // milieu du rail
 static const int RAIL_W = 12;
-static const int KNOB_SIZE = 52;    // boule qui imite le joystick
+static const int KNOB_SIZE = 52;    // boule à suivre avec la banane
 
 static const int BUCKET_COUNT = 3;
 static const char *const BUCKETS[BUCKET_COUNT] = {"bucket_1", "bucket_2", "bucket_3"};
@@ -52,7 +61,9 @@ static uint32_t angryStart;
 static uint32_t squirtStart;
 static uint32_t rhythmStart;
 static uint32_t frenzyStart;
-static gestures::MilkingDetector detector;
+static bool hasStroked;     // au moins un coup depuis le début
+static uint32_t lastStroke; // en temps du rythme
+static gestures::SwingDetector detector;
 
 static const int DROP_COUNT = 5;
 static lv_obj_t *drops[DROP_COUNT];
@@ -176,7 +187,7 @@ static uint32_t rhythmTime(uint32_t now) {
 
 // La boule descend puis remonte, une fois par période du rythme ; elle part du haut.
 static void moveKnob(uint32_t now) {
-  const float turns = rhythmTime(now) % gestures::MILK_TARGET_PERIOD_MS / (float)gestures::MILK_TARGET_PERIOD_MS;
+  const float turns = rhythmTime(now) % TARGET_PERIOD_MS / (float)TARGET_PERIOD_MS;
   const float depth = (1 - cosf(turns * 2 * (float)M_PI)) / 2;   // 0 en haut, 1 en bas
   lv_obj_set_y(knob, BAR_Y + (int)((BAR_H - KNOB_SIZE) * depth));
 }
@@ -198,7 +209,8 @@ static void drawMilk(uint32_t now) {
 // ---- Déroulement -------------------------------------------------------------
 
 static void startCow(uint32_t now) {
-  detector = gestures::MilkingDetector();
+  detector = gestures::SwingDetector(MILK_AXIS, MILK_DEADBAND);
+  hasStroked = false;
   rhythmStart = now;
 }
 
@@ -212,7 +224,6 @@ static void startFrenzy(uint32_t now) {
 static void fillBucket(uint32_t now) {
   milk++;
   squirtStart = now;
-  kevinActs(now);
   bounceBucket();
   showMilk();
   if (milk == MILK_GOAL / 2 && !isFrenzied) startFrenzy(now);
@@ -226,29 +237,35 @@ static void angerCow(uint32_t now) {
   setImage(cow, "cow_angry");
   lv_obj_set_x(cow, COW_X - KICK_SHIFT);
   setVisible(straw, false);
-  kevinActs(now);
   guardianLaughs(now);
   showMilk();
   showTrialMessage("DOUCEMENT !", COLOR_RED);
 }
 
+// Un aller-retour = deux demi-mouvements : on en compte un sur deux, toujours dans le même sens.
+static bool detectStroke(const gestures::ControllerSample &sample, uint32_t now) {
+  if (detector.update(sample, now) == gestures::SwingStrength::None) return false;
+  return detector.swings() % 2 == 0;
+}
+
+static void judgeStroke(uint32_t period, uint32_t now) {
+  if (period > SLOWEST_PERIOD_MS) showTrialMessage("PLUS VITE !", COLOR_RED);
+  else if (period >= FASTEST_PERIOD_MS) fillBucket(now);
+  else if (period >= KICK_PERIOD_MS) showTrialMessage("DOUCEMENT !", COLOR_RED);
+  else angerCow(now);
+  Serial.printf("TRIAL_COW stroke period=%u milk=%d\n", (unsigned)period, milk);
+}
+
 static void feedCow(const gestures::ControllerSample &sample, uint32_t now) {
-  if (milk == MILK_GOAL) return;
-  switch (detector.update(sample, rhythmTime(now))) {
-    case gestures::Beat::None:
-      return;
-    case gestures::Beat::OnBeat:
-      fillBucket(now);
-      break;
-    case gestures::Beat::TooFast:
-      angerCow(now);
-      break;
-    case gestures::Beat::TooSlow:
-      kevinActs(now);
-      showTrialMessage("PLUS VITE !", COLOR_RED);
-      break;
-  }
-  Serial.printf("TRIAL_COW stroke milk=%d\n", milk);
+  if (milk == MILK_GOAL || !detectStroke(sample, now)) return;
+  const uint32_t stroke = rhythmTime(now);
+  const uint32_t period = stroke - lastStroke;
+  if (hasStroked && period < BOUNCE_MS) return;
+
+  kevinActs(now);
+  if (hasStroked) judgeStroke(period, now);
+  hasStroked = true;
+  lastStroke = stroke;
 }
 
 static void calmCow(uint32_t now) {
@@ -271,7 +288,7 @@ static TrialStatus updateCow(uint32_t now) {
 const Trial COW_TRIAL = {
   .name = "cow",
   .background = "cow",
-  .instructions = narration("Trais la vache : joystick en haut, en bas, en suivant le rythme !"),
+  .instructions = narration("Trais la vache : banane vers le bas, vers le haut, en suivant la boule !"),
   .failure = dialogue(FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
