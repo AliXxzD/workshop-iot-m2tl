@@ -16,17 +16,15 @@ static const uint32_t SOOT_FALL_MS = 350;
 
 // ---- Placement (pixels) ------------------------------------------------------
 static const int FLUE_X = 400;           // milieu du conduit
-static const int FLUE_TOP = 60;
-static const int FLUE_W = 344;
 static const int BRUSH_REST_Y = 110;
 static const int BRUSH_LOW_Y = 178;      // le hérisson touche le foyer
 static const int ROD_W = 14;
 static const int ROD_OVERLAP = 6;        // bout du manche caché par le hérisson
 static const int HEARTH_Y = 360;         // la suie y disparaît
 static const int GAUGE_X = 722;
-static const int GAUGE_Y = 130;
+static const int GAUGE_Y = 160;
 static const int GAUGE_W = 40;
-static const int GAUGE_H = 300;
+static const int GAUGE_H = 250;
 
 struct Position {
   int x;
@@ -37,7 +35,6 @@ static const Position SOOT_POSITIONS[SOOT_COUNT] = {
   {473, 272}, {235, 264}, {470, 184}, {240, 172}, {474, 92}, {236, 80}
 };
 
-static const uint32_t FLUE_COLOR = 0x7A6253;   // plus clair que le fond : le hérisson noir ressort
 static const uint32_t ROD_COLOR = 0xB9773E;
 static const uint32_t SOOT_COLOR = 0x3A3033;
 
@@ -45,8 +42,6 @@ static const uint32_t SOOT_COLOR = 0x3A3033;
 static const char *const CHEERS[SOOT_COUNT - 1] = {
   "ÇA RAMONE !", "PLUS PROFOND !", "ÇA COULISSE !", "ENCORE !", "PLUS VITE !"
 };
-
-static constexpr Speaker SWEEP_SPEAKER = {"Ramoneur", 0x3A3033};
 
 // ---- État --------------------------------------------------------------------
 static int turns;
@@ -69,16 +64,15 @@ static void createGauge(lv_obj_t *parent) {
   lv_obj_align(gaugeFill, LV_ALIGN_BOTTOM_MID, 0, 0);
 }
 
-// Longueur du manche quand le haut du hérisson est à la hauteur y.
-static int rodHeight(int y) { return y - FLUE_TOP + ROD_OVERLAP; }
+// Longueur du manche, qui descend du haut de l'écran, quand le haut du hérisson est à la hauteur y.
+static int rodHeight(int y) { return y + ROD_OVERLAP; }
 
 static void showSweep(lv_obj_t *parent) {
   turns = 0;
-  createBox(parent, FLUE_X - FLUE_W / 2, FLUE_TOP, FLUE_W, HEARTH_Y - FLUE_TOP, FLUE_COLOR, 4);
   for (int i = 0; i < SOOT_COUNT; i++) {
     soots[i] = createSprite(parent, "soot", SOOT_POSITIONS[i].x, SOOT_POSITIONS[i].y);
   }
-  rod = createBox(parent, FLUE_X - ROD_W / 2, FLUE_TOP, ROD_W, rodHeight(BRUSH_REST_Y), ROD_COLOR, 3);
+  rod = createBox(parent, FLUE_X - ROD_W / 2, 0, ROD_W, rodHeight(BRUSH_REST_Y), ROD_COLOR, 3);
   const int brushWidth = sprite("sweep_brush")->header.w;
   brush = createSprite(parent, "sweep_brush", FLUE_X - brushWidth / 2, BRUSH_REST_Y);
   createGauge(parent);
@@ -156,8 +150,8 @@ const Trial SWEEP_TRIAL = {
   .name = "SWEEP",
   .background = "sweep",
   .instructions = narration("Fais tourner le joystick en rond pour ramoner le conduit !\n"
-                            "(clavier : flèches en rond, sans jamais tout lâcher)"),
-  .failure = dialogue(SWEEP_SPEAKER, "Trois petits tours et puis s'en va ? Mon conduit mérite mieux que ça."),
+                            "(clavier : flèches en rond)"),
+  .failure = dialogue(SWEEP, "Trois petits tours et puis s'en va ? Mon conduit mérite mieux que ça."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
   .show = showSweep,

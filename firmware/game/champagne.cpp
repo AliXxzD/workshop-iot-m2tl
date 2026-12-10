@@ -133,7 +133,7 @@ static TrialStatus update(uint32_t now) {
   if (state == gestures::ChampagneState::Ready) tremble(now);
   if (state != gestures::ChampagneState::Popped) return TrialStatus::Playing;
   updateParty(now - popStart);
-  return now - popStart >= PARTY_MS ? TrialStatus::Won : TrialStatus::Playing;
+  return now - popStart >= PARTY_MS ? TrialStatus::Won : TrialStatus::Winning;
 }
 
 // Sans chrono ni échec : la réplique d'échec ne s'affiche jamais.

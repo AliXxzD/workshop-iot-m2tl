@@ -28,8 +28,6 @@ static const int GUIDE_X = 650;     // milieu du rail
 static const int RAIL_W = 12;
 static const int KNOB_SIZE = 52;    // boule qui imite le joystick
 
-static constexpr Speaker COW_FARMER = {"Fermier", 0x2F6FB0};
-
 static const int BUCKET_COUNT = 3;
 static const char *const BUCKETS[BUCKET_COUNT] = {"bucket_1", "bucket_2", "bucket_3"};
 
@@ -160,7 +158,7 @@ const Trial COW_TRIAL = {
   "cow",
   "cow",
   narration("Trais la vache : joystick en haut, en bas, en suivant le rythme !"),
-  dialogue(COW_FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
+  dialogue(FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
   TRIAL_MS,
   false,
   showCow,

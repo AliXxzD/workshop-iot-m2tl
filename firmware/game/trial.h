@@ -6,7 +6,8 @@
 #include "dialogue.h"
 #include "gestures.h"
 
-enum class TrialStatus { Playing, Won, Lost };
+// Winning : l'épreuve est gagnée mais montre encore une animation, le chrono ne compte plus.
+enum class TrialStatus { Playing, Winning, Won, Lost };
 
 struct Trial {
   const char *name;         // trace série

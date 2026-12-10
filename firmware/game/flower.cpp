@@ -26,8 +26,6 @@ static const int GAUGE_W = 400;
 static const int GAUGE_H = 28;
 static const int GAUGE_Y = 440;
 
-static constexpr Speaker FLOWER_GENIE = {"Génie", 0x7A4FB0};
-
 // ---- État --------------------------------------------------------------------
 static uint32_t lastUpdate;
 static uint32_t lastSlowMessage;
@@ -148,7 +146,7 @@ static void updateWater(uint32_t elapsedMs, uint32_t now) {
 static TrialStatus update(uint32_t now) {
   const uint32_t elapsedMs = now - lastUpdate;
   lastUpdate = now;
-  if (blooming) return now - bloomStart >= BLOOM_MS ? TrialStatus::Won : TrialStatus::Playing;
+  if (blooming) return now - bloomStart >= BLOOM_MS ? TrialStatus::Won : TrialStatus::Winning;
   updateWater(elapsedMs, now);
   return TrialStatus::Playing;
 }
@@ -157,7 +155,7 @@ const Trial FLOWER_TRIAL = {
   .name = "FLOWER",
   .background = "flower",
   .instructions = narration("Arrose ma fleur de saké :\nagite le joystick le plus vite possible !"),
-  .failure = dialogue(FLOWER_GENIE, "Trois mille ans de sécheresse, et tu t'essouffles avant la fin. Typique."),
+  .failure = dialogue(GENIE, "Trois mille ans de sécheresse, et tu t'essouffles avant la fin. Typique."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
   .show = show,

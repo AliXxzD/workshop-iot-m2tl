@@ -6,12 +6,12 @@
 
 // ---- Réglages ----------------------------------------------------------------
 static const uint32_t TRIAL_MS = 20000;
-static const float SPEED_AT_START = 0.050f;   // pixels par ms
-static const float SPEED_AT_END = 0.140f;
+static const float SPEED_AT_START = 0.045f;   // pixels par ms
+static const float SPEED_AT_END = 0.115f;
 static const float SLOW_SHEEP_RATIO = 0.6f;   // l'autre mouton est plus lent ; ils échangent à chaque cri
-static const float START_GAP = 250;           // pixels entre un mouton et Kevin
-static const float MAX_GAP = 300;
-static const float SHOUT_PUSH = 110;          // recul des moutons par cri
+static const float START_GAP = 220;           // pixels entre un mouton et Kevin
+static const float MAX_GAP = 250;             // au-delà, le mouton sortirait de l'écran
+static const float SHOUT_PUSH = 95;           // recul des moutons par cri
 static const uint32_t SCARED_MS = 400;        // durée du recul
 static const int HOP_HEIGHT = 24;             // hauteur du bond en arrière
 
@@ -21,8 +21,6 @@ static const uint32_t WALK_FRAME_MS = 200;
 // ---- Placement (pixels) ------------------------------------------------------
 static const int GROUND_Y = 384;   // sol, sous les pieds
 static const int KEVIN_X = 400;    // milieu de Kevin
-
-static constexpr Speaker SHEEP_FARMER = {"Fermier", 0x2F6FB0};
 
 // ---- État --------------------------------------------------------------------
 struct Sheep {
@@ -158,7 +156,7 @@ const Trial SHEEP_TRIAL = {
   "sheep",
   "sheep",
   narration("Les moutons veulent un câlin.\nHURLE dans la gourde pour les tenir à distance !"),
-  dialogue(SHEEP_FARMER, "Je pars faire du goon dix minutes, et je te retrouve sous un mouton ?!"),
+  dialogue(FARMER, "Je pars faire du goon dix minutes, et je te retrouve sous un mouton ?!"),
   TRIAL_MS,
   true,
   showSheep,

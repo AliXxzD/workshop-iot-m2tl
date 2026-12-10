@@ -16,7 +16,6 @@ static const uint32_t POP_MS = 700;
 static const uint32_t TWIST_MS = 1000;        // le clown tord le ballon
 static const uint32_t SWORD_MS = 1200;        // le sabre est montré
 static const uint32_t BOUNCE_MS = 600;
-static const uint32_t CHRONO_MARGIN_MS = 300; // victoire donnée avant que le chrono coupe la fin
 static const uint32_t WOBBLE_MS = 50;
 
 // ---- Placement (pixels) ------------------------------------------------------
@@ -37,7 +36,6 @@ static const int GAUGE_H = 300;
 
 static const uint32_t BALLOON_COLOR = 0xFF3478;
 static const char *const BALLOON_IMAGES[] = {"balloon_1", "balloon_2", "balloon_3"};
-static constexpr Speaker CLOWN_SPEAKER = {"Clown", 0xB0402E};
 
 // ---- État --------------------------------------------------------------------
 enum class Phase { Blowing, Popped, Twisting, Sword };
@@ -45,7 +43,6 @@ enum class Zone { Low, Green, High };
 
 static Phase phase;
 static uint32_t phaseStart;
-static uint32_t trialStart;
 static uint32_t lastUpdate;
 static float pressure;         // de 0 à 100
 static uint32_t greenMs;       // temps cumulé dans le vert
@@ -151,7 +148,6 @@ static void startBalloon(uint32_t now) {
       gestures::soundThreshold(roomNoise(), gestures::BLOW_FACTOR_PCT, gestures::BLOW_MARGIN);
   Serial.printf("TRIAL_BALLOON threshold %d%s\n", (int)threshold.level, threshold.tooNoisy ? " too noisy" : "");
   detector = gestures::BlowDetector(threshold.level);
-  trialStart = now;
   startBlowing(now);
 }
 
@@ -230,8 +226,7 @@ static TrialStatus updateBalloon(uint32_t now) {
       break;
   }
   const bool isSculpting = phase == Phase::Twisting || phase == Phase::Sword;
-  const bool timeIsNearlyUp = now - trialStart + CHRONO_MARGIN_MS >= TRIAL_MS;
-  return isSculpting && timeIsNearlyUp ? TrialStatus::Won : TrialStatus::Playing;
+  return isSculpting ? TrialStatus::Winning : TrialStatus::Playing;
 }
 
 const Trial BALLOON_TRIAL = {
@@ -239,7 +234,7 @@ const Trial BALLOON_TRIAL = {
   .background = "clown",
   .instructions = narration("Souffle dans la gourde pour gonfler le ballon.\n"
                             "Reste dans le vert... ne pars pas trop tôt ! (clavier : C)"),
-  .failure = dialogue(CLOWN_SPEAKER, "Laisse... Avec moi, ça finit toujours par retomber."),
+  .failure = dialogue(CLOWN, "Laisse... Avec moi, ça finit toujours par retomber."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
   .show = showBalloon,

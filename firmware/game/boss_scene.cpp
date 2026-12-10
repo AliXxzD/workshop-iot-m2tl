@@ -76,7 +76,7 @@ void createBossScene(lv_obj_t *parent) {
   challengeProp = createCentered(parent, "staff_dull", PROP.x, PROP.y);
   createFireworks(parent);
 
-  lv_obj_t *life = createBox(parent, 12, 66, LIFE_W + 2 * BORDER, 26, COLOR_CREAM, BORDER);
+  lv_obj_t *life = createBox(parent, 12, 88, LIFE_W + 2 * BORDER, 26, COLOR_CREAM, BORDER);
   lifeFill = createBox(life, 0, 0, LIFE_W, 26 - 2 * BORDER, COLOR_RED, 0);
   gauge = createBox(parent, 150, 432, GAUGE_W + 2 * BORDER, 36, COLOR_CREAM, BORDER);
   gaugeFill = createBox(gauge, 0, 0, 0, 36 - 2 * BORDER, COLOR_GREEN, 0);

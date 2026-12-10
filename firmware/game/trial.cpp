@@ -25,6 +25,7 @@ static uint32_t messageStart;
 
 static lv_obj_t *scene;       // objets de l'épreuve
 static lv_obj_t *overlay;     // consigne et réplique d'échec
+static lv_obj_t *banner;      // statut, vies et temps : cachés par la consigne et la réplique
 static lv_obj_t *statusBox;
 static lv_obj_t *statusLabel;
 static lv_obj_t *timeLabel;
@@ -74,15 +75,16 @@ static void showSecondsLeft(uint32_t seconds) {
 }
 
 static void createBanner(lv_obj_t *parent, int lives) {
-  statusBox = createBox(parent, 12, 12, 360, 40, COLOR_CREAM, 3);
+  banner = createLayer(parent);
+  statusBox = createBox(banner, 12, 12, 360, 40, COLOR_CREAM, 3);
   statusLabel = createLabel(statusBox, "", FONT_TEXT, COLOR_BLACK);
   lv_obj_add_flag(statusBox, LV_OBJ_FLAG_HIDDEN);
 
   lv_obj_t *livesLabel =
-      createLabel(createBox(parent, 500, 12, 128, 40, COLOR_CREAM, 3), "", FONT_TEXT, COLOR_BLACK);
+      createLabel(createBox(banner, 500, 12, 128, 40, COLOR_CREAM, 3), "", FONT_TEXT, COLOR_BLACK);
   lv_label_set_text_fmt(livesLabel, "Vies : %d", lives);
 
-  lv_obj_t *timeBox = createBox(parent, 640, 12, 148, 40, COLOR_CREAM, 3);
+  lv_obj_t *timeBox = createBox(banner, 640, 12, 148, 40, COLOR_CREAM, 3);
   timeLabel = createLabel(timeBox, "", FONT_TEXT, COLOR_BLACK);
   showSecondsLeft(trial->durationMs / 1000);
   if (trial->durationMs == 0) lv_obj_add_flag(timeBox, LV_OBJ_FLAG_HIDDEN);
@@ -102,6 +104,12 @@ static void hideMessage() {
 
 // ---- Consigne ----------------------------------------------------------------
 
+// Affiche un texte à la place du bandeau.
+static void showOverlayLine(const Line &line) {
+  lv_obj_add_flag(banner, LV_OBJ_FLAG_HIDDEN);
+  showLine(overlay, line);
+}
+
 void showTrial(lv_obj_t *parent, const Trial &newTrial, int lives) {
   trial = &newTrial;
   startRequested = false;
@@ -113,7 +121,7 @@ void showTrial(lv_obj_t *parent, const Trial &newTrial, int lives) {
   createMessage(parent);
   overlay = createLayer(parent);
   trial->show(scene);
-  showLine(overlay, trial->instructions);
+  showOverlayLine(trial->instructions);
   enterPhase(Phase::Instructions, millis());
 }
 
@@ -129,6 +137,7 @@ static void warnIfTooNoisy() {
 
 static void startCountdown(uint32_t now) {
   lv_obj_clean(overlay);   // retire la consigne
+  lv_obj_remove_flag(banner, LV_OBJ_FLAG_HIDDEN);
   shownDigit = 0;
   enterPhase(Phase::Countdown, now);
 }
@@ -169,7 +178,7 @@ static void win(uint32_t now) {
 static void lose(uint32_t now) {
   Serial.printf("TRIAL %s lose\n", trial->name);
   hideMessage();
-  showLine(overlay, trial->failure);
+  showOverlayLine(trial->failure);
   enterPhase(Phase::Failed, now);
 }
 
@@ -184,15 +193,21 @@ static void updateTimeLabel(uint32_t now) {
   if (seconds != shownSeconds) showSecondsLeft(seconds);
 }
 
-static void updatePlaying(uint32_t now) {
+static void updateTimer(uint32_t now) {
   updateTimeLabel(now);
-  if (now - messageStart >= MESSAGE_MS) hideMessage();
+  if (!isTimeUp(now)) return;
+  if (trial->timeoutWins) win(now);
+  else lose(now);
+}
 
-  const TrialStatus status = trial->update(now);
-  if (status == TrialStatus::Won) win(now);
-  else if (status == TrialStatus::Lost) lose(now);
-  else if (isTimeUp(now) && trial->timeoutWins) win(now);
-  else if (isTimeUp(now)) lose(now);
+static void updatePlaying(uint32_t now) {
+  if (now - messageStart >= MESSAGE_MS) hideMessage();
+  switch (trial->update(now)) {
+    case TrialStatus::Playing: updateTimer(now); break;
+    case TrialStatus::Winning: break;
+    case TrialStatus::Won:     win(now); break;
+    case TrialStatus::Lost:    lose(now); break;
+  }
 }
 
 void feedTrial(const gestures::ControllerSample &sample, uint32_t now) {

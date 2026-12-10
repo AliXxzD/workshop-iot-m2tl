@@ -43,8 +43,6 @@ static const Round ROUNDS[ROUND_COUNT] = {
    "TIENS JUSQU'AU BOUT !\n(lance, lance, de plus en plus vite !)", "QUEL BOUQUET !"},
 };
 
-static constexpr Speaker BOSS_SPEAKER = {"Maître Goon", 0xB07A00};
-
 // ---- État --------------------------------------------------------------------
 enum class Phase { Rockets, Announce, Challenge, Result };
 
@@ -263,6 +261,14 @@ static void feed(const gestures::ControllerSample &sample, uint32_t now) {
   }
 }
 
+// Après le dernier défi, le combat est gagné.
+static TrialStatus updateResult(uint32_t now) {
+  const bool isOver = now - phaseStart >= RESULT_MS;
+  if (roundIndex + 1 == ROUND_COUNT) return isOver ? TrialStatus::Won : TrialStatus::Winning;
+  if (isOver) startRound(roundIndex + 1, now);
+  return TrialStatus::Playing;
+}
+
 static TrialStatus update(uint32_t now) {
   updateFireworks(now);
   switch (phase) {
@@ -276,10 +282,7 @@ static TrialStatus update(uint32_t now) {
       updateChallenge(now);
       break;
     case Phase::Result:
-      if (now - phaseStart < RESULT_MS) break;
-      if (roundIndex + 1 == ROUND_COUNT) return TrialStatus::Won;
-      startRound(roundIndex + 1, now);
-      break;
+      return updateResult(now);
   }
   return TrialStatus::Playing;
 }
@@ -287,6 +290,6 @@ static TrialStatus update(uint32_t now) {
 const Trial BOSS_TRIAL = {
   "boss", "boss",
   narration("Lance tes fusées sur Maître Goon :\ncoup sec avec la gourde quand il est dans le viseur !"),
-  dialogue(BOSS_SPEAKER, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
+  dialogue(GOON, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
   TRIAL_MS, false, show, start, feed, update,
 };

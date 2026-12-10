@@ -8,7 +8,7 @@
 static const int NAIL_COUNT = 3;
 static const int HITS_PER_NAIL = 3;
 static const uint32_t CURSOR_PERIOD_MS[NAIL_COUNT] = {1600, 1400, 1200};   // aller-retour du curseur
-static const int GREEN_WIDTH_PCT[NAIL_COUNT] = {25, 21, 22};               // part verte de la jauge
+static const int GREEN_WIDTH_PCT[NAIL_COUNT] = {25, 23, 21};               // part verte de la jauge
 static const uint32_t NAIL_DONE_MS = 800;   // pause avant le clou suivant
 static const uint32_t MALLET_DOWN_MS = 80;
 static const uint32_t MALLET_UP_MS = 200;

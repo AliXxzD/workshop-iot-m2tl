@@ -32,8 +32,6 @@ static const int GAUGE_H = 28;
 static const int GAUGE_Y = 436;
 static const uint32_t COLOR_SMOKE = 0xB98CF0;
 
-static constexpr Speaker LAMP_GENIE = {"Génie", 0x7A4FB0};
-
 // ---- État --------------------------------------------------------------------
 enum class Phase { Rubbing, Burning, Smoking };
 
@@ -185,8 +183,7 @@ static TrialStatus update(uint32_t now) {
       if (now - phaseStart >= BURN_MS) coolLamp(now);
       break;
     case Phase::Smoking:
-      if (now - phaseStart >= SMOKE_MS) return TrialStatus::Won;
-      break;
+      return now - phaseStart >= SMOKE_MS ? TrialStatus::Won : TrialStatus::Winning;
   }
   return TrialStatus::Playing;
 }
@@ -196,7 +193,7 @@ const Trial LAMP_TRIAL = {
   .background = "lamp",
   .instructions = narration("Frotte la lampe : secoue la gourde de gauche à droite.\n"
                             "Ni trop mou, ni trop fort !"),
-  .failure = dialogue(LAMP_GENIE, "Trois mille ans que j'attends, et tu ne m'as rien fait. Je me rendors."),
+  .failure = dialogue(GENIE, "Trois mille ans que j'attends, et tu ne m'as rien fait. Je me rendors."),
   .durationMs = TRIAL_MS,
   .timeoutWins = false,
   .show = show,
