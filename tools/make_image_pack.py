@@ -63,7 +63,6 @@ ERASED_ZONES = {
 
 # Dessins à aplats : réduits à 256 couleurs, ils se compressent mieux.
 FLAT_SOURCES = {
-    "home": "screens/home_3.png",
     **{f"comic_{i}": f"comic/panel_{i}.png" for i in range(1, 8)},
     **{name: f"fights/{name}.png" for name in (
         "nails", "sweep", "clown", "cow", "lamp", "flower", "boss", "champagne",
@@ -103,12 +102,13 @@ BRICK_SIZE = (50, 24)
 BRICK_COLORS = [(127, 53, 36), (112, 46, 34), (140, 64, 44)]
 
 
-def load_background(source):
-    """Met l'image en 800x480, en coupant le haut si elle est trop haute."""
+def load_background(source, top_cut=1):
+    """Met l'image en 800x480. Si elle est trop haute, top_cut est la part coupée en haut, le reste en bas."""
     with Image.open(ASSETS / source) as image:
-        top = image.height - image.width * HEIGHT / WIDTH
+        height = image.width * HEIGHT / WIDTH
+        top = (image.height - height) * top_cut
         return image.convert("RGB").resize(
-            (WIDTH, HEIGHT), Image.Resampling.LANCZOS, box=(0, top, image.width, image.height)
+            (WIDTH, HEIGHT), Image.Resampling.LANCZOS, box=(0, top, image.width, top + height)
         )
 
 
@@ -189,6 +189,7 @@ def reduce_colors(image):
 
 def make_backgrounds():
     images = {name: load_background(source) for name, source in FLAT_SOURCES.items()}
+    images["home"] = load_background("screens/home_new_a.png", top_cut=0.5)
     ImageDraw.floodfill(images["sweep"], FLUE_POINT, FLUE_COLOR, thresh=FLUE_TOLERANCE)
     images["balloons"] = soften(images["balloons"], BALLOONS_COLOR, BALLOONS_BRIGHTNESS)
     for guardian in GUARDIANS:
@@ -460,6 +461,8 @@ FACES = {
     "farmer": (0.48, 0.39, 0.36),
     "genie": (0.52, 0.39, 0.33),
     "master_goon": (0.48, 0.32, 0.34),
+    "monk": (0.50, 0.43, 0.27),
+    "assassin": (0.54, 0.35, 0.21),
 }
 FACE_SIZE = 78
 KEVIN_FACE_COLOR = (240, 128, 24)
@@ -468,7 +471,7 @@ GOLD = (236, 184, 64)
 HEART_SIZE = 28
 HEART_COLOR = (224, 36, 44)
 HEART_EMPTY_COLOR = (70, 60, 64)
-BIG_FONT = Path.home() / "Documents/Arduino/libraries/lvgl/tests/src/test_files/fonts/Montserrat-Bold.ttf"
+BIG_FONT = ROOT / "assets/fonts/Bangers-Regular.ttf"
 BIG_WORDS = {"count_3": ("3", 150), "count_2": ("2", 150), "count_1": ("1", 150),
              "count_goon": ("GOON !", 100), "versus": ("VS", 90)}
 
@@ -476,7 +479,7 @@ BIG_WORDS = {"count_3": ("3", 150), "count_2": ("2", 150), "count_1": ("1", 150)
 def make_face(portrait, face, color):
     """Visage dans un rond, cerné de noir et d'or."""
     size = 4 * FACE_SIZE   # dessiné en grand puis réduit, pour des bords lisses
-    image = load(PORTRAITS / f"{portrait}.png")
+    image = load(ASSETS / f"characters/{portrait}.png")
     x, y, radius = (round(value * image.width) for value in face)
     head = image.crop((x - radius, y - radius, x + radius, y + radius)).resize((size, size))
 
@@ -495,13 +498,15 @@ def make_face(portrait, face, color):
 
 def make_faces():
     faces = {
-        "kevin_face": make_face("kevin_angry", FACES["kevin"], KEVIN_FACE_COLOR),
-        "kevin_face_glad": make_face("kevin_neutral", FACES["kevin"], KEVIN_FACE_COLOR),
-        "kevin_face_drunk": make_face("kevin_drunk", FACES["kevin"], KEVIN_FACE_COLOR),
+        "kevin_face": make_face("portraits/kevin_angry", FACES["kevin"], KEVIN_FACE_COLOR),
+        "kevin_face_glad": make_face("portraits/kevin_neutral", FACES["kevin"], KEVIN_FACE_COLOR),
+        "kevin_face_drunk": make_face("portraits/kevin_drunk", FACES["kevin"], KEVIN_FACE_COLOR),
+        "monk_face": make_face("monk_ref", FACES["monk"], GUARDIAN_FACE_COLOR),
+        "assassin_face": make_face("assassin_ref", FACES["assassin"], GUARDIAN_FACE_COLOR),
     }
     for name in GUARDIANS:   # tournés vers Kevin
         for suffix, mood in (("face", "confident"), ("face_hurt", "defeated")):
-            face = make_face(f"{name}_{mood}", FACES[name], GUARDIAN_FACE_COLOR)
+            face = make_face(f"portraits/{name}_{mood}", FACES[name], GUARDIAN_FACE_COLOR)
             faces[f"{name}_{suffix}"] = ImageOps.mirror(face)
     return faces
 
@@ -577,14 +582,14 @@ def make_balloons():
     return sprites
 
 
-def make_gourd():
+def make_gourd(width=GOURD_WIDTH):
     """Gourde sans son filet de saké, goulot vers le haut à gauche."""
     gourd = load(ASSETS / "props/sake_pour.png")
     draw = ImageDraw.Draw(gourd)
     draw.polygon([(0, 470), *GOURD_RIM, (270, 1024), (0, 1024)], fill=(0, 0, 0, 0))
     draw.line(GOURD_RIM, fill="black", width=9)
     gourd = crop(gourd.rotate(-45, Image.Resampling.BICUBIC, expand=True))
-    return scale(gourd, GOURD_WIDTH / gourd.width)
+    return scale(gourd, width / gourd.width)
 
 
 def make_sake_jet():
@@ -615,6 +620,128 @@ def make_tornado(phase):
     return tornado.resize(TORNADO_SIZE, Image.Resampling.LANCZOS)
 
 
+# ---- Transition (curtain.cpp) ---
+
+RAY_COLORS = ((255, 206, 48), (255, 164, 28))
+RAY_COUNT = 12
+SPIN_FRAMES = 10
+SPIN_SIZE = 340    # longueur de la gourde sur la dernière image
+SPIN_ANGLE = 45    # degrés d'une image à la suivante
+
+
+def make_rays():
+    """Soleil de bande dessinée, de la taille de l'écran."""
+    width, height = 2 * WIDTH, 2 * HEIGHT   # dessiné en grand puis réduit, pour des bords lisses
+    rays = Image.new("RGB", (width, height), RAY_COLORS[0])
+    draw = ImageDraw.Draw(rays)
+    circle = (width / 2 - width, height / 2 - width, width / 2 + width, height / 2 + width)
+    step = 360 / RAY_COUNT
+    for i in range(RAY_COUNT):
+        draw.pieslice(circle, i * step, (i + 0.5) * step, fill=RAY_COLORS[1])
+    return rays.resize((WIDTH, HEIGHT), Image.Resampling.BOX)
+
+
+def make_spin(rays):
+    """Gourde qui tourne en grossissant, sur le morceau de rays qu'elle cache au milieu de l'écran :
+    sans transparence, elle se dessine plus vite."""
+    gourd = make_gourd(SPIN_SIZE)
+    sprites = {}
+    for frame in range(1, SPIN_FRAMES + 1):
+        turned = gourd.rotate(SPIN_ANGLE * (SPIN_FRAMES - frame), Image.Resampling.BICUBIC, expand=True)
+        turned = scale(crop(turned), (frame / SPIN_FRAMES) ** 1.5)
+        left, top = (WIDTH - turned.width) // 2, (HEIGHT - turned.height) // 2
+        image = rays.crop((left, top, left + turned.width, top + turned.height))
+        image.paste(turned, mask=turned)
+        sprites[f"spin_{frame}"] = image
+    return sprites
+
+
+def make_transition():
+    rays = make_rays()
+    return {"rays": rays, **make_spin(rays)}
+
+
+# ---- Titres et bulles (ui.cpp, dialogue.cpp) ---
+
+TITLES = {"VENGEANCE OF THE GOON": 76, "GAME OVER": 100, "GOON KING": 100}   # taille des lettres
+TITLE_ARC = 16       # hauteur de l'arc
+TITLE_SHADOW = 7
+TITLE_SHADOW_COLOR = (176, 24, 24)
+PLAY_WIDTH = 244
+PLAY_TEXT_SIZE = 46
+CREAM = (255, 243, 214)
+TAIL_SIZE = (30, 32)
+SHOUT_SIZES = {"shout_small": (330, 190), "shout_large": (740, 210)}
+SHOUT_SPIKES = 22
+SHOUT_RED = (216, 30, 30)
+SHOUT_YELLOW = (255, 220, 70)
+
+
+def bend(image, height):
+    """Courbe l'image en arc : ses bords descendent de height pixels."""
+    bent = Image.new("RGBA", (image.width, image.height + height))
+    for x in range(image.width):
+        drop = height * (2 * x / image.width - 1) ** 2
+        bent.paste(image.crop((x, 0, x + 1, image.height)), (x, round(drop)))
+    return bent
+
+
+def make_title(text, size):
+    """Titre en arc, avec une ombre dure."""
+    word = scale(bend(make_big_word(text, 2 * size), 2 * TITLE_ARC), 0.5)   # en grand, pour un arc lisse
+    title = Image.new("RGBA", (word.width + TITLE_SHADOW, word.height + TITLE_SHADOW))
+    title.paste(TITLE_SHADOW_COLOR, (TITLE_SHADOW, TITLE_SHADOW), word)
+    title.alpha_composite(word)
+    return title
+
+
+def make_bubble_tail():
+    """Pointe de bulle vers la gauche, ouverte à droite."""
+    width, height = (4 * side for side in TAIL_SIZE)
+    tail = Image.new("RGBA", (width, height))
+    draw = ImageDraw.Draw(tail)
+    draw.polygon([(0, height / 2), (width, 0), (width, height)], fill="black")
+    draw.polygon([(34, height / 2), (width, 18), (width, height - 18)], fill=CREAM)
+    return tail.resize(TAIL_SIZE, Image.Resampling.LANCZOS)
+
+
+def star_points(size, margin):
+    """Étoile à longues et petites pointes, à margin du bord de l'image."""
+    points = []
+    for i in range(2 * SHOUT_SPIKES):
+        reach = 0.76 if i % 2 else 1 if i % 4 else 0.9
+        angle = np.pi * i / SHOUT_SPIKES
+        points.append(tuple(side / 2 + (side / 2 - margin) * reach * turn(angle)
+                            for side, turn in zip(size, (np.cos, np.sin))))
+    return points
+
+
+def make_shout(size):
+    """Éclat rouge et jaune des cris."""
+    large = tuple(4 * side for side in size)
+    burst = Image.new("RGBA", large)
+    draw = ImageDraw.Draw(burst)
+    for margin, color in ((0, "black"), (24, SHOUT_RED), (80, SHOUT_YELLOW)):
+        draw.polygon(star_points(large, margin), fill=color)
+    return burst.resize(size, Image.Resampling.LANCZOS)
+
+
+def make_play_button():
+    plate = crop(load(ROOT / "assets/maps/ui/menu/bouton_jouer_normal.png"))
+    button = scale(plate, PLAY_WIDTH / plate.width)
+    word = make_big_word("JOUER", PLAY_TEXT_SIZE)
+    button.alpha_composite(word, ((button.width - word.width) // 2, (button.height - word.height) // 2))
+    return button
+
+
+def make_comic_style():
+    sprites = {text: make_title(text, size) for text, size in TITLES.items()}
+    sprites["play_button"] = make_play_button()
+    sprites["bubble_tail"] = make_bubble_tail()
+    sprites.update({name: make_shout(size) for name, size in SHOUT_SIZES.items()})
+    return sprites
+
+
 def make_sprites():
     sprites = make_kevin()
     for name in GUARDIANS:
@@ -635,6 +762,8 @@ def make_sprites():
     sprites.update(make_level_sprites())
     sprites.update(make_actors())
     sprites.update(make_hud())
+    sprites.update(make_transition())
+    sprites.update(make_comic_style())
     return sprites
 
 

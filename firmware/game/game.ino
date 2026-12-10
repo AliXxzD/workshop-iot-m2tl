@@ -16,6 +16,7 @@
 #include "display.h"
 #include "floors.h"
 #include "hiccup.h"
+#include "home.h"
 #include "hud.h"
 #include "image_pack.h"
 #include "level_runner.h"
@@ -58,7 +59,7 @@ static lv_obj_t *levelsButton;  // sur l'accueil
 static bool startHeld = false;
 static bool skipArmed = false;       // Start enfoncé pendant la BD et pas encore relâché
 static bool gameOverArmed = false;   // de même sur l'écran GAME OVER
-static uint32_t holdStart = 0;
+static uint32_t holdStart = 0;       // dernier appui sur Start
 
 static const Floor &currentFloor() { return FLOORS[floorIndex]; }
 static bool isChampagne() { return floorIndex == FLOOR_COUNT; }
@@ -73,26 +74,6 @@ static const char *trialGuardian() {
 static void startTrial() { showTrial(content, currentTrial(), lives, trialGuardian(), drunk); }
 
 // ---- Écrans -----------------------------------------------------------------
-
-static void liftButton(void *button, int32_t height) { lv_obj_set_style_translate_y((lv_obj_t *)button, -height, 0); }
-
-static lv_obj_t *createStartButton() {
-  lv_obj_t *button = createBox(content, 300, 396, 200, 60, COLOR_RED, 4);
-  lv_obj_set_style_radius(button, 12, 0);
-  lv_obj_add_flag(button, LV_OBJ_FLAG_CLICKABLE);
-  createLabel(button, "START", FONT_BOLD, COLOR_WHITE);
-
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, button);
-  lv_anim_set_exec_cb(&anim, liftButton);
-  lv_anim_set_values(&anim, 0, 8);
-  lv_anim_set_duration(&anim, 500);
-  lv_anim_set_reverse_duration(&anim, 500);
-  lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
-  lv_anim_start(&anim);
-  return button;
-}
 
 // Remet la partie à neuf, à l'étage donné.
 static void resetGame(int floor) {
@@ -113,8 +94,7 @@ static void showHome() {
   resetGame(0);
   checkpoint = NO_CHECKPOINT;
   forgetPlayer();
-  createTitle(content, "VENGEANCE OF THE GOON");
-  touchTarget = createStartButton();
+  touchTarget = showHomeScreen(content);
   levelsButton = createLevelsButton();
 }
 
@@ -127,7 +107,7 @@ static void showGameOver() {
   gameOverArmed = false;
   createTitle(content, "GAME OVER");
   if (checkpoint == NO_CHECKPOINT) {
-    createStartHint(content, 436);
+    createStartHint(content, 424);
     return;
   }
   lv_obj_t *panel = createPanel(content, 235, 376, 330, 88);
@@ -268,7 +248,10 @@ static bool updateStart() {
   const bool wasHeld = startHeld;
   startHeld = controllerSample().button || lv_obj_has_state(touchTarget, LV_STATE_PRESSED);
   if (!startHeld) skipArmed = false;
-  return startHeld && !wasHeld;
+  if (!startHeld || wasHeld) return false;
+  holdStart = millis();
+  skipArmed = screen == Screen::Comic;
+  return true;
 }
 
 // ---- Enchaînements ----------------------------------------------------------
@@ -294,8 +277,6 @@ static void nextComicLine() {
 
 static void updateComic(bool startPressed) {
   if (startPressed) {
-    skipArmed = true;
-    holdStart = millis();
     nextComicLine();
   } else if (skipArmed && millis() - holdStart >= SKIP_HOLD_MS) {
     skipArmed = false;
@@ -332,10 +313,7 @@ static void enterGuardianRoom() {
 // Start appuyé puis relâché : Kevin reprend devant le dernier gardien rencontré. Maintenu, ou sans
 // gardien rencontré : retour à l'accueil.
 static void updateGameOver(bool startPressed) {
-  if (startPressed && millis() - screenStart >= GAME_OVER_LOCK_MS) {
-    gameOverArmed = true;
-    holdStart = millis();
-  }
+  if (startPressed && millis() - screenStart >= GAME_OVER_LOCK_MS) gameOverArmed = true;
   if (!gameOverArmed) return;
   if (checkpoint == NO_CHECKPOINT || millis() - holdStart >= GO_HOME_HOLD_MS) {
     goTo(Screen::Home);
@@ -494,7 +472,8 @@ void loop() {
   updateHiccup(drunk && isPlaying(), millis());
   const Shortcut shortcut = takeShortcut();
   if (shortcut.kind) jumpTo(shortcut);
-  if (transition == Transition::None) updateScreen(startPressed);
+  // Start termine d'abord la réplique en train de s'écrire.
+  if (transition == Transition::None) updateScreen(startPressed && !finishLine());
 
   delay(1);
 }
