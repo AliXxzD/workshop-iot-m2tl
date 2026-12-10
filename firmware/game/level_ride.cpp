@@ -60,6 +60,7 @@ const Level SHEEP_RIDE_LEVEL = {
   .background = "ride",
   .goal = "Tiens 22 secondes sur le dos du mouton.",
   .gesture = "Bouton ou coup sec : sauter.\nJoystick : avancer ou reculer un peu.",
+  .hint = Hint::RunAndJump,
   .warning = "Saute les clôtures, la boue et les autres moutons.\n2 chocs = 1 cœur perdu.",
   .show = showRide,
   .feed = feedRunner,

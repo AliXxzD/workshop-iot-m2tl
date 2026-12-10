@@ -4,6 +4,7 @@
 
 #include <lvgl.h>
 #include "gestures.h"
+#include "hint.h"
 
 enum class LevelEvent { None, Hit, Done };
 
@@ -12,6 +13,7 @@ struct Level {
   const char *background;    // image de fond, dans le pack
   const char *goal;          // fiche « Comment jouer », voir guide.h
   const char *gesture;
+  Hint hint;                 // dessin du geste
   const char *warning;
 
   // Crée les objets du niveau dans un parent vide et le remet à son état de départ.

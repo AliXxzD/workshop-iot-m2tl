@@ -22,6 +22,7 @@ const Level CHIMNEY_LEVEL = {
   .background = "chimney",
   .goal = "Sors de la cheminée : environ 24 secondes d'escalade. Kevin grimpe tout seul.",
   .gesture = "Joystick à gauche ou à droite : sauter sur une autre chaîne. Vers le haut : grimper plus vite.",
+  .hint = Hint::Climb,
   .warning = "« ! » annonce une brique ou de la suie.\nUne chaîne qui tremble va casser.\n2 chocs = 1 cœur perdu.",
   .show = show,
   .feed = feedShaft,

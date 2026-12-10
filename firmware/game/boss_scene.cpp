@@ -18,6 +18,9 @@ static const uint32_t SPARK_COLORS[SPARK_COUNT] = {COLOR_YELLOW, COLOR_RED, COLO
 
 static const uint32_t GAUGE_SLIDE_MS = 250;
 
+static const int HINT_X = 672;             // geste à faire, à droite de Goon (coin de l'écran)
+static const int HINT_Y = 100;
+
 // ---- Placement (pixels, à partir du centre de l'écran) -----------------------
 struct Place { int x, y; };
 
@@ -35,6 +38,7 @@ static lv_obj_t *gauge;
 static lv_obj_t *gaugeFill;
 static lv_obj_t *orderBox;
 static lv_obj_t *orderLabel;
+static lv_obj_t *orderHint;   // geste du coup spécial en cours, ou nullptr
 
 static Firework fireworks[FIREWORK_COUNT];
 static int nextFirework;
@@ -86,6 +90,7 @@ static void createOrder(lv_obj_t *parent) {
   orderLabel = createLabel(orderBox, "", FONT_TEXT, COLOR_BLACK);
   gauge = createGauge(parent, 30, 270, 370, 16);
   gaugeFill = createGaugeFill(gauge, COLOR_GREEN);
+  orderHint = nullptr;
   hideOrder();
 }
 
@@ -111,14 +116,17 @@ void createForeground(lv_obj_t *parent) {
 
 // ---- Consigne ----------------------------------------------------------------
 
-void showOrder(const char *order) {
+void showOrder(const char *order, Hint hint) {
   lv_label_set_text(orderLabel, order);
   showAttackGauge(0, 1);
   for (lv_obj_t *visible : {orderBox, gauge}) setVisible(visible, true);
+  orderHint = createSmallHint(lv_obj_get_parent(orderBox), hint, HINT_X, HINT_Y);
 }
 
 void hideOrder() {
   for (lv_obj_t *hidden : {orderBox, gauge}) setVisible(hidden, false);
+  if (orderHint) lv_obj_delete(orderHint);
+  orderHint = nullptr;
 }
 
 // ---- Jauges ------------------------------------------------------------------

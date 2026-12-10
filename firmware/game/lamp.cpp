@@ -288,6 +288,7 @@ const Trial LAMP_TRIAL = {
   .background = "lamp",
   .goal = "Frotte la lampe 60 fois en 22 secondes pour réveiller le génie.",
   .gesture = "Secoue la banane de gauche à droite, ni trop mou, ni trop fort.",
+  .hint = Hint::LeftRight,
   .warning = "Trop fort, la lampe brûle. Si tu t'arrêtes, la jauge redescend.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(KEVIN, "J'ai frotté, frotté... et rien n'est sorti. Comme d'habitude."),
   .durationMs = TRIAL_MS,

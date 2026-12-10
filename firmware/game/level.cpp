@@ -29,7 +29,7 @@ void showLevel(lv_obj_t *parent, const Level &newLevel, int lives, bool isDrunk)
   createMessage(parent);
   guide = createLayer(parent);
   level->show(scene);
-  showGuide(guide, level->goal, level->gesture, level->warning);
+  showGuide(guide, level->goal, level->gesture, level->hint, level->warning);
 }
 
 bool isLevelPlaying() { return isPlaying; }

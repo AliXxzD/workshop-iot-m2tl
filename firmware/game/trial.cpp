@@ -87,6 +87,7 @@ static void createBanner(lv_obj_t *parent, int lives, const char *guardian, bool
   statusLabel = createLabel(statusBox, "", FONT_TEXT, COLOR_BLACK);
   setVisible(statusBox, false);
   if (trial->durationMs > 0) createTimeBar(banner);
+  createReminder(banner, trial->hint);
 }
 
 // ---- Décompte ----------------------------------------------------------------
@@ -120,7 +121,7 @@ void showTrial(lv_obj_t *parent, const Trial &newTrial, int lives, const char *g
   overlay = createLayer(parent);
   trial->show(scene);
   setVisible(banner, false);
-  showGuide(overlay, trial->goal, trial->gesture, trial->warning);
+  showGuide(overlay, trial->goal, trial->gesture, trial->hint, trial->warning);
   enterPhase(Phase::Guide, millis());
 }
 
@@ -157,6 +158,7 @@ static void startPlaying(uint32_t now) {
   Serial.printf("TRIAL %s start, souffle %d\n", trial->name, (int)blowThreshold());
   showCount("count_goon");
   trial->start(now);
+  noteGesture(now);
   enterPhase(Phase::Playing, now);
 }
 
@@ -202,6 +204,7 @@ static void updateTimer(uint32_t now) {
 
 static void updatePlaying(uint32_t now) {
   updateMessage(now);
+  if (trial != &BOSS_TRIAL) updateReminder(now);   // le boss montre lui-même ses gestes
   if (now - phaseStart >= COUNT_GOON_MS) setVisible(count, false);
   switch (trial->update(now)) {
     case TrialStatus::Playing: updateTimer(now); break;

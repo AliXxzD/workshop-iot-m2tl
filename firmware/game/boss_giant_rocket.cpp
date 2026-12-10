@@ -137,6 +137,7 @@ static void finish(bool won, uint32_t) {
 
 const Attack GIANT_ROCKET_ATTACK = {
   .order = "« Encore une mèche\ntrop courte, Kevin ? »\nSOUFFLE pour l'éteindre !",
+  .hint = Hint::Blow,
   .praise = "RETOUR À L'ENVOYEUR !",
   .reproach = "BOUM ! GOON +1",
   .durationMs = 0,   // la mèche sert de chrono

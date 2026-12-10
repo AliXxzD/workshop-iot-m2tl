@@ -86,6 +86,7 @@ static void finish(bool won, uint32_t now) {
 
 const Attack SHIELD_ATTACK = {
   .order = "« Personne ne touche\nà mon gros bouclier ! »\nFROTTE-LE jusqu'à l'éblouir !\n(de gauche à droite)",
+  .hint = Hint::LeftRight,
   .praise = "ÉBLOUI !",
   .reproach = "BONG ! GOON +1",
   .durationMs = 10000,

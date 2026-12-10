@@ -186,6 +186,7 @@ static void commentSquirt(uint32_t now) {
 static void feed(const gestures::ControllerSample &sample, uint32_t now) {
   const bool changedSide = detector.update(sample, now);
   if (!changedSide || blooming) return;
+  noteGesture(now);
   squirt(now);
   commentSquirt(now);
 }
@@ -272,6 +273,7 @@ const Trial FLOWER_TRIAL = {
   .background = "flower",
   .goal = "Fais éclore la fleur du génie en 20 secondes.\nIl faut 30 allers-retours rapides.",
   .gesture = "Agite le joystick d'un côté à l'autre, le plus vite possible.",
+  .hint = Hint::ShakeJoystick,
   .warning = "Trop lent, ou en pleine canicule, la fleur sèche. Temps écoulé : 1 cœur perdu.",
   .failure = dialogue(GENIE, "Trois mille ans de sécheresse, et tu t'essouffles avant la fin. Typique."),
   .durationMs = TRIAL_MS,

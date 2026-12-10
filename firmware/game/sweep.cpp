@@ -220,6 +220,7 @@ const Trial SWEEP_TRIAL = {
   .background = "sweep",
   .goal = "Décroche les 8 tas de suie en 28 secondes.\nIl faut 3 coups par tas.",
   .gesture = "Secoue la banane de haut en bas, bien fort.",
+  .hint = Hint::UpDown,
   .warning = "De la suie retombe en cours de route !\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(SWEEP, "Trois petits coups et puis s'en va ? Mon conduit mérite mieux que ça."),
   .durationMs = TRIAL_MS,

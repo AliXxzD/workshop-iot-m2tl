@@ -293,6 +293,7 @@ const Level CARPET_LEVEL = {
   .background = "carpet",
   .goal = "Vole pendant 22 secondes sur le tapis.",
   .gesture = "Lève ou baisse le bout de la banane : le tapis monte ou descend. Le joystick marche aussi.",
+  .hint = Hint::Tilt,
   .warning = "Évite les vases et les chauves-souris.\n2 chocs = 1 cœur perdu.",
   .show = show,
   .feed = feed,

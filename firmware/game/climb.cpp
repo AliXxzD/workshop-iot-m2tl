@@ -292,6 +292,7 @@ const Level KONG_LEVEL = {
   .background = "climb_1",
   .goal = "Grimpe tout en haut, jusqu'au charpentier. Prends ton temps : il n'y a pas de chrono.",
   .gesture = "Joystick : marcher, et grimper aux échelles.\nBouton ou coup sec : sauter un rondin.",
+  .hint = Hint::RunAndJump,
   .warning = "Le charpentier lance des rondins.\n2 chocs = 1 cœur perdu.",
   .show = showClimb,
   .feed = feedClimb,

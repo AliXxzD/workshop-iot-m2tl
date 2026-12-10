@@ -50,6 +50,7 @@ static void finish(bool, uint32_t) {}
 
 const Attack BOUQUET_ATTACK = {
   .order = "TIENS JUSQU'AU BOUT !\nLance, lance, de plus en plus vite !",
+  .hint = Hint::Strike,
   .praise = "QUEL BOUQUET !",
   .reproach = "",   // sans limite de temps : jamais perdu
   .durationMs = 0,

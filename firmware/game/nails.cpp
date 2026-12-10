@@ -204,6 +204,7 @@ const Trial NAILS_TRIAL = {
   .background = "nails",
   .goal = "Enfonce 3 clous en 28 secondes.\nIl faut 3 coups par clou.",
   .gesture = "Un coup sec avec la banane quand le curseur rouge est dans le vert.",
+  .hint = Hint::Strike,
   .warning = "Un coup raté coûte 2 secondes.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(CARPENTER, "Trop mou, petit. Reviens quand tu seras dur."),
   .durationMs = TRIAL_MS,
