@@ -2,14 +2,15 @@
 #pragma once
 
 #include <lvgl.h>
+#include "hint.h"
 
 // Barre de vie, derrière les personnages.
 void createBossLife(lv_obj_t *parent);
 // Explosions et consigne, devant les personnages.
 void createForeground(lv_obj_t *parent);
 
-// Consigne d'un coup spécial, avec sa jauge vide.
-void showOrder(const char *order);
+// Consigne d'un coup spécial et geste à faire, avec sa jauge vide.
+void showOrder(const char *order, Hint hint);
 void hideOrder();
 
 // Jauges, qui glissent vers leur valeur.

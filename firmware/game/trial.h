@@ -6,6 +6,7 @@
 #include <initializer_list>
 #include "dialogue.h"
 #include "gestures.h"
+#include "hint.h"
 
 // Winning : l'épreuve est gagnée mais montre encore une animation, le chrono ne compte plus.
 enum class TrialStatus { Playing, Winning, Won, Lost };
@@ -15,6 +16,7 @@ struct Trial {
   const char *background;   // image de fond, dans le pack
   const char *goal;         // fiche « Comment jouer », voir guide.h
   const char *gesture;
+  Hint hint;                // dessin du geste
   const char *warning;
   Line failure;             // réplique du gardien en cas d'échec
   uint32_t durationMs;      // chrono, perdu à la fin ; 0 = sans limite

@@ -88,6 +88,7 @@ static void finish(bool won, uint32_t) {
 
 const Attack BEARD_ATTACK = {
   .order = "« Vingt ans que je\nla laisse pousser ! »\nSA BARBE T'ASPIRE !\nEnroule-la : TOURNE le joystick !",
+  .hint = Hint::SpinJoystick,
   .praise = "SAUCISSONNÉ !",
   .reproach = "ASPIRÉ ! GOON +1",
   .durationMs = DURATION_MS,

@@ -22,6 +22,7 @@ const Level TOWER_LEVEL = {
   .background = "tower",
   .goal = "Atteins le sommet de la tour : environ 24 secondes d'escalade. Kevin grimpe tout seul.",
   .gesture = "Joystick à gauche ou à droite : sauter sur une autre chaîne. Vers le haut : grimper plus vite.",
+  .hint = Hint::Climb,
   .warning = "« ! » annonce une bombe ou des bananes.\nUne chaîne qui tremble va casser.\n2 chocs = 1 cœur perdu.",
   .show = show,
   .feed = feedShaft,

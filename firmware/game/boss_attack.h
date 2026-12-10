@@ -4,11 +4,13 @@
 
 #include <lvgl.h>
 #include "gestures.h"
+#include "hint.h"
 
 enum class AttackStatus { Running, Won, Lost };
 
 struct Attack {
   const char *order;       // réplique de Goon, puis consigne
+  Hint hint;               // dessin du geste
   const char *praise;      // message de réussite
   const char *reproach;    // message d'échec
   uint32_t durationMs;     // temps pour le contrer ; 0 = sans limite

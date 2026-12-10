@@ -105,7 +105,7 @@ static void startAttack(const Attack &next, uint32_t now) {
   attack = &next;
   shownSeconds = 0;
   removeBomb();
-  showOrder(attack->order);
+  showOrder(attack->order, attack->hint);
   attack->start(now);
   enterPhase(Phase::Attack, now);
 }
@@ -288,6 +288,7 @@ const Trial BOSS_TRIAL = {
   .background = "boss",
   .goal = "Vide la barre de vie de Maître Goon en 130 secondes, malgré ses 3 coups spéciaux.",
   .gesture = "Joystick : viser.\nCoup sec quand le viseur est vert : touché !",
+  .hint = Hint::AimThenStrike,
   .warning = "Esquive les bombes : chaque coup reçu rend de la vie à Goon.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(GOON, "Deux minutes et plus personne, Kevin ? Vingt ans que tu t'entraînes tout seul, pourtant."),
   .durationMs = TRIAL_MS,

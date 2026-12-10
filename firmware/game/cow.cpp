@@ -191,6 +191,7 @@ const Trial COW_TRIAL = {
   .background = "cow",
   .goal = "Tire 24 fois sur le pis en 28 secondes pour remplir le seau.",
   .gesture = "Secoue la banane de haut en bas.\nChaque mouvement compte.",
+  .hint = Hint::UpDown,
   .warning = "Ne t'arrête pas !\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
   .durationMs = TRIAL_MS,

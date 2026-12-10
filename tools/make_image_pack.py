@@ -737,6 +737,182 @@ def make_comic_style():
     return sprites
 
 
+# ---- Conseils (hint.cpp) ---
+# Un conseil = une planche d'images carrées. Elles sont dessinées sur 320 pixels, puis réduites.
+
+HINTS = ASSETS / "hints"
+HINT_CANVAS = 320
+HINT_SIZES = {"hint": 160, "tip": 104}   # grand conseil de la fiche, petit conseil du jeu
+HINT_RED = (216, 30, 30)
+HINT_GREY = (214, 208, 200)
+HINT_ARROWS = {   # de la queue à la pointe
+    "left": ((150, 286), (30, 286)),
+    "right": ((170, 286), (290, 286)),
+    "up": ((282, 130), (282, 16)),
+    "down": ((282, 150), (282, 264)),
+}
+HAND_HEIGHT = 240
+STICK_BASE = (150, 196)   # milieu du socle du joystick
+STICK_CAP_WIDTH = 130
+
+
+def paste_centered(frame, image, x, y):
+    frame.paste(image, (round(x - image.width / 2), round(y - image.height / 2)), image)
+
+
+def draw_arrow(frame, tail, tip, color):
+    tail, tip = np.array(tail), np.array(tip)
+    along = (tip - tail) / np.linalg.norm(tip - tail)
+    across = np.array([-along[1], along[0]])
+    neck = tip - 40 * along
+    points = [tail + 11 * across, neck + 11 * across, neck + 28 * across, tip,
+              neck - 28 * across, neck - 11 * across, tail - 11 * across]
+    ImageDraw.Draw(frame).polygon([tuple(point) for point in points], fill=color, outline="black", width=6)
+
+
+def make_hint_frame(arrows=(), lit=None):
+    """Image vide avec ses flèches, en gris ; celle du mouvement en cours, lit, est rouge."""
+    frame = Image.new("RGB", (HINT_CANVAS, HINT_CANVAS), "white")
+    for name in arrows:
+        draw_arrow(frame, *HINT_ARROWS[name], HINT_RED if name == lit else HINT_GREY)
+    return frame
+
+
+def draw_hand(frame, dx=0, dy=0, angle=0):
+    """Main qui tient la banane, décalée du milieu de l'image. Le bras vient de la gauche."""
+    hand = ImageOps.mirror(crop(load(HINTS / "banana_hand.png")))
+    hand = scale_to_height(hand, HAND_HEIGHT).rotate(angle, Image.Resampling.BICUBIC, expand=True)
+    paste_centered(frame, hand, HINT_CANVAS / 2 + dx, HINT_CANVAS / 2 + dy)
+    return frame
+
+
+def draw_stick(frame, dx=0, dy=0):
+    """Joystick penché : dx et dy décalent son bouton."""
+    x, y = STICK_BASE
+    draw = ImageDraw.Draw(frame)
+    draw.ellipse((x - 98, y - 40, x + 98, y + 62), fill="black")
+    draw.ellipse((x - 92, y - 42, x + 92, y + 42), fill=(250, 217, 0), outline="black", width=7)
+    draw.ellipse((x - 44, y - 20, x + 44, y + 20), fill=(72, 72, 78), outline="black", width=6)
+    draw.line([(x, y + 2), (x + dx, y - 90 + dy)], fill="black", width=40)
+    cap = load(HINTS / "joystick.png")
+    left, top, right, bottom = visible_box(cap)
+    cap = crop(cap.crop((left, top, right, top + (bottom - top) * 47 // 100)))   # sans le pied
+    paste_centered(frame, scale(cap, STICK_CAP_WIDTH / cap.width), x + dx, y - 90 + dy)
+    return frame
+
+
+def make_strike_frames():
+    raised = draw_hand(make_hint_frame(["down"]), -40, -20, 20)
+    struck = draw_hand(make_hint_frame(["down"], "down"), -50, 20, -70)
+    paste_centered(struck, make_shout((110, 110)), 232, 96)
+    return [raised, raised, struck, struck]
+
+
+def make_up_down_frames():
+    arrows = ["up", "down"]
+    middle = draw_hand(make_hint_frame(arrows), -30)
+    return [draw_hand(make_hint_frame(arrows, "up"), -30, -34), middle,
+            draw_hand(make_hint_frame(arrows, "down"), -30, 34), middle]
+
+
+def make_left_right_frames():
+    arrows = ["left", "right"]
+    middle = draw_hand(make_hint_frame(arrows), 0, -30)
+    return [draw_hand(make_hint_frame(arrows, "left"), -60, -30), middle,
+            draw_hand(make_hint_frame(arrows, "right"), 60, -30), middle]
+
+
+def make_tilt_frames():
+    arrows = ["up", "down"]
+    middle = draw_hand(make_hint_frame(arrows), -30, 0, -95)
+    return [draw_hand(make_hint_frame(arrows, "up"), -30, 0, -45), middle,
+            draw_hand(make_hint_frame(arrows, "down"), -30, 0, -140), middle]
+
+
+def make_up_down_tilt_frames():
+    tilted = draw_hand(make_hint_frame(["down"], "down"), -30, 0, -140)
+    return [*make_up_down_frames(), draw_hand(make_hint_frame(["down"]), -30, 0, -70), tilted, tilted]
+
+
+def make_blow_frames():
+    blowing = crop(load(HINTS / "blow.png"))
+    blowing = scale(blowing, (HINT_CANVAS - 12) / blowing.width)
+    frames = []
+    for length in (70, 130, 190):   # le souffle avance
+        frame = make_hint_frame()
+        paste_centered(frame, blowing, HINT_CANVAS / 2, 130)
+        draw_arrow(frame, (65, 286), (65 + length, 286), HINT_RED)
+        frames.append(frame)
+    return [*frames, frames[-1]]
+
+
+def make_stick_side(arrows, side):
+    """Joystick penché vers un côté, dont la flèche s'allume."""
+    dx, dy = {"left": (-62, 12), "right": (62, 12), "up": (0, -34)}[side]
+    return draw_stick(make_hint_frame(arrows, side), dx, dy)
+
+
+def make_shake_frames():
+    arrows = ["left", "right"]
+    middle = draw_stick(make_hint_frame(arrows))
+    return [make_stick_side(arrows, "left"), middle, make_stick_side(arrows, "right"), middle]
+
+
+def make_run_jump_frames():
+    pressed = make_hint_frame(["left", "right"])
+    draw_stick(pressed, 0, 34)
+    draw_arrow(pressed, (STICK_BASE[0], 4), (STICK_BASE[0], 84), HINT_RED)
+    paste_centered(pressed, make_shout((90, 90)), 262, 80)
+    return [*make_shake_frames(), pressed, pressed]
+
+
+def make_climb_frames():
+    arrows = ["left", "right", "up"]
+    middle = draw_stick(make_hint_frame(arrows))
+    return [make_stick_side(arrows, "left"), middle, make_stick_side(arrows, "right"), middle,
+            make_stick_side(arrows, "up"), middle]
+
+
+def make_spin_frames():
+    x, y = STICK_BASE
+    frames = []
+    for angle in np.linspace(0, 2 * np.pi, 8, endpoint=False):
+        turn = np.array([np.cos(angle), np.sin(angle)])
+        frame = make_hint_frame()
+        draw = ImageDraw.Draw(frame)
+        draw.ellipse((x - 138, y - 62, x + 138, y + 96), outline=HINT_GREY, width=14)
+        draw_stick(frame, *(turn * (62, 26)))
+        spot = np.array([x, y + 17]) + turn * (131, 72)
+        half = np.array([-turn[1] * 52, turn[0] * 42])
+        draw_arrow(frame, spot - half, spot + half, HINT_RED)
+        frames.append(frame)
+    return frames
+
+
+def make_hints():
+    strike = make_strike_frames()
+    shake = make_shake_frames()
+    hints = {
+        "strike": strike,
+        "aim_strike": [*shake, *strike],
+        "up_down": make_up_down_frames(),
+        "up_down_tilt": make_up_down_tilt_frames(),
+        "left_right": make_left_right_frames(),
+        "tilt": make_tilt_frames(),
+        "blow": make_blow_frames(),
+        "shake_joystick": shake,
+        "run_jump": make_run_jump_frames(),
+        "climb": make_climb_frames(),
+        "spin": make_spin_frames(),
+    }
+    sprites = {}
+    for prefix, side in HINT_SIZES.items():
+        for name, frames in hints.items():
+            small = [frame.resize((side, side), Image.Resampling.LANCZOS) for frame in frames]
+            sprites[f"{prefix}_{name}"] = reduce_colors(make_sheet(small).convert("RGB"))
+    return sprites
+
+
 def make_sprites():
     sprites = make_kevin()
     for name in GUARDIANS:
@@ -759,6 +935,7 @@ def make_sprites():
     sprites.update(make_hud())
     sprites.update(make_transition())
     sprites.update(make_comic_style())
+    sprites.update(make_hints())
     return sprites
 
 

@@ -276,6 +276,7 @@ const Level BALLOONS_LEVEL = {
   .background = "balloons",
   .goal = "Saute de ballon en ballon jusqu'à l'estrade de droite, 2 fois. Pas de chrono.",
   .gesture = "Joystick : courir.\nBouton ou coup sec : sauter.",
+  .hint = Hint::RunAndJump,
   .warning = "Un ballon éclate vite sous Kevin, sauf le jaune.\nÉvite les chutes et les balles.\n2 chocs = 1 cœur perdu.",
   .show = showBalloons,
   .feed = feedBalloons,
