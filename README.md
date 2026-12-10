@@ -1,6 +1,6 @@
 # workshop-iot-m2tl
 
-**Vengeance of the Goon** : jeu de mini-jeux parodique sur écran tactile 7" (Waveshare ESP32-S3-Touch-LCD-7) piloté par un contrôleur alternatif (gourde de saké : MPU6050, micro, joystick) relié en ESP-NOW.
+**Vengeance of the Goon** : jeu de mini-jeux parodique sur écran tactile 7" (Waveshare ESP32-S3-Touch-LCD-7) piloté par un contrôleur alternatif (banane imprimée en 3D : MPU6050, micro, joystick) relié en ESP-NOW.
 
 Workshop M2 Tech Lead, 9 au 11 décembre 2026.
 
