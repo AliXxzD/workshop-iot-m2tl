@@ -28,7 +28,6 @@
   <li data-code="KeyG">G : secousse à droite</li>
   <li data-code="KeyV">V : secousse vers le haut</li>
   <li data-code="KeyB">B : secousse vers le bas</li>
-  <li data-code="KeyT">T : banane inclinée</li>
 </ul>
 <p>Raccourcis de test : aller directement à un gardien, ou avec Maj au niveau d'action qui y mène.</p>
 <ul>
@@ -128,7 +127,6 @@ function axis(lowCode, highCode) {
 // Accélération simulée, 4096 = 1 g ; seuils des gestes dans firmware/game/gestures.h.
 function acceleration() {
   if (strikePending) return [16000, 16000, 4096];
-  if (pressed.has("KeyT")) return [4096, 0, 0];
   if (pressed.has("KeyF")) return [0, -10000, 4096];
   if (pressed.has("KeyG")) return [0, 10000, 4096];
   if (pressed.has("KeyV")) return [0, 10000, 4096];

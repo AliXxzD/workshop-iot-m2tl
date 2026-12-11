@@ -247,7 +247,7 @@ PROP_GROUPS = [
     (["firework_1", "firework_2"], {"width": 220}),
     (["shield_dull", "shield_shiny"], {"width": 175}),
     (["giant_rocket"], {"width": 360}),
-    (["champagne_1", "champagne_2", "champagne_3"], {"height": 380}),
+    (["champagne_1", "champagne_3"], {"height": 380}),
 ]
 
 KEVIN_HEIGHT = 112
@@ -822,18 +822,6 @@ def make_left_right_frames():
             draw_hand(make_hint_frame(arrows, "right"), 60, -30), middle]
 
 
-def make_tilt_frames():
-    arrows = ["up", "down"]
-    middle = draw_hand(make_hint_frame(arrows), -30, 0, -95)
-    return [draw_hand(make_hint_frame(arrows, "up"), -30, 0, -45), middle,
-            draw_hand(make_hint_frame(arrows, "down"), -30, 0, -140), middle]
-
-
-def make_up_down_tilt_frames():
-    tilted = draw_hand(make_hint_frame(["down"], "down"), -30, 0, -140)
-    return [*make_up_down_frames(), draw_hand(make_hint_frame(["down"]), -30, 0, -70), tilted, tilted]
-
-
 def make_blow_frames():
     blowing = crop(load(HINTS / "blow.png"))
     blowing = scale(blowing, (HINT_CANVAS - 12) / blowing.width)
@@ -848,7 +836,7 @@ def make_blow_frames():
 
 def make_stick_side(arrows, side):
     """Joystick penché vers un côté, dont la flèche s'allume."""
-    dx, dy = {"left": (-62, 12), "right": (62, 12), "up": (0, -34)}[side]
+    dx, dy = {"left": (-62, 12), "right": (62, 12), "up": (0, -34), "down": (0, 34)}[side]
     return draw_stick(make_hint_frame(arrows, side), dx, dy)
 
 
@@ -856,6 +844,12 @@ def make_shake_frames():
     arrows = ["left", "right"]
     middle = draw_stick(make_hint_frame(arrows))
     return [make_stick_side(arrows, "left"), middle, make_stick_side(arrows, "right"), middle]
+
+
+def make_joystick_up_down_frames():
+    arrows = ["up", "down"]
+    middle = draw_stick(make_hint_frame(arrows))
+    return [make_stick_side(arrows, "up"), middle, make_stick_side(arrows, "down"), middle]
 
 
 def make_run_jump_frames():
@@ -896,11 +890,10 @@ def make_hints():
         "strike": strike,
         "aim_strike": [*shake, *strike],
         "up_down": make_up_down_frames(),
-        "up_down_tilt": make_up_down_tilt_frames(),
         "left_right": make_left_right_frames(),
-        "tilt": make_tilt_frames(),
         "blow": make_blow_frames(),
         "shake_joystick": shake,
+        "joystick_up_down": make_joystick_up_down_frames(),
         "run_jump": make_run_jump_frames(),
         "climb": make_climb_frames(),
         "spin": make_spin_frames(),
