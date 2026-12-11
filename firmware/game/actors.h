@@ -12,7 +12,7 @@ void createGuardian(lv_obj_t *parent, const char *guardian, int x, int groundY);
 // À appeler à chaque tour d'update : ramène les personnages à leur pose de repos.
 void updateActors(uint32_t now);
 
-// Kevin fait son geste, ~180 ms.
+// Kevin fait son geste, ~180 ms : le joueur a donc réussi le sien (voir noteGesture() dans hint.h).
 void kevinActs(uint32_t now);
 
 // Le gardien se moque, ~800 ms (avec un petit sautillement).

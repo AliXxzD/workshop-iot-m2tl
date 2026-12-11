@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include "actors.h"
 #include "effects.h"
+#include "pause.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
@@ -15,6 +16,8 @@ static const uint32_t CURSOR_PERIOD_MS[NAIL_COUNT] = {1550, 1350, 1150};   // al
 static const int GREEN_WIDTH_PCT[NAIL_COUNT] = {32, 29, 26};               // part verte de la jauge
 // Le dernier clou se tord : le vert change de place à chaque coup (milieu, en % de la jauge).
 static const int BENT_GREEN_PCT[HITS_PER_NAIL] = {50, 28, 70};
+static const int GREEN_TOLERANCE = 8;       // pixels acceptés de chaque côté du vert
+static const uint32_t FREEZE_MS = 250;      // après un coup, le curseur s'arrête là où il est tombé
 static const uint32_t NAIL_DONE_MS = 800;   // pause avant le clou suivant
 static const uint32_t NAIL_DROP_MS = 120;
 static const uint32_t SPARK_MS = 350;
@@ -27,7 +30,6 @@ static const int CARPENTER_X = 640;
 static const int NAIL_X = 400;          // milieu du clou
 static const int NAIL_Y = 240;          // tête du clou avant le premier coup
 static const int NAIL_STEP = 18;        // enfoncement par coup
-static const int BENT_ANGLE = 140;      // en dixièmes de degré
 static const int GAUGE_Y = 408;
 static const int GAUGE_W = 600;
 static const int GAUGE_H = 40;
@@ -40,6 +42,7 @@ static Burst sparks = {
 
 // ---- État --------------------------------------------------------------------
 static uint32_t nailStart;       // départ du curseur pour le clou en cours
+static uint32_t freezeEnd;       // le curseur est arrêté jusque-là
 static int nailIndex;
 static int hits;                 // coups réussis sur le clou en cours
 static uint32_t lastHitTime;
@@ -64,7 +67,7 @@ static int greenWidth() { return GAUGE_W * GREEN_WIDTH_PCT[nailIndex] / 100; }
 
 // Milieu de la zone verte, de 0 à GAUGE_W.
 static int greenCenter() {
-  if (!isLastNail() || isNailDone()) return GAUGE_W / 2;
+  if (!isLastNail()) return GAUGE_W / 2;
   return GAUGE_W * BENT_GREEN_PCT[hits] / 100;
 }
 
@@ -73,17 +76,29 @@ static void placeGreenZone() {
   lv_obj_set_x(greenZone, greenCenter() - greenWidth() / 2);
 }
 
-// Milieu du curseur, de 0 à GAUGE_W.
-static int cursorPosition(uint32_t now) {
+static bool isFrozen(uint32_t time) { return (int32_t)(freezeEnd - time) > 0; }
+
+// Milieu du curseur à cet instant, de 0 à GAUGE_W.
+static int cursorPosition(uint32_t time) {
+  if (isFrozen(time)) time = freezeEnd;
   const uint32_t period = CURSOR_PERIOD_MS[nailIndex];
   const uint32_t half = period / 2;
-  const uint32_t elapsed = (now - nailStart) % period;
+  const uint32_t elapsed = (time + period - nailStart) % period;   // time précède parfois nailStart
   const uint32_t fromLeft = elapsed < half ? elapsed : period - elapsed;
   return GAUGE_W * fromLeft / half;
 }
 
-static bool isCursorInGreen(uint32_t now) {
-  return abs(cursorPosition(now) - greenCenter()) <= greenWidth() / 2;
+static void placeCursor(uint32_t now) { lv_obj_set_x(cursor, cursorPosition(now) - CURSOR_W / 2); }
+
+// Arrête le curseur à sa position de cet instant, un peu passé ; il repartira de là.
+static void freezeCursor(uint32_t time, uint32_t now) {
+  freezeEnd = now + FREEZE_MS;
+  nailStart += freezeEnd - time;
+  placeCursor(now);
+}
+
+static bool isInGreen(int position) {
+  return abs(position - greenCenter()) <= greenWidth() / 2 + GREEN_TOLERANCE;
 }
 
 // ---- Clou et étincelles ------------------------------------------------------
@@ -99,17 +114,18 @@ static void driveNail() {
   animate(nail, moveNail, nailTop() - NAIL_STEP, nailTop(), NAIL_DROP_MS, lv_anim_path_overshoot);
 }
 
-// Penche le clou à partir de la planche.
-static void bendNail() {
-  lv_image_set_pivot(nail, sprite("nail")->header.w / 2, PLANK_Y - nailTop());
-  lv_image_set_rotation(nail, BENT_ANGLE);
+// Donne au clou une image, dont le milieu est l'endroit où il entre dans la planche.
+static void setNailImage(const char *name) {
+  const lv_image_dsc_t *image = sprite(name);
+  lv_image_set_src(nail, image);
+  lv_obj_set_x(nail, NAIL_X - image->header.w / 2);
 }
 
 // ---- Épreuve -----------------------------------------------------------------
 
 static void startNail(int index, uint32_t now) {
   nailIndex = index;
-  nailStart = now;
+  nailStart = freezeEnd = now;
   hits = 0;
   lv_obj_set_y(nail, NAIL_Y);
   placeGreenZone();
@@ -119,25 +135,27 @@ static void startNail(int index, uint32_t now) {
 }
 
 static void showNails(lv_obj_t *parent) {
-  nail = createSprite(parent, "nail", NAIL_X - sprite("nail")->header.w / 2, NAIL_Y);
+  preloadSprites({"nail_bent"});
+  nail = lv_image_create(parent);
+  setNailImage("nail");
   createSprite(parent, "plank", 0, PLANK_Y);
   createGuardian(parent, "carpenter", CARPENTER_X, GROUND_Y);
   createKevin(parent, "hammer", KEVIN_X, GROUND_Y);
   createBurst(parent, sparks);
   createStrikeGauge(parent);
-  startNail(0, millis());
+  startNail(0, gameTime());
 }
 
 static void startNails(uint32_t now) {
   detector = gestures::StrikeDetector();
-  nailStart = now;
+  nailStart = freezeEnd = now;
 }
 
 static void showHitMessage() {
   if (isNailDone()) {
     showTrialMessage("BIEN PLANTÉ !", COLOR_GREEN);
   } else if (isLastNail() && hits == 1) {
-    bendNail();
+    setNailImage("nail_bent");
     showTrialMessage("IL EST TORDU !", COLOR_RED);
   } else {
     showTrialMessage("PAN !", COLOR_GREEN);
@@ -149,7 +167,6 @@ static void hitNail(uint32_t now) {
   hits++;
   lastHitTime = now;
   driveNail();
-  placeGreenZone();
   showHitMessage();
   if (isNailDone()) guardianSuffers(now);
 }
@@ -164,13 +181,18 @@ static void missNail(uint32_t now) {
 static void feedNails(const gestures::ControllerSample &sample, uint32_t now) {
   if (isNailDone() || !detector.update(sample, now)) return;
   kevinActs(now);
-  if (isCursorInGreen(now)) hitNail(now);
+  const uint32_t strikeTime = now - INPUT_LATENCY_MS;
+  const int position = cursorPosition(strikeTime);
+  Serial.printf("STRIKE at %d, green center %d\n", position, greenCenter());
+  freezeCursor(strikeTime, now);
+  if (isInGreen(position)) hitNail(now);
   else missNail(now);
 }
 
 static TrialStatus updateNails(uint32_t now) {
   if (!isNailDone()) {
-    lv_obj_set_x(cursor, cursorPosition(now) - CURSOR_W / 2);
+    placeCursor(now);
+    if (!isFrozen(now)) placeGreenZone();   // le vert ne change de place qu'une fois le coup montré
     return TrialStatus::Playing;
   }
   if (isLastNail()) return TrialStatus::Won;
@@ -181,11 +203,12 @@ static TrialStatus updateNails(uint32_t now) {
 const Trial NAILS_TRIAL = {
   .name = "nails",
   .background = "nails",
-  .instructions = narration("Coup sec avec la banane quand le curseur est dans le vert.\n"
-                            "3 coups par clou ! (clavier : Espace)"),
+  .goal = "Enfonce 3 clous en 28 secondes.\nIl faut 3 coups par clou.",
+  .gesture = "Un coup sec avec la banane quand le curseur rouge est dans le vert.",
+  .hint = Hint::Strike,
+  .warning = "Un coup raté coûte 2 secondes.\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(CARPENTER, "Trop mou, petit. Reviens quand tu seras dur."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = showNails,
   .start = startNails,
   .feed = feedNails,

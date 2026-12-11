@@ -6,6 +6,7 @@
 using gestures::ControllerSample;
 
 static const uint32_t SILENCE_MS = 500;        // sans ligne valide depuis ce délai : retour au repos
+static const uint32_t LOST_MS = 1000;          // ... puis contrôleur perdu
 static const size_t RX_BUFFER_BYTES = 2048;    // ~1,5 s de lignes : rien ne se perd pendant un chargement
 
 static const ControllerSample NEUTRAL = {
@@ -18,7 +19,8 @@ static uint32_t lastSampleMs = 0;
 static char line[64];
 static size_t lineLength = 0;
 static unsigned invalidLines = 0;
-static Shortcut shortcut = {'g', 0};
+static const Shortcut NO_SHORTCUT = {'\0', 0};
+static Shortcut shortcut = NO_SHORTCUT;
 
 void initController() {
   Serial.setRxBufferSize(RX_BUFFER_BYTES);
@@ -64,19 +66,19 @@ static bool readLine() {
   return false;
 }
 
-// Ligne attendue : g <1 à 7> ou k <1 à 6>
+// Ligne attendue : g <1 à 7> ou k <0 à 6>
 static bool parseShortcut() {
   Shortcut received;
   if (sscanf(line, "%c %d", &received.kind, &received.number) != 2) return false;
   const bool valid = (received.kind == 'g' && isBetween(received.number, 1, 7)) ||
-                     (received.kind == 'k' && isBetween(received.number, 1, 6));
+                     (received.kind == 'k' && isBetween(received.number, 0, 6));
   if (valid) shortcut = received;
   return valid;
 }
 
 Shortcut takeShortcut() {
   const Shortcut taken = shortcut;
-  shortcut.number = 0;
+  shortcut = NO_SHORTCUT;
   return taken;
 }
 
@@ -97,5 +99,7 @@ bool readControllerSample() {
   if (millis() - lastSampleMs >= SILENCE_MS) sample = NEUTRAL;
   return false;
 }
+
+bool isControllerConnected() { return millis() - lastSampleMs < LOST_MS; }
 
 const ControllerSample &controllerSample() { return sample; }

@@ -25,17 +25,17 @@ const Beam BEAMS[LEVEL_COUNT] = {
 // Milieu de chaque échelle ; l'échelle i relie les poutres i et i + 1.
 const int LADDERS[LEVEL_COUNT - 1] = {640, 160, 640};
 
-// Crée les objets, cachés, avec le sprite donné.
-void createRollingObjects(lv_obj_t *parent, const char *spriteName);
+// Crée les objets, cachés ; sheetName : planche des images de l'objet qui tourne.
+void createRollingObjects(lv_obj_t *parent, const char *sheetName);
 
-// Lance un objet sur la poutre du haut ; false si tous sont déjà lancés.
-bool throwObject(float x);
+// Lance un objet sur une poutre ; false si tous sont déjà lancés.
+bool throwObject(int level, float x);
 
 // Fait rouler et tomber les objets lancés ; rollSpeed en pixels par seconde.
 void moveRollingObjects(int rollSpeed, uint32_t elapsedMs);
 
-// Retire tous les objets.
-void clearRollingObjects();
+// Retire les objets à moins de distance pixels de (x, y).
+void removeObjectsNear(float x, float y, float distance);
 
 // Vrai si un objet touche Kevin, dont les pieds sont en (x, feetY).
 bool isKevinTouched(float x, float feetY);

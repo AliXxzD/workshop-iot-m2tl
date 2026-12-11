@@ -2,13 +2,16 @@
 
 #include <Arduino.h>
 #include "trial.h"   // createSprite()
+#include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-static const int OBJECT_COUNT = 7;           // assez pour lancer régulièrement à tous les étages
+static const int OBJECT_COUNT = 7;           // assez pour lancer régulièrement
 static const int FALL_SPEED = 250;           // pixels par seconde
 static const int LADDER_ODDS = 4;            // un objet sur 4 descend par l'échelle
 static const int OBJECT_SIZE = 36;
 static const int OBJECT_RADIUS = OBJECT_SIZE / 2;
+static const int FRAME_COUNT = 8;            // images d'un tour complet, voir make_image_pack.py
+static const float PIXELS_PER_FRAME = PI * OBJECT_SIZE / FRAME_COUNT;
 static const int KEVIN_HALF_HEIGHT = 32;
 // Écart entre les milieux de Kevin et d'un objet en dessous duquel ils se touchent : environ
 // 50 % de la taille des sprites, pour pardonner les frôlements.
@@ -31,37 +34,48 @@ static RollingObject objects[OBJECT_COUNT];
 // Les objets vont à droite sur la poutre du haut, puis changent de sens à chaque niveau.
 static int rollDirection(int level) { return (TOP_LEVEL - level) % 2 == 0 ? 1 : -1; }
 
+// Fait glisser la planche derrière l'objet, large d'une seule image : il semble tourner, sans le
+// coût d'une vraie rotation.
+static void showFrame(lv_obj_t *image, int frame) {
+  const int offset = -frame * OBJECT_SIZE;
+  if (lv_image_get_offset_x(image) != offset) lv_image_set_offset_x(image, offset);
+}
+
 static void drawObject(const RollingObject &object) {
-  static const float TENTHS_PER_RADIAN = 572.96f;
+  const float rolled = object.x + OBJECT_SIZE;   // jamais négatif : l'objet sort de l'écran avant
+  showFrame(object.image, (int)(rolled / PIXELS_PER_FRAME) % FRAME_COUNT);
   lv_obj_set_pos(object.image, (int)object.x - OBJECT_RADIUS, (int)object.y - OBJECT_SIZE);
-  lv_image_set_rotation(object.image, (int)(object.x / OBJECT_RADIUS * TENTHS_PER_RADIAN));
 }
 
 static void removeObject(RollingObject &object) {
   object.active = false;
-  lv_obj_add_flag(object.image, LV_OBJ_FLAG_HIDDEN);
+  setVisible(object.image, false);
 }
 
-void createRollingObjects(lv_obj_t *parent, const char *spriteName) {
+void createRollingObjects(lv_obj_t *parent, const char *sheetName) {
   for (RollingObject &object : objects) {
-    object.image = createSprite(parent, spriteName, 0, 0);
+    object.image = createSprite(parent, sheetName, 0, 0);
+    lv_obj_set_size(object.image, OBJECT_SIZE, OBJECT_SIZE);
+    lv_image_set_inner_align(object.image, LV_IMAGE_ALIGN_TOP_LEFT);
     removeObject(object);
   }
 }
 
-bool throwObject(float x) {
+bool throwObject(int level, float x) {
   for (RollingObject &object : objects) {
     if (object.active) continue;
-    object = {object.image, true, false, TOP_LEVEL, x, (float)BEAMS[TOP_LEVEL].y};
+    object = {object.image, true, false, level, x, (float)BEAMS[level].y};
     drawObject(object);
-    lv_obj_remove_flag(object.image, LV_OBJ_FLAG_HIDDEN);
+    setVisible(object.image, true);
     return true;
   }
   return false;
 }
 
-void clearRollingObjects() {
-  for (RollingObject &object : objects) removeObject(object);
+void removeObjectsNear(float x, float y, float distance) {
+  for (RollingObject &object : objects) {
+    if (object.active && hypotf(object.x - x, object.y - y) < distance) removeObject(object);
+  }
 }
 
 // ---- Mouvement ---------------------------------------------------------------

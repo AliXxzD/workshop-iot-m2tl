@@ -1,7 +1,8 @@
-// Les six étages du temple : scènes à traverser, gardien, répliques et épreuves.
+// Les six étages du temple : niveau d'action, salle du gardien, répliques et épreuves.
 #pragma once
 
 #include "dialogue.h"
+#include "level.h"
 #include "trial.h"
 
 const int FLOOR_COUNT = 6;
@@ -17,10 +18,13 @@ struct Scene {
   const char *hint;       // consigne affichée, ou nullptr
 };
 
+// Le chemin jusqu'au temple, avant le premier étage.
+extern const Scene INTRO_SCENE;
+
 struct Floor {
   const char *guardian;     // nom de ses sprites
-  int sceneCount;
-  Scene scenes[4];
+  const Level *level;       // joué avant d'entrer dans la salle
+  Scene room;               // salle du gardien
   const char *versusImage;
   int versusLineCount;
   Line versusLines[3];

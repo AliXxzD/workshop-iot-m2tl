@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include "character.h"
+#include "hint.h"
 #include "hud.h"
 #include "trial.h"   // sprite()
 
@@ -42,6 +43,7 @@ void updateActors(uint32_t now) {
 }
 
 void kevinActs(uint32_t now) {
+  noteGesture(now);
   pose(kevin, kevinActing, now + ACT_MS);
   lunge(kevin);
 }

@@ -1,27 +1,22 @@
-// Épreuve du fermier, 2e partie : traire la vache au joystick, de haut en bas et en rythme.
+// Épreuve du fermier : traire la vache en secouant la banane de haut en bas.
 #include "trial.h"
 
 #include <Arduino.h>
-#include <cmath>
 #include "actors.h"
 #include "ui.h"
 
 // ---- Réglages ----------------------------------------------------------------
-// Le rythme et sa tolérance sont dans gestures.h (MILK_TARGET_PERIOD_MS, MILK_TOLERANCE_PCT).
-static const uint32_t TRIAL_MS = 24000;
-static const int MILK_GOAL = 18;           // bons coups pour gagner
-static const uint32_t ANGRY_MS = 600;      // durée de la ruade
+static const int32_t MILK_DEADBAND = 1500;   // mouvement minimal : un geste doux suffit
+static const uint32_t PULL_INTERVAL_MS = 250;   // deux tractions ne comptent pas plus rapprochées
+static const uint32_t TRIAL_MS = 28000;
+static const int MILK_GOAL = 24;           // tractions pour gagner
 static const uint32_t SQUIRT_MS = 180;     // durée du filet de lait
 static const uint32_t SPLASH_MS = 420;     // durée du vol des gouttes
 static const uint32_t WIN_MS = 700;        // laisse voir le dernier jet
 
-// Surprise à mi-jauge : le rythme accélère (600 ms -> 545 ms par aller-retour)
-static const uint32_t FRENZY_BOOST_PCT = 10;
-
 // ---- Placement (pixels) ------------------------------------------------------
-static const int COW_X = 170;
+static const int COW_X = 171;
 static const int COW_Y = 122;
-static const int KICK_SHIFT = 8;    // recul de la vache qui rue
 static const int KEVIN_X = 322;     // à gauche du seau, les mains vers le pis
 static const int KEVIN_GROUND_Y = 444;
 static const int FARMER_X = 738;
@@ -34,35 +29,26 @@ static const int SPLASH_X = 430;    // ouverture du seau
 static const int SPLASH_Y = 384;
 static const int STRAW_X = 222;     // brin de paille mâché
 static const int STRAW_Y = 270;
-static const int BAR_Y = 150;       // jauge de lait à gauche, repère du rythme à droite
-static const int BAR_H = 260;
 static const int GAUGE_X = 116;
-static const int GUIDE_X = 628;     // milieu du rail
-static const int RAIL_W = 12;
-static const int KNOB_SIZE = 52;    // boule qui imite le joystick
+static const int GAUGE_Y = 154;
+static const int GAUGE_W = 36;
+static const int GAUGE_H = 252;
 
 static const int BUCKET_COUNT = 3;
 static const char *const BUCKETS[BUCKET_COUNT] = {"bucket_1", "bucket_2", "bucket_3"};
 
 // ---- État --------------------------------------------------------------------
-static int milk;            // bons coups
-static bool isAngry;
-static bool isFrenzied;     // rythme accéléré
-static uint32_t angryStart;
-static uint32_t squirtStart;
-static uint32_t rhythmStart;
-static uint32_t frenzyStart;
-static gestures::MilkingDetector detector;
+static int milk;             // tractions
+static uint32_t lastPull;
+static gestures::SwingDetector detector;
 
 static const int DROP_COUNT = 5;
 static lv_obj_t *drops[DROP_COUNT];
-static lv_obj_t *cow;
 static lv_obj_t *straw;
 static lv_obj_t *bucket;
 static lv_obj_t *squirt;
 static lv_obj_t *gaugeFill;
-static int gaugePercent;    // hauteur affichée de la jauge
-static lv_obj_t *knob;
+static int gaugePercent;     // hauteur affichée de la jauge
 
 // ---- Animations --------------------------------------------------------------
 
@@ -86,7 +72,7 @@ static lv_anim_t makeAnim(lv_obj_t *object, lv_anim_exec_xcb_t setter, int from,
 }
 
 static void slideGauge() {
-  lv_anim_t anim = makeAnim(gaugeFill, setGauge, gaugePercent, 100 * milk / MILK_GOAL, 300);
+  lv_anim_t anim = makeAnim(gaugeFill, setGauge, gaugePercent, 100 * milk / MILK_GOAL, 200);
   lv_anim_start(&anim);
 }
 
@@ -106,30 +92,20 @@ static void chewStraw() {
 
 // ---- Dessin ------------------------------------------------------------------
 
-static void setImage(lv_obj_t *object, const char *name) {
-  const lv_image_dsc_t *image = sprite(name);
-  if (lv_image_get_src(object) != image) lv_image_set_src(object, image);
-}
-
 static void showMilk() {
   char text[16];
   snprintf(text, sizeof(text), "Lait %d/%d", milk, MILK_GOAL);
   setTrialStatus(text);
-  setImage(bucket, BUCKETS[milk * BUCKET_COUNT / (MILK_GOAL + 1)]);
+  const lv_image_dsc_t *image = sprite(BUCKETS[milk * BUCKET_COUNT / (MILK_GOAL + 1)]);
+  if (lv_image_get_src(bucket) != image) lv_image_set_src(bucket, image);
   slideGauge();
 }
 
 static void createMilkGauge(lv_obj_t *parent) {
-  lv_obj_t *gauge = createGauge(parent, GAUGE_X, BAR_Y + 4, 36, BAR_H - 8);
+  lv_obj_t *gauge = createGauge(parent, GAUGE_X, GAUGE_Y, GAUGE_W, GAUGE_H);
   lv_obj_set_style_bg_color(gauge, lv_color_hex(COLOR_BLACK), 0);   // le lait se voit mieux
   gaugeFill = createGaugeFill(gauge, COLOR_CREAM);
   setGauge(gaugeFill, 0);
-}
-
-static void createGuide(lv_obj_t *parent) {
-  createBox(parent, GUIDE_X - RAIL_W / 2, BAR_Y, RAIL_W, BAR_H, COLOR_BLACK, 0);
-  knob = createBox(parent, GUIDE_X - KNOB_SIZE / 2, BAR_Y, KNOB_SIZE, KNOB_SIZE, COLOR_RED, 4);
-  lv_obj_set_style_radius(knob, KNOB_SIZE / 2, 0);
 }
 
 static void createStraw(lv_obj_t *parent) {
@@ -152,38 +128,22 @@ static void createMilk(lv_obj_t *parent) {
 }
 
 static void showCow(lv_obj_t *parent) {
-  isAngry = false;
-  isFrenzied = false;
   milk = 0;
-  preloadSprites({"cow_angry", "bucket_2", "bucket_3", "act_milk_2", "farmer_laugh", "farmer_hurt"});
+  preloadSprites({"bucket_2", "bucket_3", "act_milk_2", "farmer_laugh", "farmer_hurt"});
   createGuardian(parent, "farmer", FARMER_X, FARMER_GROUND_Y);
-  cow = createSprite(parent, "cow_calm", COW_X, COW_Y);
+  createSprite(parent, "cow_calm", COW_X, COW_Y);
   createStraw(parent);
   chewStraw();
   createKevin(parent, "milk", KEVIN_X, KEVIN_GROUND_Y);
   bucket = createSprite(parent, BUCKETS[0], BUCKET_X, BUCKET_Y);
   createMilk(parent);
   createMilkGauge(parent);
-  createGuide(parent);
   showMilk();
 }
 
-// Temps du rythme : le temps réel, qui s'écoule plus vite quand la vache s'emballe.
-static uint32_t rhythmTime(uint32_t now) {
-  const uint32_t boost = isFrenzied ? (now - frenzyStart) * FRENZY_BOOST_PCT / 100 : 0;
-  return now - rhythmStart + boost;
-}
-
-// La boule descend puis remonte, une fois par période du rythme ; elle part du haut.
-static void moveKnob(uint32_t now) {
-  const float turns = rhythmTime(now) % gestures::MILK_TARGET_PERIOD_MS / (float)gestures::MILK_TARGET_PERIOD_MS;
-  const float depth = (1 - cosf(turns * 2 * (float)M_PI)) / 2;   // 0 en haut, 1 en bas
-  lv_obj_set_y(knob, BAR_Y + (int)((BAR_H - KNOB_SIZE) * depth));
-}
-
-// Après un bon coup : le filet de lait, et des gouttes qui jaillissent du seau et y retombent.
+// Après une traction : le filet de lait, et des gouttes qui jaillissent du seau et y retombent.
 static void drawMilk(uint32_t now) {
-  const uint32_t age = now - squirtStart;
+  const uint32_t age = now - lastPull;
   const float progress = age / (float)SPLASH_MS;
   setVisible(squirt, age < SQUIRT_MS);
   for (int i = 0; i < DROP_COUNT; i++) {
@@ -198,83 +158,43 @@ static void drawMilk(uint32_t now) {
 // ---- Déroulement -------------------------------------------------------------
 
 static void startCow(uint32_t now) {
-  detector = gestures::MilkingDetector();
-  rhythmStart = now;
+  detector = gestures::SwingDetector(gestures::VERTICAL_AXIS, MILK_DEADBAND);
+  lastPull = now - SPLASH_MS;   // pas de lait au début
 }
 
-static void startFrenzy(uint32_t now) {
-  isFrenzied = true;
-  frenzyStart = now;
-  showTrialMessage("ELLE S'EMBALLE !", COLOR_RED);
-  Serial.println("TRIAL_COW frenzy");
-}
-
-static void fillBucket(uint32_t now) {
+static void pullUdder(uint32_t now) {
   milk++;
-  squirtStart = now;
+  lastPull = now;
   kevinActs(now);
   bounceBucket();
   showMilk();
-  if (milk == MILK_GOAL / 2 && !isFrenzied) startFrenzy(now);
+  Serial.printf("TRIAL_COW milk %d/%d\n", milk, MILK_GOAL);
+  if (milk == MILK_GOAL / 2) showTrialMessage("QUEL POIGNET !", COLOR_GREEN);
   if (milk == MILK_GOAL) guardianSuffers(now);
 }
 
-static void angerCow(uint32_t now) {
-  if (milk > 0) milk--;
-  isAngry = true;
-  angryStart = now;
-  setImage(cow, "cow_angry");
-  lv_obj_set_x(cow, COW_X - KICK_SHIFT);
-  setVisible(straw, false);
-  kevinActs(now);
-  guardianLaughs(now);
-  showMilk();
-  showTrialMessage("DOUCEMENT !", COLOR_RED);
-}
-
+// Chaque mouvement, vers le haut ou vers le bas, est une traction.
 static void feedCow(const gestures::ControllerSample &sample, uint32_t now) {
-  if (milk == MILK_GOAL) return;
-  switch (detector.update(sample, rhythmTime(now))) {
-    case gestures::Beat::None:
-      return;
-    case gestures::Beat::OnBeat:
-      fillBucket(now);
-      break;
-    case gestures::Beat::TooFast:
-      angerCow(now);
-      break;
-    case gestures::Beat::TooSlow:
-      kevinActs(now);
-      showTrialMessage("PLUS VITE !", COLOR_RED);
-      break;
-  }
-  Serial.printf("TRIAL_COW stroke milk=%d\n", milk);
-}
-
-static void calmCow(uint32_t now) {
-  if (!isAngry || now - angryStart < ANGRY_MS) return;
-  isAngry = false;
-  setImage(cow, "cow_calm");
-  lv_obj_set_x(cow, COW_X);
-  setVisible(straw, true);
+  if (detector.update(sample, now) == gestures::SwingStrength::None) return;
+  if (milk < MILK_GOAL && now - lastPull >= PULL_INTERVAL_MS) pullUdder(now);
 }
 
 static TrialStatus updateCow(uint32_t now) {
-  moveKnob(now);
   drawMilk(now);
-  calmCow(now);
   updateActors(now);
   if (milk < MILK_GOAL) return TrialStatus::Playing;
-  return now - squirtStart < WIN_MS ? TrialStatus::Winning : TrialStatus::Won;
+  return now - lastPull < WIN_MS ? TrialStatus::Winning : TrialStatus::Won;
 }
 
 const Trial COW_TRIAL = {
   .name = "cow",
   .background = "cow",
-  .instructions = narration("Trais la vache : joystick en haut, en bas, en suivant le rythme !"),
+  .goal = "Tire 24 fois sur le pis en 28 secondes pour remplir le seau.",
+  .gesture = "Secoue la banane de haut en bas.\nChaque mouvement compte.",
+  .hint = Hint::UpDown,
+  .warning = "Ne t'arrête pas !\nTemps écoulé : 1 cœur perdu.",
   .failure = dialogue(FARMER, "Tout ça pour trois gouttes ? C'est le poignet, petit. Tout est dans le poignet."),
   .durationMs = TRIAL_MS,
-  .timeoutWins = false,
   .show = showCow,
   .start = startCow,
   .feed = feedCow,

@@ -6,15 +6,16 @@
 struct Speaker {
   const char *name;
   uint32_t color;
+  const char *face;   // sprite de son médaillon
 };
 
-inline constexpr Speaker KEVIN = {"Kevin", 0xD0480A};
-inline constexpr Speaker CARPENTER = {"Charpentier", 0x8A4B12};
-inline constexpr Speaker SWEEP = {"Ramoneur", 0x4A4048};
-inline constexpr Speaker CLOWN = {"Clown", 0xC23B22};
-inline constexpr Speaker FARMER = {"Fermier", 0x2F6FB0};
-inline constexpr Speaker GENIE = {"Génie", 0x7A3FA8};
-inline constexpr Speaker GOON = {"Maître Goon", 0xB06A00};
+inline constexpr Speaker KEVIN = {"Kevin", 0xD0480A, "kevin_face_glad"};
+inline constexpr Speaker CARPENTER = {"Charpentier", 0x8A4B12, "carpenter_face"};
+inline constexpr Speaker SWEEP = {"Ramoneur", 0x4A4048, "sweep_face"};
+inline constexpr Speaker CLOWN = {"Clown", 0xC23B22, "clown_face"};
+inline constexpr Speaker FARMER = {"Fermier", 0x2F6FB0, "farmer_face"};
+inline constexpr Speaker GENIE = {"Génie", 0x7A3FA8, "genie_face"};
+inline constexpr Speaker GOON = {"Maître Goon", 0xB06A00, "master_goon_face"};
 
 enum class LineKind { Dialogue, Narration, Shout };
 
@@ -32,5 +33,9 @@ constexpr Line shout(const char *text) { return {LineKind::Shout, nullptr, text}
 
 enum class BoxPlace { Top, Bottom };
 
-// Ajoute une boîte de texte et le rappel « Start » par-dessus l'écran.
+// Ajoute une boîte de texte et le rappel « Start » par-dessus l'écran. Les répliques s'écrivent
+// lettre par lettre.
 void showLine(lv_obj_t *parent, const Line &line, BoxPlace place = BoxPlace::Top);
+
+// Affiche d'un coup la réplique en train de s'écrire ; faux s'il n'y en a pas.
+bool finishLine();
